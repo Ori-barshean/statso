@@ -13,11 +13,11 @@ HINT = 'פורמט החודש: חודש ושנה, למשל 7/2025, 07/2025, 7202
 VAT_ERROR = 'יש להזין שיעור מע״מ בין 0 ל־100.'
 FLAG_EXPORT_TO = '''
 const to = el('tr-export-to'); to.type = 'text'; to.value = 'bad'; to.change();
-const state = () => ({error: el('tr-error').textContent, invalid: to.getAttribute('aria-invalid'),
+const state = () => ({error: el('tr-export-error').textContent, invalid: to.getAttribute('aria-invalid'),
   described: to.getAttribute('aria-describedby'), hidden: el('tr-output').hidden});
 '''
 FLAGGED = {'error': EXPORT_ERROR, 'invalid': 'true',
-           'described': 'tr-export-month-hint tr-error', 'hidden': False}
+           'described': 'tr-export-month-hint tr-export-error', 'hidden': False}
 
 
 def node(body, modules=('statso-core.js',)):
@@ -85,6 +85,7 @@ global.document = {getElementById: el,
   querySelector: selector => selector === 'input[name="tr-floor"]:checked' ? {value: floorMode} : null,
   querySelectorAll(selector) {
     if (selector === '#tr-option-rows .rent-option') { return optionRows; }
+    if (selector === '#tr-option-rows .tr-opt-error') { return optionRows.map(row => row.querySelector('.tr-opt-error')).filter(Boolean); }
     if (selector === '#tr-option-rows .tr-opt-start, #tr-option-rows .tr-opt-end') {
       return optionRows.flatMap(row => [row.querySelector('.tr-opt-start'), row.querySelector('.tr-opt-end')]);
     }
@@ -96,6 +97,11 @@ global.document = {getElementById: el,
     return [];
   }
 };
+// every error line of the tool, in the order of the page, and the text they show together
+const LINES = ['tr-contract-error', 'tr-error', 'tr-base-index-error', 'tr-vat-error', 'tr-export-error'];
+const allLines = () => LINES.concat(optionRows.map(row => row.querySelector('.tr-opt-error')).filter(Boolean).map(line => line.id));
+const shownError = () => allLines().map(id => el(id).textContent).filter(Boolean).join(' ');
+const shownLines = () => Object.fromEntries(allLines().filter(id => el(id).textContent).map(id => [id, el(id).textContent]));
 const S = window.Statso;
 S.xlsx = {STYLE: {}};
 S.i18n = {t: text => text};
@@ -137,6 +143,371 @@ const total = () => S.rent.totalsOf(rows());
 const settle = (month, checked) => host.listeners.change[0]({target: {
   classList: {contains: n => n === 'tr-paid'}, checked, dataset: {key: '0:' + month}}});
 '''
+
+
+RENT_OPTION_HOST = r"""
+const announced = []; let focused = null, serial = 0;
+S.exporter.announce = text => announced.push(text);
+el('tr-add-option').focus = () => { focused = 'tr-add-option'; };
+const host = el('tr-option-rows');
+Object.defineProperty(host, 'children', {get: () => optionRows});
+Object.defineProperty(host, 'lastElementChild', {get: () => optionRows[optionRows.length - 1]});
+host.insertAdjacentHTML = (position, html) => {
+  const n = ++serial, parts = {};
+  for (const kind of ['start', 'end', 'rent']) {
+    const input = element('option-' + n + '-' + kind); input.tagName = 'INPUT';
+    input.value = new RegExp('class="tr-opt-' + kind + '" value="([^"]*)"').exec(html)[1];
+    input.focus = () => { focused = input.id; }; parts['.tr-opt-' + kind] = input;
+  }
+  parts['.tr-opt-num'] = element(); parts['.tr-opt-remove'] = element('tr-opt-remove-' + n);
+  const line = /id="(tr-opt-error-\d+)"/.exec(html); if (line) { parts['.tr-opt-error'] = el(line[1]); }
+  const row = {querySelector: selector => selector === 'input' ? parts['.tr-opt-start'] : parts[selector],
+    querySelectorAll: selector => selector === 'input' ? ['start', 'end', 'rent'].map(k => parts['.tr-opt-' + k]) : [],
+    contains: node => Object.values(parts).includes(node),
+    remove() { optionRows.splice(optionRows.indexOf(row), 1); }};
+  // every control of a period knows its period, as in the page
+  Object.values(parts).forEach(part => { part.closest = selector => selector === '.rent-option' ? row : null; });
+  parts['.tr-opt-remove'].tagName = 'BUTTON';
+  optionRows.push(row);
+};
+const dispatch = (target, type) => (target.listeners[type] || []).forEach(fn => fn({target}));
+// The page's MutationObserver translates rent's raw Hebrew text after each write.
+const snapshot = () => ({error: S.i18n.t(shownError()), lines: Object.keys(shownLines()), hidden: el('tr-output').hidden, count: optionRows.length,
+  announced: announced.slice(), focused});
+"""
+
+RENT_OPTION_FLOW = RENT_OPTION_HOST + r"""
+el('tr-has-options').checked = true; el('tr-has-options').change();
+dispatch(el('tr-add-option'), 'click'); const added = snapshot();
+const row = optionRows[1], start = row.querySelector('.tr-opt-start');
+(host.listeners.focusout || []).forEach(fn => fn({target: start}));
+const visited = Object.assign(snapshot(), {invalid: start.getAttribute('aria-invalid')});
+dispatch(row.querySelector('.tr-opt-remove'), 'click'); const removed = snapshot();
+process.stdout.write(JSON.stringify({added, visited, removed}));
+"""
+
+
+def rent_option_run(lang, flow):
+    translation = "" if lang == "he" else r"""
+S.i18n = {t: text => {
+  if (S.lang.en[text] !== undefined) { return S.lang.en[text]; }
+  for (const [pattern, replacement] of S.lang.enPatterns) {
+    if (pattern.test(text)) { return text.replace(pattern, replacement); }
+  }
+  return text;
+}};
+"""
+    return node(RENT_DOM + translation + '\nrequire(' + json.dumps(str(ROOT / 'assets/statso-rent.js')) + """);
+S.rent.init({first_month: '2023-01', last_month: '2025-12'}, S.core.buildIndexMap(observations));
+""" + flow, modules=('statso-core.js', 'statso-lang-en.js'))
+
+
+class RentOptionInteractionTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.seen = {lang: rent_option_run(lang, RENT_OPTION_FLOW) for lang in ("he", "en")}
+
+    def test_empty_new_option_waits_until_a_month_field_is_left(self):
+        for lang, flow in self.seen.items():
+            with self.subTest(lang=lang, stage="added"):
+                self.assertEqual(flow["added"]["error"], "")
+                self.assertFalse(flow["added"]["hidden"])
+            with self.subTest(lang=lang, stage="visited"):
+                error = "יש להשלים את חודשי תקופת האופציה 2." if lang == "he" else "Complete the months of option period 2."
+                self.assertEqual(flow["visited"]["error"], error)
+                self.assertEqual(flow["visited"]["invalid"], "true")
+
+    def test_removing_an_option_announces_its_number_and_restores_focus(self):
+        for lang, flow in self.seen.items():
+            with self.subTest(lang=lang):
+                removed = flow["removed"]
+                expected = ("תקופת אופציה 2 הוסרה. מספר תקופות האופציה: 1." if lang == "he"
+                            else "Option period 2 removed. Number of option periods: 1.")
+                self.assertEqual(removed["announced"], [expected])
+                self.assertEqual(removed["count"], 1)
+                self.assertEqual(removed["focused"], "tr-add-option")
+                self.assertEqual(removed["error"], "")
+
+
+# A period that is only partly filled must never drop out of a visible output or an export in silence.
+# It is the model that exports and announcements read, so a period that cannot be in the model hides the output instead.
+RENT_PARTIAL_FLOW = RENT_OPTION_HOST + r"""
+const leave = (target, next) => (host.listeners.focusout || []).forEach(fn => fn({target, relatedTarget: next || null}));
+const type = (input, value) => { input.value = value; input.change(); };
+const field = (row, kind) => row.querySelector('.tr-opt-' + kind);
+const periodLabels = () => { const model = S.rent.state(); return model ? model.periods.map(period => S.i18n.t(period.label)) : null; };
+const look = extra => Object.assign(snapshot(), {labels: periodLabels()}, extra || {});
+const o = {};
+el('tr-has-options').checked = true; el('tr-has-options').change();
+// a period just added and not reached holds no data: it raises nothing and the output stays
+dispatch(el('tr-add-option'), 'click'); o.added = look();
+// the end month typed first with the mouse, then the empty start month is left for another field of the same period:
+// that field alone is the one that is named, and the period is not left yet
+let row = optionRows[1];
+type(field(row, 'end'), '12/2027'); leave(field(row, 'start'), field(row, 'end'));
+o.startLeft = look({invalid: ['start', 'end', 'rent'].map(kind => field(row, kind).getAttribute('aria-invalid')), line: field(row, 'error').id});
+dispatch(field(row, 'remove'), 'click'); dispatch(el('tr-add-option'), 'click');
+// A: the keyboard, field by field; focus never leaves the period until the last field is done
+row = optionRows[1];
+type(field(row, 'start'), '1/2027'); leave(field(row, 'start'), field(row, 'end')); o.aStart = look();
+type(field(row, 'end'), '12/2027'); leave(field(row, 'end'), field(row, 'rent')); o.aEnd = look();
+type(field(row, 'rent'), '6000'); leave(field(row, 'rent'), field(row, 'remove')); o.aDone = look();
+leave(field(row, 'remove'), el('tr-add-option'));
+// B: the start and the rent with the mouse, the end month never entered; the keyboard goes on to the remove button and out
+dispatch(el('tr-add-option'), 'click'); row = optionRows[2];
+type(field(row, 'start'), '1/2028'); leave(field(row, 'start'), field(row, 'rent'));
+type(field(row, 'rent'), '6500'); leave(field(row, 'rent'), field(row, 'remove')); o.bInside = look();
+leave(field(row, 'remove'), el('tr-add-option')); o.bLeft = look({invalid: field(row, 'end').getAttribute('aria-invalid'), line: field(row, 'error').id});
+dispatch(field(row, 'remove'), 'click');
+// C: both months with the mouse, the rent never entered
+dispatch(el('tr-add-option'), 'click'); row = optionRows[2];
+type(field(row, 'start'), '1/2028'); leave(field(row, 'start'), field(row, 'end'));
+type(field(row, 'end'), '12/2028'); o.cInside = look();
+leave(field(row, 'end'), null); o.cLeft = look({invalid: field(row, 'rent').getAttribute('aria-invalid')});
+dispatch(field(row, 'remove'), 'click');
+// D: only the rent typed, the months never entered
+dispatch(el('tr-add-option'), 'click'); row = optionRows[2];
+type(field(row, 'rent'), '7000'); o.dInside = look();
+leave(field(row, 'rent'), null); o.dLeft = look({invalid: [field(row, 'start'), field(row, 'end')].map(input => input.getAttribute('aria-invalid'))});
+dispatch(field(row, 'remove'), 'click');
+// E: remove the first of two periods: the number said is its own, and the period that stays keeps its values
+announced.length = 0;
+dispatch(field(optionRows[0], 'remove'), 'click');
+o.firstRemoved = look({start: field(optionRows[0], 'start').value, num: optionRows[0].querySelector('.tr-opt-num').textContent});
+process.stdout.write(JSON.stringify(o));
+"""
+
+PARTIAL_PERIOD = {
+    "he": {"monthsSecond": "יש להשלים את חודשי תקופת האופציה 2.", "months": "יש להשלים את חודשי תקופת האופציה 3.", "rent": "יש להזין דמי שכירות חודשיים בתקופת אופציה 3.",
+           "removed": "תקופת אופציה 1 הוסרה. מספר תקופות האופציה: 1."},
+    "en": {"monthsSecond": "Complete the months of option period 2.", "months": "Complete the months of option period 3.", "rent": "Enter a monthly rent for option period 3.",
+           "removed": "Option period 1 removed. Number of option periods: 1."},
+}
+
+
+class RentPartialOptionTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.seen = {lang: rent_option_run(lang, RENT_PARTIAL_FLOW) for lang in ("he", "en")}
+
+    def test_a_new_empty_period_is_left_out_without_an_alert(self):
+        for lang, flow in self.seen.items():
+            with self.subTest(lang=lang):
+                added = flow["added"]
+                self.assertEqual((added["error"], added["hidden"], len(added["labels"])), ("", False, 2))
+
+    def test_a_started_period_hides_the_output_and_stays_silent_while_focus_is_inside_it(self):
+        for lang, flow in self.seen.items():
+            for stage in ("aStart", "aEnd", "bInside", "cInside", "dInside"):
+                with self.subTest(lang=lang, stage=stage):
+                    self.assertEqual((flow[stage]["error"], flow[stage]["hidden"], flow[stage]["labels"]), ("", True, None))
+
+    def test_a_period_filled_field_by_field_joins_the_output(self):
+        for lang, flow in self.seen.items():
+            with self.subTest(lang=lang):
+                self.assertEqual((flow["aDone"]["error"], flow["aDone"]["hidden"], len(flow["aDone"]["labels"])), ("", False, 3))
+
+    def test_leaving_an_incomplete_period_names_what_is_missing(self):
+        for lang, flow in self.seen.items():
+            words = PARTIAL_PERIOD[lang]
+            with self.subTest(lang=lang, missing="start month, left for a field of the same period"):
+                left = flow["startLeft"]
+                self.assertEqual((left["error"], left["invalid"], left["hidden"], left["labels"]),
+                                 (words["monthsSecond"], ["true", None, None], True, None))
+            with self.subTest(lang=lang, missing="end month"):
+                left = flow["bLeft"]
+                self.assertEqual((left["error"], left["invalid"], left["hidden"], left["labels"]), (words["months"], "true", True, None))
+            with self.subTest(lang=lang, missing="rent"):
+                left = flow["cLeft"]
+                self.assertEqual((left["error"], left["invalid"], left["hidden"], left["labels"]), (words["rent"], "true", True, None))
+            with self.subTest(lang=lang, missing="both months"):
+                left = flow["dLeft"]
+                self.assertEqual((left["error"], left["invalid"], left["hidden"], left["labels"]), (words["months"], ["true", "true"], True, None))
+
+    def test_removing_the_first_of_two_periods_says_its_own_number(self):
+        for lang, flow in self.seen.items():
+            with self.subTest(lang=lang):
+                removed = flow["firstRemoved"]
+                self.assertEqual(removed["announced"], [PARTIAL_PERIOD[lang]["removed"]])
+                self.assertEqual((removed["count"], removed["start"], removed["num"]), (1, "1/2027", "1"))
+                self.assertEqual((removed["error"], removed["hidden"]), ("", False))
+
+
+# A field the tool reads while it is typed (the agreement date, the base rent, the VAT rate) says nothing while it is
+# being typed: the browser passes the date through '' and 0002/0020/0202 key by key. Its error is shown when the field
+# is left, an error already shown for it does not flicker, and a fixed value clears it at once.
+RENT_TYPING_FLOW = r"""
+const writes = {};
+LINES.forEach(id => { const node = el(id); let text = ''; Object.defineProperty(node, 'textContent', {configurable: true,
+  get() { return text; }, set(v) { writes[id] = (writes[id] || 0) + 1; text = v; }}); });
+const count = () => Object.values(writes).reduce((a, b) => a + b, 0);
+const date = el('tr-contract-date'), rentField = el('tr-base-rent'), vat = el('tr-vat');
+date.type = 'date'; rentField.type = 'number'; vat.type = 'number';
+const body = element('body');
+const focus = node => { document.activeElement = node; };
+const leave = node => { document.activeElement = body; (node.listeners.focusout || []).forEach(fn => fn({target: node})); };
+const key = (node, value) => { node.value = value; (node.listeners.input || []).forEach(fn => fn({target: node})); (node.listeners.change || []).forEach(fn => fn({target: node})); };
+const look = node => ({error: S.i18n.t(shownError()), lines: Object.keys(shownLines()), invalid: node.getAttribute('aria-invalid'),
+  described: node.getAttribute('aria-describedby'), hidden: el('tr-output').hidden, exportable: S.rent.state() !== null, writes: count()});
+const o = {};
+focus(date);
+o.typing = ['', '2024-01-01', '', '2024-07-01', '0002-07-01', '0020-07-01', '0202-07-01'].map(value => { key(date, value); return look(date); });
+key(date, '2025-07-01'); o.typed = look(date);
+key(date, ''); leave(date); o.leftEmpty = look(date);
+focus(date); key(date, ''); o.backEmpty = look(date);
+key(date, '0002-03-15'); o.backYear = look(date);
+key(date, '2025-03-15'); o.fixed = look(date);
+key(date, '1950-07-01'); o.wrongTyped = look(date);
+leave(date); o.wrongLeft = look(date);
+focus(date); key(date, '2025-07-01'); leave(date);
+focus(rentField); key(rentField, ''); o.rentEmpty = look(rentField);
+key(rentField, '0'); o.rentZero = look(rentField);
+key(rentField, '0.5'); o.rentHalf = look(rentField);
+key(rentField, ''); leave(rentField); o.rentLeft = look(rentField);
+focus(rentField); key(rentField, '0'); o.rentFlaggedZero = look(rentField);
+key(rentField, '5000'); o.rentFixed = look(rentField); leave(rentField);
+focus(vat); key(vat, ''); o.vatEmpty = look(vat);
+leave(vat); o.vatLeft = look(vat);
+focus(vat); key(vat, '1'); o.vatFixed = look(vat);
+// a text month field is read when it changes and has no commit on leaving: its error is never held, even with focus in it
+const baseEnd = el('tr-base-end'), endBefore = baseEnd.value;
+focus(baseEnd); baseEnd.value = '1/2020'; baseEnd.change(); o.monthChanged = look(baseEnd);
+baseEnd.value = endBefore; baseEnd.change();
+// an error about another field is not held for the one being typed in: the date is emptied elsewhere, the rent is typed
+date.value = ''; focus(rentField); key(rentField, '5001'); o.otherField = look(rentField);
+process.stdout.write(JSON.stringify(o));
+"""
+
+RENT_TYPING_WORDS = {
+    "he": {"months": "חודש סיום השכירות מוקדם מחודש ההתחלה.", "date": "יש לבחור את מועד הסכם השכירות.", "index": "מדד הבסיס לחודש 06/1950 אינו זמין בסדרה.",
+           "rent": "יש להזין דמי שכירות חודשיים תקינים.", "vat": "יש להזין שיעור מע״מ בין 0 ל־100."},
+    "en": {"months": "The last month comes before the first month.", "date": "Choose the date of the rent agreement.", "index": "The base index for 06/1950 is not in the series.",
+           "rent": "Enter a valid monthly rent.", "vat": "Enter a VAT rate from 0 to 100."},
+}
+
+
+class RentTypingTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.seen = {lang: rent_option_run(lang, RENT_TYPING_FLOW) for lang in ("he", "en")}
+
+    def test_typing_the_agreement_date_key_by_key_says_nothing_and_shows_no_old_totals(self):
+        for lang, flow in self.seen.items():
+            for i, step in enumerate(flow["typing"]):
+                with self.subTest(lang=lang, key=i):
+                    self.assertEqual((step["error"], step["invalid"], step["writes"]), ("", None, 0))
+                    if i in (0, 2, 4, 5, 6):  # '' and the years 0002, 0020, 0202: the output is hidden, nothing to export
+                        self.assertEqual((step["hidden"], step["exportable"]), (True, False))
+            with self.subTest(lang=lang, stage="typed"):
+                self.assertEqual((flow["typed"]["error"], flow["typed"]["hidden"], flow["typed"]["writes"]), ("", False, 0))
+
+    def test_a_date_left_empty_or_wrong_shows_its_error_beside_it_and_a_fix_clears_it_at_once(self):
+        for lang, flow in self.seen.items():
+            words = RENT_TYPING_WORDS[lang]
+            with self.subTest(lang=lang):
+                left = flow["leftEmpty"]
+                self.assertEqual((left["error"], left["lines"], left["invalid"], left["writes"]), (words["date"], ["tr-contract-error"], "true", 1))
+                self.assertIn("tr-contract-error", left["described"].split())
+                for stage in ("backEmpty", "backYear"):  # the shown error stays as it is while the date is typed again
+                    self.assertEqual((flow[stage]["error"], flow[stage]["invalid"], flow[stage]["writes"]), (words["date"], "true", 1), stage)
+                self.assertEqual((flow["fixed"]["error"], flow["fixed"]["invalid"], flow["fixed"]["hidden"], flow["fixed"]["writes"]), ("", None, False, 2))
+                self.assertEqual((flow["wrongTyped"]["error"], flow["wrongTyped"]["hidden"], flow["wrongTyped"]["exportable"]), ("", True, False))
+                self.assertEqual((flow["wrongLeft"]["error"], flow["wrongLeft"]["lines"]), (words["index"], ["tr-contract-error"]))
+
+    def test_the_base_rent_and_the_vat_rate_wait_for_the_field_to_be_left(self):
+        for lang, flow in self.seen.items():
+            words = RENT_TYPING_WORDS[lang]
+            with self.subTest(lang=lang):
+                for stage in ("rentEmpty", "rentZero"):
+                    self.assertEqual((flow[stage]["error"], flow[stage]["invalid"], flow[stage]["hidden"]), ("", None, True), stage)
+                self.assertEqual((flow["rentHalf"]["error"], flow["rentHalf"]["hidden"]), ("", False))
+                self.assertEqual((flow["rentLeft"]["error"], flow["rentLeft"]["lines"], flow["rentLeft"]["invalid"]), (words["rent"], ["tr-error"], "true"))
+                zero = flow["rentFlaggedZero"]  # the same error, already shown: neither cleared nor written again
+                self.assertEqual((zero["error"], zero["writes"]), (words["rent"], flow["rentLeft"]["writes"]))
+                self.assertEqual((flow["rentFixed"]["error"], flow["rentFixed"]["invalid"]), ("", None))
+                self.assertEqual((flow["vatEmpty"]["error"], flow["vatEmpty"]["invalid"], flow["vatEmpty"]["hidden"]), ("", None, False))
+                self.assertEqual((flow["vatLeft"]["error"], flow["vatLeft"]["lines"], flow["vatLeft"]["invalid"]), (words["vat"], ["tr-vat-error"], "true"))
+                self.assertIn("tr-vat-error", flow["vatLeft"]["described"].split())
+                self.assertEqual((flow["vatFixed"]["error"], flow["vatFixed"]["invalid"]), ("", None))
+
+    def test_only_the_error_of_the_field_being_typed_in_is_held(self):
+        for lang, flow in self.seen.items():
+            words = RENT_TYPING_WORDS[lang]
+            with self.subTest(lang=lang):
+                month = flow["monthChanged"]  # no commit follows a month field, so holding its error would hide it for good
+                self.assertEqual((month["error"], month["lines"], month["invalid"], month["hidden"]), (words["months"], ["tr-error"], "true", True))
+                other = flow["otherField"]  # the date is the one at fault, not the rent being typed
+                self.assertEqual((other["error"], other["lines"], other["invalid"], other["hidden"]), (words["date"], ["tr-contract-error"], None, True))
+
+
+# Every error is on the line of the group its field is in, one error at a time: a new one empties the line before it.
+RENT_LINES_FLOW = r"""
+const o = {};
+const look = id => ({lines: shownLines(), invalid: id ? el(id).getAttribute('aria-invalid') : null, described: id ? el(id).getAttribute('aria-describedby') : null});
+el('tr-contract-date').value = ''; S.rent.compute(); o.date = look('tr-contract-date');
+el('tr-contract-date').value = '2024-01-01'; el('tr-base-rent').value = '0'; S.rent.compute(); o.rent = look('tr-base-rent');
+o.dateAfter = el('tr-contract-date').getAttribute('aria-invalid');
+el('tr-base-rent').value = '5000'; el('tr-custom-base').checked = true; el('tr-base-index-year').value = '2026'; el('tr-base-index-month').value = '01';
+S.rent.compute(); o.index = look('tr-base-index-month'); o.indexYear = el('tr-base-index-year').getAttribute('aria-describedby');
+el('tr-custom-base').checked = false; S.rent.compute(); o.clear = look(null);
+process.stdout.write(JSON.stringify(o));
+"""
+
+
+# An option period's own line is emptied, and its fields unflagged, as soon as the error is fixed or another line speaks.
+OPTION_LINE_FLOW = RENT_OPTION_HOST + r"""
+const type = (input, value) => { input.value = value; input.change(); };
+const field = (row, kind) => row.querySelector('.tr-opt-' + kind);
+el('tr-has-options').checked = true; el('tr-has-options').change();
+const row = optionRows[0], line = field(row, 'error').id;
+const look = () => ({lines: shownLines(), hidden: el('tr-output').hidden,
+  invalid: ['start', 'end', 'rent'].map(kind => field(row, kind).getAttribute('aria-invalid')),
+  described: ['start', 'end', 'rent'].map(kind => field(row, kind).getAttribute('aria-describedby'))});
+const o = {line};
+type(field(row, 'end'), '1/2020'); o.reversed = look();
+type(field(row, 'end'), '12/2027'); o.monthsFixed = look();
+type(field(row, 'rent'), '-5'); o.rentBad = look();
+type(field(row, 'rent'), '6000'); o.rentFixed = look();
+type(field(row, 'rent'), '-5'); el('tr-base-rent').value = '0'; S.rent.compute(); o.otherLine = look();
+process.stdout.write(JSON.stringify(o));
+"""
+
+
+class RentErrorLineTests(unittest.TestCase):
+    def test_each_error_is_on_the_line_of_its_group_and_the_previous_line_is_emptied(self):
+        seen = rent_option_run("he", RENT_LINES_FLOW)
+        self.assertEqual(seen["date"]["lines"], {"tr-contract-error": "יש לבחור את מועד הסכם השכירות."})
+        self.assertIn("tr-contract-error", seen["date"]["described"].split())
+        self.assertEqual(seen["rent"]["lines"], {"tr-error": "יש להזין דמי שכירות חודשיים תקינים."})
+        self.assertIsNone(seen["dateAfter"])
+        self.assertEqual(seen["index"]["lines"], {"tr-base-index-error": "מדד הבסיס לחודש 01/2026 אינו זמין בסדרה."})
+        self.assertEqual((seen["index"]["invalid"], seen["index"]["described"], seen["indexYear"]), ("true", "tr-base-index-error", "tr-base-index-error"))
+        self.assertEqual(seen["clear"]["lines"], {})
+
+    def test_an_option_period_line_is_emptied_when_its_error_is_fixed_or_another_line_speaks(self):
+        for lang in ("he", "en"):
+            seen = rent_option_run(lang, OPTION_LINE_FLOW)
+            line = seen["line"]
+            with self.subTest(lang=lang):
+                self.assertEqual(list(seen["reversed"]["lines"]), [line])
+                self.assertIn(line, seen["reversed"]["described"][0].split())
+                self.assertEqual(seen["reversed"]["invalid"], ["true", "true", None])
+                for stage in ("monthsFixed", "rentFixed"):  # fixed in place, the row stays: nothing is left of the old error
+                    step = seen[stage]
+                    self.assertEqual((step["lines"], step["hidden"], step["invalid"]), ({}, False, [None, None, None]), stage)
+                    self.assertTrue(all(line not in (text or "").split() for text in step["described"]), stage)
+                self.assertEqual(list(seen["rentBad"]["lines"]), [line])
+                self.assertEqual((seen["rentBad"]["invalid"], line in seen["rentBad"]["described"][2].split()), ([None, None, "true"], True))
+                other = seen["otherLine"]  # the base rent speaks now: the period's line and flag go
+                self.assertEqual(list(other["lines"]), ["tr-error"])
+                self.assertEqual(other["invalid"], [None, None, None])
+                self.assertTrue(all(line not in (text or "").split() for text in other["described"]))
+
+    def test_an_option_period_error_is_on_its_own_line(self):
+        seen = rent_option_run("he", RENT_PARTIAL_FLOW)
+        for stage in ("startLeft", "bLeft"):
+            self.assertRegex(seen[stage]["line"], r"^tr-opt-error-\d+$")
+            self.assertEqual(seen[stage]["lines"], [seen[stage]["line"]], stage)
 
 
 class RentBalanceTests(unittest.TestCase):
@@ -429,13 +800,13 @@ process.stdout.write(JSON.stringify({valid, error: el('tr-error').textContent,
         seen = rent('''
 for (const id of ['tr-export-from', 'tr-export-to']) { el(id).type = 'text'; el(id).value = 'bad'; }
 S.rent.exportRent('xlsx');
-const invalid = {error: el('tr-error').textContent, hidden: el('tr-output').hidden, downloads: downloads.length,
+const invalid = {error: shownError(), hidden: el('tr-output').hidden, downloads: downloads.length,
   hint: el('tr-export-month-hint').hidden, fields: ['tr-export-from', 'tr-export-to'].map(id => ({
     invalid: el(id).getAttribute('aria-invalid'), described: el(id).getAttribute('aria-describedby')}))};
 el('tr-export-from').value = '9/2024'; el('tr-export-to').change();
-const stillInvalid = el('tr-error').textContent;
+const stillInvalid = shownError();
 el('tr-export-to').value = '10/2024'; el('tr-export-to').change();
-const corrected = {error: el('tr-error').textContent, from: el('tr-export-from').value, to: el('tr-export-to').value,
+const corrected = {error: shownError(), from: el('tr-export-from').value, to: el('tr-export-to').value,
   invalid: el('tr-export-to').hasAttribute('aria-invalid'), described: el('tr-export-to').getAttribute('aria-describedby'),
   months: S.rent.exportSelection()[0].rows.map(row => row.month)};
 S.rent.compute(); corrected.rangePreserved = el('tr-export-from').value === '9/2024';
@@ -443,7 +814,7 @@ S.rent.exportRent('xlsx'); corrected.downloads = downloads.length;
 process.stdout.write(JSON.stringify({invalid, stillInvalid, corrected}));
 ''')
         self.assertEqual(seen['invalid'], {'error': EXPORT_ERROR, 'hidden': False, 'downloads': 0, 'hint': False,
-            'fields': [{'invalid': 'true', 'described': 'tr-export-month-hint tr-error'}] * 2})
+            'fields': [{'invalid': 'true', 'described': 'tr-export-month-hint tr-export-error'}] * 2})
         self.assertEqual(seen['stillInvalid'], EXPORT_ERROR)
         self.assertEqual(seen['corrected'], {'error': '', 'from': '9/2024', 'to': '10/2024', 'invalid': False,
             'described': 'tr-export-month-hint', 'months': ['2024-09', '2024-10'], 'rangePreserved': True, 'downloads': 1})
@@ -452,15 +823,15 @@ process.stdout.write(JSON.stringify({invalid, stillInvalid, corrected}));
         # found in review: a field the helper flagged earlier (export range empty) and the parse then rejects must keep
         # aria-invalid and its link to the message when the next message is written with no fields
         seen = rent("""
-S.core.flagFields('tr-error', [el('tr-export-to')]);
+S.core.flagFields('tr-export-error', [el('tr-export-to')]);
 const flagged = {invalid: el('tr-export-to').getAttribute('aria-invalid'), owned: el('tr-export-to').getAttribute('data-error-flag')};
 const to = el('tr-export-to'); to.type = 'text'; to.value = 'bad'; to.change();
 process.stdout.write(JSON.stringify({flagged, invalid: to.getAttribute('aria-invalid'), described: to.getAttribute('aria-describedby'),
-  owned: to.getAttribute('data-error-flag'), error: el('tr-error').textContent}));
+  owned: to.getAttribute('data-error-flag'), error: el('tr-export-error').textContent}));
 """)
-        self.assertEqual(seen["flagged"], {"invalid": "true", "owned": "tr-error"})
+        self.assertEqual(seen["flagged"], {"invalid": "true", "owned": "tr-export-error"})
         self.assertEqual(seen["invalid"], "true")
-        self.assertIn("tr-error", seen["described"])
+        self.assertIn("tr-export-error", seen["described"].split())
         self.assertIsNone(seen["owned"])
         self.assertEqual(seen["error"], EXPORT_ERROR)
 
@@ -473,10 +844,21 @@ process.stdout.write(JSON.stringify({flagged, period, paid}));
 ''')
         self.assertEqual(seen, {'flagged': FLAGGED, 'period': FLAGGED, 'paid': FLAGGED})
 
+    def test_the_export_range_error_is_on_its_own_line_when_checked_and_when_exporting(self):
+        seen = rent("""
+for (const id of ['tr-export-from', 'tr-export-to']) { el(id).type = 'text'; el(id).value = 'bad'; }
+S.rent.exportRent('xlsx'); const exporting = shownLines();
+for (const id of ['tr-export-from', 'tr-export-to']) { el(id).value = '1/2024'; }
+el('tr-export-to').change(); const fixed = shownLines();
+el('tr-export-to').value = 'bad'; el('tr-export-to').change(); const checking = shownLines();
+process.stdout.write(JSON.stringify({exporting, fixed, checking}));
+""")
+        self.assertEqual(seen, {'exporting': {'tr-export-error': EXPORT_ERROR}, 'fixed': {}, 'checking': {'tr-export-error': EXPORT_ERROR}})
+
     def test_export_error_survives_a_successful_recompute(self):
         seen = rent(FLAG_EXPORT_TO + '''
-let text = el('tr-error').textContent, writes = 0;
-Object.defineProperty(el('tr-error'), 'textContent', {configurable: true,
+let text = el('tr-export-error').textContent, writes = 0;
+Object.defineProperty(el('tr-export-error'), 'textContent', {configurable: true,
   get() { return text; }, set(v) { writes++; text = v; }});
 const month = S.rent.state().periods[0].rows[0].month;
 el('tr-periods').listeners.change[0]({target: {classList: {contains: n => n === 'tr-actual'},
@@ -484,7 +866,7 @@ el('tr-periods').listeners.change[0]({target: {classList: {contains: n => n === 
 const edited = state(), editWrites = writes, overridden = S.rent.state().periods[0].rows[0].actual;
 S.rent.compute(); const computed = state();
 const base = el('tr-base-start'), original = base.value;
-base.type = 'text'; base.value = 'bad'; S.rent.compute(); const baseError = el('tr-error').textContent;
+base.type = 'text'; base.value = 'bad'; S.rent.compute(); const baseError = shownError();
 base.value = original; S.rent.compute(); const restored = state();
 process.stdout.write(JSON.stringify({edited, writes: editWrites, overridden, computed, baseError, restored}));
 ''')
@@ -758,7 +1140,7 @@ process.stdout.write(JSON.stringify({cases, changed, writes: el('tr-periods').wr
 
     def test_vat_errors_are_announced_and_flagged_without_hiding_output_or_exporting(self):
         seen = rent_with(RENT_CURRENT_DOC, RENT_CURRENT_SETUP + '''
-const read = () => ({error: el('tr-error').textContent, hidden: el('tr-output').hidden,
+const read = () => ({error: shownError(), hidden: el('tr-output').hidden,
   invalid: el('tr-vat').getAttribute('aria-invalid'), described: el('tr-vat').getAttribute('aria-describedby')});
 const invalid = ['', '-1', '101', 'abc'].map(value => {
   el('tr-vat').value = value; el('tr-vat').listeners.input[0]();
@@ -776,13 +1158,13 @@ process.stdout.write(JSON.stringify({invalid, blocked, precedence, backToVat, co
             self.assertEqual(case['error'], VAT_ERROR)
             self.assertFalse(case['hidden'])
             self.assertEqual(case['invalid'], 'true')
-            self.assertIn('tr-error', case['described'].split())
+            self.assertIn('tr-vat-error', case['described'].split())
         self.assertEqual(seen['blocked'], 0)
         self.assertEqual(seen['precedence']['error'], EXPORT_ERROR)
         self.assertFalse(seen['precedence']['hidden'])
         self.assertEqual(seen['corrected']['error'], '')
         self.assertIsNone(seen['corrected']['invalid'])
-        self.assertNotIn('tr-error', seen['corrected']['described'] or '')
+        self.assertNotIn('tr-vat-error', seen['corrected']['described'] or '')
         self.assertEqual(seen['downloads'], 1)
 
     def test_details_current_and_periods_order_and_export_styles(self):
@@ -926,6 +1308,24 @@ process.stdout.write(JSON.stringify({queued, spoken, delays, afterCompute}));
         self.assertIn('כולל מע״מ: 12,685.00 ₪', seen['spoken'][1])
         self.assertTrue(all(delay == 800 for delay in seen['delays']))
 
+    def test_no_figures_are_spoken_while_an_error_line_stands_or_a_vat_error_waits(self):
+        seen = rent_with(RENT_CURRENT_DOC, RENT_CURRENT_SETUP + """
+let pending = new Map(), serial = 0; const spoken = [];
+window.setTimeout = (fn, delay) => { pending.set(++serial, fn); return serial; };
+window.clearTimeout = id => pending.delete(id);
+S.exporter.announce = text => spoken.push(text);
+const flush = () => { const jobs = [...pending.values()]; pending.clear(); jobs.forEach(fn => fn()); };
+const fire = (node, type) => (node.listeners[type] || []).forEach(fn => fn({target: node}));
+// the export range is wrong: its line speaks, the figures do not
+el('tr-export-from').value = 'bad'; fire(el('tr-export-from'), 'change'); flush();
+const range = spoken.length;
+el('tr-export-from').value = '1/2024'; fire(el('tr-export-from'), 'change'); flush(); spoken.length = 0;
+// the VAT rate is emptied while it is typed: its error waits for the field to be left, and no figures are spoken meanwhile
+document.activeElement = el('tr-vat'); el('tr-vat').value = ''; fire(el('tr-vat'), 'input'); flush();
+process.stdout.write(JSON.stringify({range, typing: spoken}));
+""")
+        self.assertEqual(seen, {'range': 0, 'typing': []})
+
     def test_current_figures_translation_keys_and_dynamic_titles(self):
         translations = {
             'סכומים עדכניים': 'Current figures', 'שיעור מע״מ (%)': 'VAT rate (%)', 'תיאור': 'Description',
@@ -992,6 +1392,39 @@ class Tree(HTMLParser):
 
 
 class ControlsMarkupTests(unittest.TestCase):
+    def test_rent_error_line_follows_the_base_fields_before_the_month_hint(self):
+        html = (ROOT / "index.html").read_text(encoding="utf-8")
+        page = html[html.index('id="tool-rent-page"'):html.index('id="tool-travel-page"')]
+        self.assertLess(page.index('id="tr-base-rent"'), page.index('id="tr-error"'))
+        self.assertLess(page.index('id="tr-error"'), page.index('id="tr-base-month-hint"'))
+
+    def test_each_group_of_rent_fields_has_its_error_line_after_its_fields(self):
+        html = (ROOT / "index.html").read_text(encoding="utf-8")
+        page = html[html.index('id="tool-rent-page"'):html.index('id="tool-travel-page"')]
+        for field, line in (('tr-tenant', 'tr-contract-error'), ('tr-base-index-month', 'tr-base-index-error'),
+                            ('tr-vat', 'tr-vat-error'), ('tr-export-to', 'tr-export-error')):
+            with self.subTest(line=line):
+                self.assertEqual(page.count('<p class="inline-error" id="%s" role="alert"></p>' % line), 1)
+                self.assertLess(page.index('id="%s"' % field), page.index('id="%s"' % line))
+                self.assertLess(page.index('id="%s"' % line), page.index('</fieldset>', page.index('id="%s"' % field)))
+        self.assertLess(page.index('id="tr-base-index-error"'), page.index('id="tr-base-index-note"'))
+        self.assertLess(page.index('id="tr-export-error"'), page.index('id="tr-export-month-hint"'))
+        seen = rent('process.stdout.write(JSON.stringify(S.rent.optionRowHtml(0, {})));')
+        self.assertRegex(seen, r'<p class="inline-error tr-opt-error" id="tr-opt-error-\d+" role="alert"></p></div>$')
+
+    def test_empty_inline_errors_reserve_no_space_inside_fieldsets(self):
+        css = (ROOT / "assets/statso.css").read_text(encoding="utf-8")
+        rule = '.rent-block > .inline-error:empty { min-height: 0; margin: 0; }'
+        self.assertIn(rule, css)
+        self.assertLess(css.index(rule), css.index("@media (forced-colors: active)"))
+        # a line inside a grid (an expense group, an option period) spans the row, and while empty it is out of the flow:
+        # it stays in the page for the screen reader (not display: none) but takes no grid row and no gap
+        for rule in ('.travel-expense > .inline-error, .rent-option > .inline-error { grid-column: 1 / -1; margin: 0; }',
+                     '.travel-expense > .inline-error:empty, .rent-option > .inline-error:empty { position: absolute; min-height: 0; }'):
+            self.assertIn(rule, css)
+            self.assertLess(css.index(rule), css.index("@media (forced-colors: active)"))
+        self.assertNotRegex(css, r'inline-error:empty[^{]*\{[^}]*display:\s*none')
+
     @classmethod
     def setUpClass(cls):
         cls.tree = Tree((ROOT / 'index.html').read_text())

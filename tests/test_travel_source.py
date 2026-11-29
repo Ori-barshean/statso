@@ -427,9 +427,9 @@ process.stdout.write(JSON.stringify(s));
             self.assertNotIn("NaN", error["message"])
 
     def test_lodging_days_in_partial_mode(self):
-        for name in ("partialAll", "partialSingleDay"):
-            with self.subTest(case=name):
-                self.assertEqual(self.fields(name), ["tt-lodging-days"])
+        self.assertEqual(self.fields("partialAll"), ["tt-lodging-days"])
+        # one business day: the ticked box is the cause, so it is named too (an emptied days field the visitor never left cannot hide the error)
+        self.assertEqual(self.fields("partialSingleDay"), ["tt-lodging-days", "tt-partial"])
         self.assertEqual(self.s["partialAll"]["errors"][0]["message"], "מספר ימי הלינה לא יעלה על 4")
         # one business day cannot be split: a sentence of its own, never "must not exceed 0"
         self.assertEqual(self.s["partialSingleDay"]["errors"][0]["message"],
@@ -740,6 +740,7 @@ function travellers() {
   host.insertAdjacentHTML = (position, html) => {
     serial += 1;
     const row = {html, parts: {'.rent-option-title': mkEl(/id="(tt-person-title-\d+)"/.exec(html)[1]), '.tt-remove': mkEl(/id="(tt-person-remove-\d+)"/.exec(html)[1]),
+      '.tt-remove-num': mkEl((/id="(tt-person-num-\d+)"/.exec(html) || [, 'no-num'])[1]),
       '.tt-name': mkEl('name-' + serial), '.tt-role': mkEl('role-' + serial)},
       querySelector(sel) { return this.parts[sel]; }, remove() { host.rows.splice(host.rows.indexOf(this), 1); }};
     host.rows.push(row);
@@ -747,9 +748,15 @@ function travellers() {
   return host;
 }
 els['tt-travelers'] = travellers();
-['tt-rates', 'tt-error', 'tt-year-note', 'tt-days-note', 'tt-total-days'].forEach(id => {
+['tt-rates', 'tt-year-note', 'tt-days-note', 'tt-total-days'].forEach(id => {
   els[id] = counted(id, id === 'tt-rates' ? 'innerHTML' : 'textContent');
 });
+// the error lines of the form, in the order of the page: the dates, the business days, each expense group and the lodging days
+const LINES = ['tt-error', 'tt-business-error'].concat(%(allkeys)s.flatMap(key => key === 'perDiem' ? ['tt-perDiem-error', 'tt-lodging-days-error'] : ['tt-' + key + '-error']));
+LINES.forEach(id => { els[id] = counted(id, 'textContent'); });
+const errorText = () => LINES.map(id => els[id].textContent).filter(Boolean).join(' ');
+const errorLines = () => Object.fromEntries(LINES.filter(id => els[id].textContent).map(id => [id, els[id].textContent]));
+const errorWriteCount = () => LINES.reduce((sum, id) => sum + (writes[id + '.textContent'] || 0), 0);
 // the mode and status areas of the groups that come and go, and every live cap: none may be rewritten when nothing changed
 els['tt-lodging-mode'] = counted('tt-lodging-mode', 'textContent'); els['tt-lodging-kept'] = counted('tt-lodging-kept', 'textContent');
 els['tt-education-mode'] = counted('tt-education-mode', 'textContent', %(educationMode)s); els['tt-education-kept'] = counted('tt-education-kept', 'textContent');
@@ -789,19 +796,21 @@ S.exporter.stamp = () => '20261120';
 require(%(travel)s);
 const T2 = S.travel;
 const out = {files: {}};
-const fire = (id, type) => (els['tt-form'].handlers[type || 'input'] || []).forEach(fn => fn({target: els[id]}));
+const fire = (id, type) => { const h = els['tt-form'].handlers; (h[type || 'input'] || []).forEach(fn => fn({target: els[id]})); (h.focusout || []).forEach(fn => fn({target: els[id]})); };
 const tick = () => new Promise(resolve => setTimeout(resolve, 0));
 const host = els['tt-travelers'];
 const snapshot = () => ({
   year: els['tt-year'].value, country: els['tt-country'].value, otherHidden: els['tt-country-other-wrap'].hidden,
   currencies: KEYS.map(key => els['tt-' + key + '-currency'].value), outputHidden: els['tt-output'].hidden,
-  error: els['tt-error'].textContent, rates: els['tt-rates'].innerHTML, travellers: host.rows.length,
+  error: errorText(), lines: errorLines(), rates: els['tt-rates'].innerHTML, travellers: host.rows.length,
   removeHidden: host.rows.map(r => r.querySelector('.tt-remove').hidden), titles: host.rows.map(r => r.querySelector('.rent-option-title').textContent),
+  nums: host.rows.map(r => r.querySelector('.tt-remove-num').textContent), removeLabel: S.i18n.t('הסר נוסע'),
   count: els['tt-traveler-count'].textContent, live: els['result-live'].textContent, focus: state.focus,
   business: els['tt-business-days'].value, totalDays: els['tt-total-days'].textContent, yearNote: els['tt-year-note'].textContent,
   daysNote: els['tt-days-note'].textContent, lodgingDaysHidden: els['tt-lodging-days-wrap'].hidden, summary: els['tt-summary'].innerHTML,
   body: els['tt-body'].innerHTML, foot: els['tt-foot'].innerHTML, notes: els['tt-notes'].innerHTML,
   invalid: Object.values(els).filter(e => e.attrs['aria-invalid'] === 'true').map(e => e.id).sort(),
+  describedBy: Object.fromEntries(Object.values(els).filter(e => e.attrs['aria-invalid'] === 'true').map(e => [e.id, e.attrs['aria-describedby'] || ''])),
   described: els['tt-business-days'].attrs['aria-describedby'] || '',
   caps: Object.fromEntries(ALL.map(key => [key, els['tt-' + key + '-cap'].innerHTML])),
   groupsHidden: Object.fromEntries(['lodging7', 'lodging90', 'lodgingAll', 'education'].map(key => [key, els['tt-' + key + '-group'].hidden])),
@@ -818,6 +827,482 @@ def ui(lang, out, steps):
     return node(UI % {"lang": json.dumps(lang), "out": json.dumps(str(out)), "keys": json.dumps(KEYS), "allkeys": json.dumps(ALL_KEYS),
                       "educationMode": json.dumps(EDUCATION_MODE_HE),
                       "travel": json.dumps(str(ROOT / "assets/statso-travel.js")), "steps": steps})
+
+
+TYPING_FLOW = r"""
+(async () => {
+  // This flow uses 2025 dates; the general UI fixture starts in 2026.
+  FX.USD.dates.unshift('2025-03-01'); FX.USD.rates.unshift(3.6);
+  window.location.hash = '#/accounting/travel';
+  T2.init(); await tick();
+  els['tt-depart'].type = els['tt-return'].type = 'date'; els['tt-year'].tagName = 'SELECT';
+  const raw = (id, type) => (els['tt-form'].handlers[type] || []).forEach(fn => fn({target: els[id]}));
+  const entry = (id, value) => { els[id].value = value; raw(id, 'input'); raw(id, 'change'); };
+  const snap = () => Object.assign(snapshot(), {errorWrites: errorWriteCount(),
+    dateDescriptions: ['tt-depart', 'tt-return'].map(id => els[id].getAttribute('aria-describedby') || '')});
+  const o = {};
+  entry('tt-year', '2025'); o.year = snap();
+  entry('tt-depart', '2025-03-25'); raw('tt-depart', 'focusout'); o.beforeTyping = snap();
+  o.typing = ['0002-03-20', '0020-03-20', '0202-03-20', '2025-03-20'].map(value => { entry('tt-return', value); return snap(); });
+  raw('tt-return', 'focusout'); o.committed = snap();
+  entry('tt-return', '2025-03-02'); o.stillWrong = snap();
+  entry('tt-return', '2025-03-28'); o.fixed = snap();
+  process.stdout.write(JSON.stringify(o));
+})();
+"""
+
+
+class TypingTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with tempfile.TemporaryDirectory() as directory:
+            cls.seen = {lang: ui(lang, directory, TYPING_FLOW) for lang in ("he", "en")}
+
+    def test_tax_year_change_does_not_alert_for_unvisited_empty_dates(self):
+        for lang, flow in self.seen.items():
+            with self.subTest(lang=lang):
+                self.assertEqual(flow["year"]["error"], "")
+                self.assertEqual(flow["year"]["invalid"], [])
+                self.assertTrue(flow["year"]["outputHidden"])
+
+    def test_date_typing_waits_for_blur_then_keeps_or_clears_the_error_live(self):
+        for lang, flow in self.seen.items():
+            for i, state in enumerate(flow["typing"]):
+                with self.subTest(lang=lang, typed=i):
+                    self.assertEqual(state["error"], "")
+                    self.assertEqual(state["yearNote"], "")
+                    self.assertEqual(state["errorWrites"], flow["beforeTyping"]["errorWrites"])
+            with self.subTest(lang=lang, stage="committed-and-fixed"):
+                error = ("תאריך החזרה חייב להיות בתאריך היציאה או אחריו." if lang == "he"
+                         else "The return date must be on or after departure.")
+                committed = flow["committed"]
+                self.assertEqual(committed["error"], error)
+                self.assertEqual(committed["invalid"], ["tt-depart", "tt-return"])
+                self.assertTrue(all("tt-error" in tokens.split() for tokens in committed["dateDescriptions"]))
+                self.assertTrue(committed["outputHidden"])
+                self.assertEqual(flow["stillWrong"]["error"], error)
+                self.assertEqual(flow["stillWrong"]["errorWrites"], committed["errorWrites"])
+                self.assertEqual(flow["fixed"]["error"], "")
+                self.assertEqual(flow["fixed"]["invalid"], [])
+                self.assertFalse(flow["fixed"]["outputHidden"])
+
+
+# The same page as TYPING_FLOW, with the helpers the commit-point flows need: `raw` fires a form event on a field,
+# `entry` is a value arriving as input followed by change, as a browser reports it.
+COMMIT_SETUP = r"""
+(async () => {
+  FX.USD.dates.unshift('2025-03-01'); FX.USD.rates.unshift(3.6);
+  window.location.hash = '#/accounting/travel';
+  T2.init(); await tick();
+  els['tt-depart'].type = els['tt-return'].type = 'date'; els['tt-year'].tagName = 'SELECT';
+  els['tt-partial'].type = 'checkbox'; els['tt-partial'].value = 'on'; // what a browser reports for a ticked box
+  const raw = (id, type) => (els['tt-form'].handlers[type] || []).forEach(fn => fn({target: els[id]}));
+  const entry = (id, value) => { els[id].value = value; raw(id, 'input'); raw(id, 'change'); };
+  const snap = () => Object.assign(snapshot(), {errorWrites: errorWriteCount(), noteWrites: writes['tt-year-note.textContent'] || 0,
+    exportable: T2.state.model !== null});
+  const o = {};
+  entry('tt-year', '2025');
+"""
+
+COMMIT_FLOW = COMMIT_SETUP + r"""
+  entry('tt-depart', '2025-12-28'); raw('tt-depart', 'focusout');
+  entry('tt-return', '2025-12-31'); raw('tt-return', 'focusout'); o.confirmed = snap();
+  // the year of a confirmed departure is retyped: 0002, 0020 and 0202 are not dates yet, so nothing on the screen moves
+  const before = JSON.stringify(writes);
+  o.retyping = ['0002-12-28', '0020-12-28', '0202-12-28'].map(value => { entry('tt-depart', value); return snap(); });
+  o.retypingStable = JSON.stringify(writes) === before;
+  entry('tt-depart', '2025-12-28'); raw('tt-depart', 'focusout'); o.retyped = snap();
+  o.retypedStable = JSON.stringify(writes) === before;
+  // a date picked in the calendar arrives whole, as one live event in another year: the note waits for the field to be left
+  entry('tt-return', '2026-01-02'); o.picked = snap();
+  raw('tt-return', 'focusout'); o.pickedLeft = snap();
+  entry('tt-return', '2025-12-31'); raw('tt-return', 'focusout');
+  // a select and a checkbox change are commit points: they are finished choices, not typing
+  els['tt-year'].value = '2024'; raw('tt-year', 'input'); o.yearInput = snap();
+  raw('tt-year', 'change'); o.yearChange = snap();
+  els['tt-year'].value = '2025'; raw('tt-year', 'input'); raw('tt-year', 'change');
+  entry('tt-return', '2025-12-28'); raw('tt-return', 'focusout'); // a one-day trip
+  els['tt-partial'].checked = true; raw('tt-partial', 'input'); o.partialInput = snap();
+  raw('tt-partial', 'change'); o.partialChange = snap();
+  process.stdout.write(JSON.stringify(o));
+})();
+"""
+
+# a trip of five days with nine business days: the error is shown, then the trip is retyped to seven and then to nine
+KEY_FLOW = COMMIT_SETUP + r"""
+  entry('tt-depart', '2025-03-20'); raw('tt-depart', 'focusout');
+  entry('tt-return', '2025-03-24'); raw('tt-return', 'focusout');
+  entry('tt-business-days', '9'); raw('tt-business-days', 'focusout'); o.shown = snap();
+  entry('tt-return', '2025-03-26'); o.sevenDays = snap();
+  if (LANG === 'he') { // the language is switched while the error stands: that is a commit, and the typing goes on in English
+    S.i18n.t = text => { const english = translate(text); return english === null ? text : english; }; S.i18n.current = () => 'en';
+    S.i18n.listener(); o.switched = snap();
+    entry('tt-return', '2025-03-27'); o.switchedLive = snap();
+  }
+  entry('tt-return', '2025-03-28'); o.fixed = snap();
+  // the error is gone and must not come back by itself: a new wrong value is silent while it is typed, and shown once the field is left
+  entry('tt-return', '2025-03-24'); o.again = snap();
+  raw('tt-return', 'focusout'); o.returned = snap();
+  process.stdout.write(JSON.stringify(o));
+})();
+"""
+
+# a shown error is remembered from one commit point to the next, whatever the typing passes through on the way
+RETYPE_FLOW = COMMIT_SETUP + r"""
+  // the departure is left empty while the return was never reached: only the departure's error is shown
+  raw('tt-depart', 'focusout'); o.departLeftEmpty = snap();
+  entry('tt-depart', '2025-03-10'); o.departTyped = snap();
+  raw('tt-depart', 'focusout');
+  entry('tt-return', '2025-03-14'); raw('tt-return', 'focusout');
+  entry('tt-business-days', '9'); raw('tt-business-days', 'focusout'); o.fiveDays = snap();
+  // the return day is retyped as 1 and then 16: 1 puts the return before the departure, 16 is a trip of seven days
+  entry('tt-return', '2025-03-01'); o.dayOne = snap();
+  entry('tt-return', '2025-03-16'); o.daySixteen = snap();
+  raw('tt-return', 'focusout'); o.sixteenLeft = snap();
+  // the next commit point shows only the return before the departure, so the business days are forgotten with it
+  entry('tt-return', '2025-03-05'); raw('tt-return', 'focusout'); o.reversedOnly = snap();
+  entry('tt-return', '2025-03-14'); o.forgotten = snap();
+  raw('tt-return', 'focusout'); o.forgottenLeft = snap();
+  // a return before the departure is shown; the day is retyped as 04: the 0 leaves the date empty, the 4 completes it
+  entry('tt-business-days', '5'); raw('tt-business-days', 'focusout');
+  entry('tt-return', '2025-03-05'); raw('tt-return', 'focusout'); o.reversed = snap();
+  entry('tt-return', ''); o.zero = snap();
+  entry('tt-return', '2025-03-04'); o.zeroFour = snap();
+  raw('tt-return', 'focusout'); o.zeroFourLeft = snap();
+  // through an empty value to a valid date: the error clears, and a wrong date typed after that waits for the field to be left
+  entry('tt-return', ''); o.zeroAgain = snap();
+  entry('tt-return', '2025-03-16'); o.valid = snap();
+  entry('tt-return', '2025-03-04'); o.wrongAgain = snap();
+  raw('tt-return', 'focusout'); o.wrongLeft = snap();
+  // a keystroke that fixes the shown error and brings another one: neither is on the line until the field is left
+  entry('tt-depart', '2025-02-20'); o.otherError = snap();
+  raw('tt-depart', 'focusout'); o.otherLeft = snap();
+  process.stdout.write(JSON.stringify(o));
+})();
+"""
+
+# the hold of a half-typed value belongs to the field that is being typed in, not to any empty field on the form
+SCOPE_FLOW = COMMIT_SETUP + r"""
+  // the departure is filled and left, the return is left empty, and the lodging days are passed through empty
+  entry('tt-depart', '2025-03-10'); raw('tt-depart', 'focusout');
+  raw('tt-return', 'focusout'); o.returnLeftEmpty = snap();
+  els['tt-partial'].checked = true; raw('tt-partial', 'input'); raw('tt-partial', 'change'); raw('tt-partial', 'focusout');
+  raw('tt-lodging-days', 'focusout'); o.lodgingPassed = snap();
+  // back in the return: a whole valid date arrives while the field is still being typed in
+  entry('tt-return', '2025-03-14'); o.returnTyped = snap();
+  raw('tt-return', 'focusout'); o.returnLeft = snap();
+  process.stdout.write(JSON.stringify(o));
+})();
+"""
+
+# an error that typing kept back is shown at every commit point, not only when a field is left
+POINTS_FLOW = COMMIT_SETUP + r"""
+  entry('tt-depart', '2025-03-10'); entry('tt-return', '2025-03-14'); entry('tt-business-days', '5');
+  // nine business days in a trip of five: a valid form first, so that nothing is remembered, then the wrong value typed live
+  const wrong = () => { entry('tt-business-days', '5'); entry('tt-business-days', '9'); return snap(); };
+  o.typed = wrong();
+  S.i18n.listener(); o.languageSwitch = snap();
+  wrong(); els['tt-add-traveler'].click(); o.addTraveler = snap();
+  wrong(); host.rows[1].querySelector('.tt-remove').click(); o.removeTraveler = snap();
+  // the exchange rates arrive after the value was typed
+  wrong(); T2.state.fx = null; T2.state.pending = false;
+  let release; S.data.loadFxDaily = () => new Promise(resolve => { release = () => resolve({currencies: FX}); });
+  windowHandlers.hashchange.forEach(fn => fn()); o.ratesPending = snap();
+  release(); await tick(); o.ratesLoaded = snap();
+  process.stdout.write(JSON.stringify(o));
+})();
+"""
+
+# the business days are auto-filled and never visited: their first edit passes through an empty value while an error
+# about another field (no rate at the departure) is shown; that error is neither cleared nor written again
+FIRST_EDIT_FLOW = COMMIT_SETUP + r"""
+  entry('tt-depart', '2025-02-20'); raw('tt-depart', 'focusout');
+  entry('tt-return', '2025-02-24'); raw('tt-return', 'focusout'); o.noRate = snap();
+  entry('tt-business-days', ''); o.emptied = snap();
+  entry('tt-business-days', '3'); o.retyped = snap();
+  raw('tt-business-days', 'focusout'); o.left = snap();
+  process.stdout.write(JSON.stringify(o));
+})();
+"""
+
+# every error is written on the line of the group its fields are in
+LINES_FLOW = COMMIT_SETUP + r"""
+  entry('tt-depart', '2025-03-10'); raw('tt-depart', 'focusout');
+  entry('tt-return', '2025-03-14'); raw('tt-return', 'focusout');
+  entry('tt-flight-amount', '-5'); o.flightTyped = snap();
+  raw('tt-flight-amount', 'focusout'); o.flight = snap();
+  entry('tt-car-amount', '-7'); raw('tt-car-amount', 'focusout'); o.two = snap();
+  entry('tt-flight-amount', '5'); o.flightFixed = snap();
+  entry('tt-car-amount', '7'); raw('tt-car-amount', 'focusout');
+  entry('tt-business-days', '9'); raw('tt-business-days', 'focusout'); o.business = snap();
+  entry('tt-business-days', '5'); raw('tt-business-days', 'focusout');
+  els['tt-partial'].checked = true; raw('tt-partial', 'input'); raw('tt-partial', 'change');
+  entry('tt-lodging-days', '9'); raw('tt-lodging-days', 'focusout'); o.lodging = snap();
+  entry('tt-lodging-days', '2'); raw('tt-lodging-days', 'focusout');
+  els['tt-partial'].checked = false; raw('tt-partial', 'input'); raw('tt-partial', 'change');
+  entry('tt-return', '2026-02-28'); raw('tt-return', 'focusout');
+  entry('tt-children', '-1'); raw('tt-children', 'focusout'); o.children = snap();
+  els['tt-hosting-currency'].value = 'XXX'; entry('tt-hosting-amount', '5'); raw('tt-hosting-amount', 'focusout'); o.currency = snap();
+  process.stdout.write(JSON.stringify(o));
+})();
+"""
+
+# a half-typed value holds only an error that names the field typed in: clearing an amount fixes its own error at once,
+# even though another error (the business days, typed live and not yet shown) is on the form
+CLEARED_FLOW = COMMIT_SETUP + r"""
+  entry('tt-depart', '2025-03-10'); raw('tt-depart', 'focusout');
+  entry('tt-return', '2025-03-14'); raw('tt-return', 'focusout');
+  entry('tt-flight-amount', '-5'); raw('tt-flight-amount', 'focusout'); o.shown = snap();
+  entry('tt-business-days', '9'); o.otherTyped = snap();
+  entry('tt-flight-amount', ''); o.cleared = snap();
+  process.stdout.write(JSON.stringify(o));
+})();
+"""
+
+# the destination list follows the language: Hebrew order in Hebrew, English alphabetical order in English
+COUNTRY_FLOW = r"""
+(async () => {
+  window.location.hash = '#/accounting/travel';
+  T2.init(); await tick();
+  const options = () => [...els['tt-country'].innerHTML.matchAll(/<option value="([^"]+)">([^<]*)<\/option>/g)].map(m => m[1]);
+  const o = {first: options(), firstValue: els['tt-country'].value};
+  els['tt-country'].value = '7'; (els['tt-form'].handlers.change || []).forEach(fn => fn({target: els['tt-country']}));
+  const other = LANG === 'he' ? 'en' : 'he';
+  S.i18n.t = other === 'en' ? text => { const english = translate(text); return english === null ? text : english; } : text => text;
+  S.i18n.current = () => other;
+  S.i18n.listener(); o.switched = options(); o.switchedValue = els['tt-country'].value;
+  process.stdout.write(JSON.stringify(o));
+})();
+"""
+
+SINGLE_DAY = {"he": "יש יום עסקי אחד בלבד, ולכן אי אפשר לחלק אותו לימים עם לינה ובלי לינה. יש לבטל את הסימון בתיבה או להגדיל את מספר הימים העסקיים.",
+              "en": "There is only one business day, so it cannot be split into days with and without lodging. Clear the checkbox or increase the number of business days."}
+YEAR_NOTE = {"he": "שימו לב: שנת תאריך היציאה או החזרה שונה משנת המס שנבחרה ({}). התקרות נקבעות לפי שנת המס שנבחרה בלבד.",
+             "en": "Please note: the departure or return year differs from the selected tax year ({}). Caps are based only on the selected tax year."}
+BUSINESS_DAYS_RANGE = {"he": "מספר הימים העסקיים חייב להיות שלם בטווח 1 עד {}.", "en": "Business days must be an integer from 1 to {}."}
+NO_RATE = {"he": "אין שער עבור USD בתאריך היציאה או לפניו.", "en": "No rate for USD on or before departure."}
+DEPART_MISSING = {"he": "יש להזין תאריך יציאה תקין.", "en": "Enter a valid departure date."}
+RETURN_BEFORE = {"he": "תאריך החזרה חייב להיות בתאריך היציאה או אחריו.", "en": "The return date must be on or after departure."}
+RETURN_MISSING = {"he": "יש להזין תאריך חזרה תקין.", "en": "Enter a valid return date."}
+LODGING_DAYS_WHOLE = {"he": "מספר ימי הלינה חייב להיות מספר שלם וחיובי.", "en": "Lodging days must be a positive integer."}
+
+
+class CommitPointTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with tempfile.TemporaryDirectory() as directory:
+            cls.commit = {lang: ui(lang, directory, COMMIT_FLOW) for lang in ("he", "en")}
+            cls.key = {lang: ui(lang, directory, KEY_FLOW) for lang in ("he", "en")}
+            cls.retype = {lang: ui(lang, directory, RETYPE_FLOW) for lang in ("he", "en")}
+            cls.scope = {lang: ui(lang, directory, SCOPE_FLOW) for lang in ("he", "en")}
+            cls.points = {lang: ui(lang, directory, POINTS_FLOW) for lang in ("he", "en")}
+            cls.first_edit = {lang: ui(lang, directory, FIRST_EDIT_FLOW) for lang in ("he", "en")}
+            cls.lines = {lang: ui(lang, directory, LINES_FLOW) for lang in ("he", "en")}
+            cls.cleared = {lang: ui(lang, directory, CLEARED_FLOW) for lang in ("he", "en")}
+
+    def test_a_partly_typed_year_of_a_confirmed_date_changes_nothing_on_the_screen(self):
+        for lang, flow in self.commit.items():
+            with self.subTest(lang=lang):
+                self.assertEqual((flow["confirmed"]["outputHidden"], flow["confirmed"]["exportable"]), (False, True))
+                self.assertTrue(flow["retypingStable"])  # no live region, alert, cap or note is written to
+                for step in flow["retyping"]:
+                    self.assertEqual(step["error"], "")
+                    # the totals of the old date are neither shown nor left to export while the date is being typed
+                    self.assertEqual((step["outputHidden"], step["exportable"]), (True, False))
+                self.assertTrue(flow["retypedStable"])
+                self.assertEqual((flow["retyped"]["outputHidden"], flow["retyped"]["exportable"]), (False, True))
+
+    def test_a_whole_date_in_another_year_shows_the_year_note_only_when_the_field_is_left(self):
+        for lang, flow in self.commit.items():
+            with self.subTest(lang=lang):
+                self.assertEqual(flow["picked"]["yearNote"], "")
+                self.assertEqual(flow["picked"]["noteWrites"], flow["confirmed"]["noteWrites"])
+                self.assertEqual(flow["pickedLeft"]["yearNote"], YEAR_NOTE[lang].format(2025))
+
+    def test_a_select_or_checkbox_change_is_a_commit_point(self):
+        for lang, flow in self.commit.items():
+            with self.subTest(lang=lang):
+                self.assertEqual(flow["yearInput"]["yearNote"], "")
+                self.assertEqual(flow["yearChange"]["yearNote"], YEAR_NOTE[lang].format(2024))
+                self.assertEqual(flow["partialInput"]["error"], "")
+                partial = flow["partialChange"]
+                self.assertEqual(partial["error"], SINGLE_DAY[lang])
+                self.assertIn("tt-partial", partial["invalid"])
+                self.assertTrue(partial["outputHidden"])
+
+    def test_a_shown_error_keeps_its_place_while_its_number_follows_the_typing(self):
+        for lang, flow in self.key.items():
+            with self.subTest(lang=lang):
+                self.assertEqual(flow["shown"]["error"], BUSINESS_DAYS_RANGE[lang].format(5))
+                seven = flow["sevenDays"]
+                self.assertEqual(seven["error"], BUSINESS_DAYS_RANGE[lang].format(7))
+                self.assertEqual(seven["invalid"], ["tt-business-days"])
+                self.assertTrue(seven["outputHidden"])
+                fixed = flow["fixed"]
+                self.assertEqual((fixed["error"], fixed["invalid"], fixed["outputHidden"]), ("", [], False))
+
+    def test_a_fixed_error_does_not_come_back_while_typing_and_is_shown_once_when_the_field_is_left(self):
+        for lang, flow in self.key.items():
+            with self.subTest(lang=lang):
+                again, returned = flow["again"], flow["returned"]
+                self.assertEqual((again["error"], again["invalid"], again["outputHidden"]), ("", [], True))
+                self.assertEqual(again["errorWrites"], flow["fixed"]["errorWrites"])  # nothing was written while typing
+                # the he run switched to English before this point
+                self.assertEqual((returned["error"], returned["invalid"]), (BUSINESS_DAYS_RANGE["en"].format(5), ["tt-business-days"]))
+                self.assertEqual(returned["errorWrites"], again["errorWrites"] + 1)
+
+    def test_a_shown_error_comes_back_live_after_a_keystroke_that_passed_through_another_error(self):
+        for lang, flow in self.retype.items():
+            with self.subTest(lang=lang):
+                self.assertEqual(flow["fiveDays"]["error"], BUSINESS_DAYS_RANGE[lang].format(5))
+                one = flow["dayOne"]  # another error, not yet shown at a commit point: the line is empty, nothing new appears
+                self.assertEqual((one["error"], one["invalid"], one["outputHidden"]), ("", [], True))
+                sixteen = flow["daySixteen"]  # the remembered error applies again, with the new number, without leaving the field
+                self.assertEqual((sixteen["error"], sixteen["invalid"], sixteen["outputHidden"]),
+                                 (BUSINESS_DAYS_RANGE[lang].format(7), ["tt-business-days"], True))
+                self.assertEqual(flow["sixteenLeft"]["errorWrites"], sixteen["errorWrites"])
+
+    def test_a_commit_point_forgets_an_error_it_no_longer_shows(self):
+        for lang, flow in self.retype.items():
+            with self.subTest(lang=lang):
+                self.assertEqual(flow["reversedOnly"]["error"], RETURN_BEFORE[lang])
+                forgotten = flow["forgotten"]  # the business days are wrong again, but that error was not shown at the last commit point
+                self.assertEqual((forgotten["error"], forgotten["invalid"], forgotten["outputHidden"]), ("", [], True))
+                self.assertEqual(flow["forgottenLeft"]["error"], BUSINESS_DAYS_RANGE[lang].format(5))
+
+    def test_a_half_typed_date_keeps_the_shown_error_and_writes_nothing(self):
+        for lang, flow in self.retype.items():
+            with self.subTest(lang=lang):
+                reversed_ = flow["reversed"]
+                self.assertEqual((reversed_["error"], reversed_["invalid"]), (RETURN_BEFORE[lang], ["tt-depart", "tt-return"]))
+                for stage in ("zero", "zeroFour", "zeroFourLeft", "zeroAgain"):
+                    step = flow[stage]
+                    self.assertEqual((step["error"], step["invalid"], step["outputHidden"], step["exportable"]),
+                                     (RETURN_BEFORE[lang], ["tt-depart", "tt-return"], True, False), stage)
+                    self.assertEqual(step["errorWrites"], reversed_["errorWrites"], stage)  # the alert is not cleared and said again
+
+    def test_an_error_fixed_through_a_half_typed_date_stays_gone_while_typing(self):
+        for lang, flow in self.retype.items():
+            with self.subTest(lang=lang):
+                valid, again, left = flow["valid"], flow["wrongAgain"], flow["wrongLeft"]
+                self.assertEqual((valid["error"], valid["invalid"], valid["outputHidden"]), ("", [], False))
+                self.assertEqual((again["error"], again["invalid"], again["outputHidden"]), ("", [], True))
+                self.assertEqual(again["errorWrites"], valid["errorWrites"])
+                self.assertEqual((left["error"], left["errorWrites"]), (RETURN_BEFORE[lang], again["errorWrites"] + 1))
+
+    def test_an_error_fixed_while_another_field_is_still_empty_and_unvisited_clears_live(self):
+        for lang, flow in self.retype.items():
+            with self.subTest(lang=lang):
+                left, typed = flow["departLeftEmpty"], flow["departTyped"]
+                self.assertEqual((left["error"], left["invalid"]), (DEPART_MISSING[lang], ["tt-depart"]))
+                # the empty return date has not been reached, so it is not a half-typed value that keeps the old error
+                self.assertEqual((typed["error"], typed["invalid"], typed["outputHidden"]), ("", [], True))
+
+    def test_a_keystroke_that_fixes_the_shown_error_and_brings_another_shows_neither_until_the_field_is_left(self):
+        for lang, flow in self.retype.items():
+            with self.subTest(lang=lang):
+                other, left = flow["otherError"], flow["otherLeft"]
+                self.assertEqual((other["error"], other["invalid"], other["outputHidden"]), ("", [], True))
+                self.assertEqual((left["error"], left["invalid"]), (NO_RATE[lang], ["tt-depart"]))
+
+    def test_a_valid_keystroke_is_not_held_back_by_an_empty_field_that_is_not_being_typed_in(self):
+        for lang, flow in self.scope.items():
+            with self.subTest(lang=lang):
+                for stage in ("returnLeftEmpty", "lodgingPassed"):
+                    step = flow[stage]
+                    self.assertEqual((step["error"], step["invalid"]), (RETURN_MISSING[lang], ["tt-return"]), stage)
+                # the empty lodging days are not the field being typed in: the date that fixes the shown error clears it at once
+                typed = flow["returnTyped"]
+                self.assertEqual((typed["error"], typed["invalid"], typed["outputHidden"]), ("", [], True))
+                # the error the keystroke brought is shown only when the field is left
+                left = flow["returnLeft"]
+                self.assertEqual((left["error"], left["invalid"]), (LODGING_DAYS_WHOLE[lang], ["tt-lodging-days"]))
+
+    def test_every_commit_point_shows_an_error_that_typing_had_kept_back(self):
+        for lang, flow in self.points.items():
+            with self.subTest(lang=lang):
+                self.assertEqual((flow["typed"]["error"], flow["typed"]["invalid"]), ("", []))
+                for stage in ("languageSwitch", "addTraveler", "removeTraveler", "ratesLoaded"):
+                    step = flow[stage]
+                    self.assertEqual((step["error"], step["invalid"], step["outputHidden"]),
+                                     (BUSINESS_DAYS_RANGE[lang].format(5), ["tt-business-days"], True), stage)
+                self.assertEqual(flow["ratesPending"]["error"], "")  # while the rates are awaited there is nothing to calculate
+
+    def test_the_first_edit_of_the_business_days_keeps_a_true_error_and_writes_nothing(self):
+        for lang, flow in self.first_edit.items():
+            with self.subTest(lang=lang):
+                shown = flow["noRate"]
+                self.assertEqual((shown["error"], shown["invalid"]), (NO_RATE[lang], ["tt-depart"]))
+                for stage in ("emptied", "retyped", "left"):
+                    step = flow[stage]
+                    self.assertEqual((step["error"], step["invalid"], step["errorWrites"]),
+                                     (NO_RATE[lang], ["tt-depart"], shown["errorWrites"]), stage)
+
+    def test_a_fixed_error_clears_at_once_when_another_field_has_an_error_that_is_not_shown(self):
+        for lang, flow in self.cleared.items():
+            with self.subTest(lang=lang):
+                shown = flow["shown"]
+                self.assertEqual((list(shown["lines"]), shown["invalid"]), (["tt-flight-error"], ["tt-flight-amount"]))
+                other = flow["otherTyped"]  # typed live and not yet left: the business days error waits, the shown one stays
+                self.assertEqual((other["lines"], other["errorWrites"]), (shown["lines"], shown["errorWrites"]))
+                cleared = flow["cleared"]
+                self.assertEqual((cleared["lines"], cleared["invalid"], cleared["outputHidden"]), ({}, [], True))
+                self.assertEqual(cleared["errorWrites"], shown["errorWrites"] + 1)
+
+    def test_each_error_is_written_on_the_line_of_its_own_group(self):
+        flight = {"he": "יש להזין סכום תקין שאינו שלילי בשורה טיסה.", "en": "Enter a valid non-negative amount for Flight."}
+        car = {"he": "יש להזין סכום תקין שאינו שלילי בשורה השכרת רכב.", "en": "Enter a valid non-negative amount for Car rental."}
+        children = {"he": "מספר הילדים חייב להיות מספר שלם שאינו שלילי.", "en": "The number of children must be a whole number that is not negative."}
+        lodging = {"he": "מספר ימי הלינה לא יעלה על 4", "en": "Lodging days must not exceed 4"}
+        for lang, flow in self.lines.items():
+            with self.subTest(lang=lang):
+                self.assertEqual(flow["flightTyped"]["lines"], {})  # typed, not yet left
+                self.assertEqual(flow["flight"]["lines"], {"tt-flight-error": flight[lang]})
+                self.assertEqual(list(flow["flight"]["describedBy"]), ["tt-flight-amount"])
+                self.assertIn("tt-flight-error", flow["flight"]["describedBy"]["tt-flight-amount"].split())
+                two = flow["two"]  # a second error is a second line; the first line is not written again
+                self.assertEqual(two["lines"], {"tt-flight-error": flight[lang], "tt-car-error": car[lang]})
+                self.assertEqual(two["errorWrites"], flow["flight"]["errorWrites"] + 1)
+                fixed = flow["flightFixed"]  # fixing one clears its own line only, at once
+                self.assertEqual(fixed["lines"], {"tt-car-error": car[lang]})
+                self.assertEqual(fixed["invalid"], ["tt-car-amount"])
+                self.assertEqual(flow["business"]["lines"], {"tt-business-error": BUSINESS_DAYS_RANGE[lang].format(5)})
+                self.assertIn("tt-business-error", flow["business"]["describedBy"]["tt-business-days"].split())
+                self.assertEqual(flow["lodging"]["lines"], {"tt-lodging-days-error": lodging[lang]})
+                self.assertIn("tt-lodging-days-error", flow["lodging"]["describedBy"]["tt-lodging-days"].split())
+                self.assertEqual(flow["children"]["lines"], {"tt-education-error": children[lang]})
+                self.assertIn("tt-education-error", flow["children"]["describedBy"]["tt-children"].split())
+                self.assertIn("tt-hosting-error", flow["currency"]["lines"])  # a currency error is on its row's line too
+                self.assertIn("tt-hosting-error", flow["currency"]["describedBy"]["tt-hosting-currency"].split())
+
+    def test_a_shown_error_keeps_its_place_across_a_language_switch(self):
+        he = self.key["he"]
+        self.assertEqual(he["switched"]["error"], BUSINESS_DAYS_RANGE["en"].format(7))
+        self.assertEqual(he["switchedLive"]["error"], BUSINESS_DAYS_RANGE["en"].format(8))
+
+
+class CountryOrderTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with tempfile.TemporaryDirectory() as directory:
+            cls.seen = {lang: ui(lang, directory, COUNTRY_FLOW) for lang in ("he", "en")}
+        english = node("global.window = {};\n" + module("statso-lang-en.js") + "process.stdout.write(JSON.stringify(window.Statso.lang.en));")
+        cls.hebrew_order = ["other"] + [str(i) for i in range(len(COUNTRIES))]
+        names = [english[name] for name in COUNTRIES]
+        cls.english_order = ["other"] + [str(i) for i in sorted(range(len(COUNTRIES)), key=lambda i: names[i].casefold())]
+
+    def test_the_list_is_in_the_order_of_the_active_language_with_other_country_first(self):
+        self.assertNotEqual(self.hebrew_order, self.english_order)
+        self.assertEqual(self.seen["he"]["first"], self.hebrew_order)
+        self.assertEqual(self.seen["en"]["first"], self.english_order)
+        for lang in ("he", "en"):
+            self.assertEqual(self.seen[lang]["firstValue"], "other")
+
+    def test_a_language_switch_sorts_again_and_keeps_the_chosen_country(self):
+        self.assertEqual(self.seen["he"]["switched"], self.english_order)
+        self.assertEqual(self.seen["en"]["switched"], self.hebrew_order)
+        for lang in ("he", "en"):
+            self.assertEqual(self.seen[lang]["switchedValue"], "7")
 
 
 FLOW = r"""
@@ -1121,7 +1606,9 @@ class FormBehaviourTests(unittest.TestCase):
         self.assertEqual(initial["count"], "מספר הנוסעים: 1.")
         row = self.he["firstRow"]
         self.assertIn('role="group" aria-labelledby="tt-person-title-1"', row)
-        self.assertIn('aria-labelledby="tt-person-remove-1 tt-person-title-1"', row)
+        self.assertIn('aria-labelledby="tt-person-remove-1 tt-person-num-1"', row)
+        self.assertIn('<span class="tt-remove-num" id="tt-person-num-1" hidden></span>', row)
+        self.assertNotIn('tt-person-remove-1 tt-person-title-1', row)
         self.assertIn('autocomplete="name"', row)
 
     def test_business_days_follow_the_total_until_edited_and_a_shorter_count_is_said_in_words(self):
@@ -1158,6 +1645,10 @@ class FormBehaviourTests(unittest.TestCase):
         self.assertTrue(self.en["stableWrites"])
 
     def test_adding_and_removing_travellers_moves_focus_renumbers_and_announces(self):
+        for lang, label in (("he", "הסר נוסע"), ("en", "Remove traveller")):
+            self.assertEqual(getattr(self, lang)["added"]["nums"], ["1", "2"])
+            self.assertEqual(getattr(self, lang)["removed"]["nums"], ["1"])
+            self.assertEqual(getattr(self, lang)["added"]["removeLabel"] + " " + getattr(self, lang)["added"]["nums"][1], label + " 2")
         added = self.he["added"]
         self.assertEqual((added["travellers"], added["titles"], added["removeHidden"]), (2, ["נוסע 1", "נוסע 2"], [False, False]))
         self.assertEqual(added["focus"], "name-2")                 # the new row's name field
@@ -1275,7 +1766,7 @@ class FormBehaviourTests(unittest.TestCase):
         self.assertTrue(error["outputHidden"])
         self.assertEqual(error["error"], "מספר הימים העסקיים חייב להיות שלם בטווח 1 עד 5.")
         self.assertIn("tt-business-days", error["invalid"])
-        self.assertIn("tt-error", error["described"])
+        self.assertIn("tt-business-error", error["described"].split())
         fixed = self.he["fewerDays"]
         self.assertEqual((fixed["error"], fixed["invalid"]), ("", []))
         self.assertFalse(fixed["outputHidden"])
@@ -1591,7 +2082,11 @@ class SourceTests(unittest.TestCase):
         self.assertNotIn("document.cookie", TRAVEL)
 
     def test_every_alert_write_goes_through_flag_fields(self):
-        self.assertIn("flagFields('tt-error'", TRAVEL)
+        # one helper writes every error line of the form, and it flags the fields of each line through flagFields
+        body = re.search(r"function showErrors\(errors\) \{.*?\n  \}", TRAVEL, re.S).group(0)
+        self.assertIn("setText(line, ", body)
+        self.assertIn("Statso.core.flagFields(line, ", body)
+        self.assertEqual(TRAVEL.count("setText('tt-error'"), 0)
 
     def test_the_two_new_scripts_are_registered_guarded_and_safe_to_inline(self):
         guard = re.search(r'<script id="script-guard">(.*?)</script>', HTML, re.S).group(1)
@@ -1655,6 +2150,19 @@ def travel_page():
 
 
 class MarkupTests(unittest.TestCase):
+    def test_error_line_is_inside_the_dates_fieldset_before_the_total(self):
+        page = travel_page()
+        self.assertLess(page.index('id="tt-return"'), page.index('id="tt-error"'))
+        self.assertLess(page.index('id="tt-error"'), page.index('id="tt-total-days"'))
+        self.assertLess(page.index('id="tt-error"'), page.index('</fieldset>', page.index('id="tt-return"')))
+
+    def test_dates_are_aria_required_without_native_initial_invalid_state(self):
+        for _, attrs, _ in self.collector.fields:
+            if attrs.get("id") in ("tt-depart", "tt-return"):
+                with self.subTest(field=attrs["id"]):
+                    self.assertEqual(attrs.get("aria-required"), "true")
+                    self.assertNotIn("required", attrs)
+
     def setUp(self):
         self.page = travel_page()
         self.collector = Collector()
@@ -1730,6 +2238,20 @@ class MarkupTests(unittest.TestCase):
         self.assertIn('<div class="table-wrap" tabindex="0" role="region" aria-label="חישוב הוצאות הנסיעה">', self.page)
         self.assertIn('<caption class="sr-only">חישוב הוצאות הנסיעה</caption>', self.page)
         self.assertEqual(len(re.findall(r'<th scope="col">', self.page)), 8)
+
+    def test_the_results_open_with_a_heading_inside_the_output(self):
+        output = re.search(r'<div id="tt-output" hidden>(.*?)<div class="tool-actions">', self.page, re.S).group(1)
+        self.assertRegex(output, r'^\s*<h3 class="travel-results-title" id="tt-results-title">תוצאות הדוח</h3>\s*<div class="rent-summary-grid" id="tt-summary">')
+        # one level under the tool's own title, and the table region keeps its own, different name
+        self.assertIn('<h2 id="tool-travel-title">', self.page)
+        self.assertIn('aria-label="חישוב הוצאות הנסיעה"', output)
+
+    def test_every_group_has_its_own_error_line_after_its_fields(self):
+        for key in ALL_KEYS:
+            with self.subTest(group=key):
+                self.assertRegex(self.page, r'id="tt-%s-cap">[^\n]*\n\s*<p class="inline-error" id="tt-%s-error" role="alert"></p>\n' % (key, key))
+        self.assertRegex(self.page, r'id="tt-business-days"[^\n]*</label></div>\n\s*<p class="inline-error" id="tt-business-error" role="alert"></p>\n\s*<p class="rent-hint" id="tt-business-hint">')
+        self.assertRegex(self.page, r'<label id="tt-lodging-days-wrap" hidden>[^\n]*</label>\n\s*<p class="inline-error" id="tt-lodging-days-error" role="alert"></p>\n\s*</div>')
 
     def test_the_alert_the_status_areas_and_the_three_downloads(self):
         self.assertIn('<p class="inline-error" id="tt-error" role="alert"></p>', self.page)
@@ -2425,16 +2947,22 @@ process.stdout.write(JSON.stringify(o));
         self.assertEqual(sorted({item["en"] for item in self.seen["rates"] if item["key"] == "gifts"}), ["USD 15 per traveller (no 25% uplift)"])
 
 
-FLIGHT_SENTENCE = "! שימו לב: במחלקה ראשונה מוכר רק עד מחיר מחלקת עסקים באותה טיסה; הכלי אינו מגביל זאת."
+FLIGHT_SENTENCE = "שימו לב: במחלקה ראשונה מוכר רק עד מחיר מחלקת עסקים באותה טיסה; הכלי אינו מגביל זאת."
 
 
 class InfoTipMarkupTests(unittest.TestCase):
+    def test_description_glyph_is_css_decoration_with_an_empty_spoken_alternative(self):
+        css = (ROOT / "assets/statso.css").read_text(encoding="utf-8")
+        rule = '.info-tip-text::before { content: "! "; content: "! " / ""; }'
+        self.assertIn(rule, css)
+        self.assertLess(css.index(rule), css.index("@media (forced-colors: active)"))
+
     def setUp(self):
         self.page = travel_page()
 
     def test_the_exclamation_is_a_focusable_button_outside_the_title_with_its_own_accessible_name(self):
         self.assertIn('<h3 id="tt-flight-title">טיסה</h3>', self.page)                    # the title is just the title
-        self.assertIn('<button type="button" class="info-tip-button" aria-label="הערה על מחלקה ראשונה" aria-describedby="tt-flight-note">'
+        self.assertIn('<button type="button" class="info-tip-button" aria-label="הערה על מחלקה ראשונה" aria-describedby="tt-flight-note" aria-expanded="false">'
                       '<span aria-hidden="true">!</span></button>', self.page)
         head = re.search(r'<div class="travel-head">(.*?)</div>', self.page, re.S).group(1)
         self.assertTrue(head.index("</h3>") < head.index("<button"))
@@ -2446,6 +2974,8 @@ class InfoTipMarkupTests(unittest.TestCase):
         self.assertEqual(self.page.count("tt-flight-note"), 2)                            # the id, and the one description that points at it
         self.assertIn('aria-describedby="tt-flight-cap"', self.page)                      # the amount field has the cap, not the sentence
         self.assertNotIn("! שימו לב", TRAVEL)
+        self.assertNotIn("! שימו לב", HTML)
+        self.assertNotIn("! שימו לב", (ROOT / "assets/statso-lang-en.js").read_text(encoding="utf-8"))
         self.assertIn("'%s'" % FLIGHT_SENTENCE, (ROOT / "assets/statso-lang-en.js").read_text(encoding="utf-8"))
 
     def test_the_method_pages_keep_the_documentary_sentence_in_both_languages(self):
@@ -2466,7 +2996,7 @@ function mkTip(name) {
   tip.setAttribute = (n, v) => { attrs[n] = String(v); };
   tip.removeAttribute = n => { delete attrs[n]; };
   tip.addEventListener = (type, fn) => { (tip.handlers[type] = tip.handlers[type] || []).push(fn); };
-  tip.button = {handlers: {}, addEventListener(type, fn) { (this.handlers[type] = this.handlers[type] || []).push(fn); }};
+  tip.button = {attrs: {}, setAttribute(n, v) { this.attrs[n] = String(v); }, getAttribute(n) { return this.attrs[n] ?? null; }, handlers: {}, addEventListener(type, fn) { (this.handlers[type] = this.handlers[type] || []).push(fn); }};
   tip.text = {tip};
   tip.contains = node => node === tip || node === tip.button || node === tip.text;
   tip.querySelector = sel => sel === '.info-tip-button' ? tip.button : sel === '.info-tip-text' ? tip.text : null;
@@ -2484,6 +3014,20 @@ core.initInfoTips(scope); core.initInfoTips(scope);
 const out = {};
 out.listeners = {keydown: docHandlers.keydown.length, click: docHandlers.click.length, buttonClicks: tips.map(t => t.button.handlers.click.length)};
 const [a, b] = tips;
+out.expanded = [];
+const expanded = (step, tip = a) => out.expanded.push({step, actual: tip.button.getAttribute('aria-expanded'), expected: String(shown(tip))});
+expanded('init');
+call(a.button, 'click'); expanded('open');
+call(a.button, 'click'); expanded('close');
+call(a.button, 'click'); expanded('reopen');
+keydown('Escape'); expanded('escape');
+a.focused = true; call(a, 'focusin'); expanded('focus');
+a.focused = false; call(a, 'focusout', {relatedTarget: {}}); expanded('blur');
+a.hovered = true; call(a, 'mouseenter'); expanded('hover');
+a.hovered = false; call(a, 'mouseleave'); expanded('mouseleave');
+call(a.button, 'click'); expanded('click-before-outside');
+(docHandlers.click || []).forEach(fn => fn({target: {}})); expanded('outside');
+
 // a press opens, the next press closes (the stylesheet alone would keep it open while the pointer stays), and again opens
 call(a.button, 'click'); out.first = {open: a.attrs['data-open'], closed: a.attrs['data-closed'] || null, shown: shown(a)};
 call(a.button, 'click'); out.second = {open: a.attrs['data-open'] || null, closed: a.attrs['data-closed'] || null, shown: shown(a)};
@@ -2521,6 +3065,11 @@ process.stdout.write(JSON.stringify(out));
 
 
 class InfoTipBehaviourTests(unittest.TestCase):
+    def test_expanded_tracks_visibility_on_every_open_and_close_path(self):
+        for state in self.seen["expanded"]:
+            with self.subTest(step=state["step"]):
+                self.assertEqual(state["actual"], state["expected"])
+
     @classmethod
     def setUpClass(cls):
         cls.seen = node(INFO_TIP)

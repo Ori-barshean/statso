@@ -337,6 +337,7 @@
             <label>שם המשכיר <input id="tr-landlord" type="text" placeholder="שם מלא"></label>
             <label>שם השוכר <input id="tr-tenant" type="text" placeholder="שם מלא"></label>
           </div>
+          <p class="inline-error" id="tr-contract-error" role="alert"></p>
         </fieldset>
         <fieldset class="rent-block"><legend>תקופת השכירות הבסיסית</legend>
           <div class="rent-grid">
@@ -344,6 +345,7 @@
             <label>עד חודש <input id="tr-base-end" type="text" inputmode="numeric" dir="ltr" placeholder="M/YYYY" maxlength="7" autocomplete="off" spellcheck="false"></label>
             <label>דמי שכירות חודשיים (₪) <input id="tr-base-rent" type="number" min="0" step="any" value="5000" inputmode="decimal"></label>
           </div>
+          <p class="inline-error" id="tr-error" role="alert"></p>
           <p class="rent-hint" id="tr-base-month-hint">פורמט החודש: חודש ושנה, למשל 7/2025, 07/2025, 72025, 072025 או 2025-07</p>
         </fieldset>
         <fieldset class="rent-block"><legend>תקופות אופציה והארכה</legend>
@@ -360,15 +362,15 @@
             <label>שנה <select id="tr-base-index-year"></select></label>
             <label>חודש <select id="tr-base-index-month"></select></label>
           </div>
+          <p class="inline-error" id="tr-base-index-error" role="alert"></p>
           <p class="rent-hint" id="tr-base-index-note"></p>
         </fieldset>
         <fieldset class="rent-block"><legend>אופן ההצמדה</legend>
           <label class="rent-inline"><input type="radio" name="tr-floor" value="floor" checked> רק הפרש לתשלום — אם המדד ירד, התשלום נשאר הנומינלי</label>
           <label class="rent-inline"><input type="radio" name="tr-floor" value="full"> הצמדה מלאה — להתחשב גם בירידת המדד</label>
         </fieldset>
-        <fieldset class="rent-block"><legend>מע״מ</legend><div class="rent-grid"><label>שיעור מע״מ (%) <input id="tr-vat" type="number" min="0" max="100" step="any" inputmode="decimal" value="18"></label></div></fieldset>
+        <fieldset class="rent-block"><legend>מע״מ</legend><div class="rent-grid"><label>שיעור מע״מ (%) <input id="tr-vat" type="number" min="0" max="100" step="any" inputmode="decimal" value="18"></label></div><p class="inline-error" id="tr-vat-error" role="alert"></p></fieldset>
       </form>
-      <p class="inline-error" id="tr-error" role="alert"></p>
       <div id="tr-output" hidden>
         <div class="rent-summary" id="tr-summary"></div>
         <p class="result-disclaimer">התוצאה מיועדת להמחשה בלבד. לפני שימוש כספי או משפטי יש לאמת את הנתונים ואת שיטת החישוב.</p>
@@ -383,6 +385,7 @@
             <label>מחודש <input id="tr-export-from" type="text" inputmode="numeric" dir="ltr" placeholder="M/YYYY" maxlength="7" autocomplete="off" spellcheck="false"></label>
             <label>עד חודש <input id="tr-export-to" type="text" inputmode="numeric" dir="ltr" placeholder="M/YYYY" maxlength="7" autocomplete="off" spellcheck="false"></label>
           </div>
+          <p class="inline-error" id="tr-export-error" role="alert"></p>
           <p class="rent-hint" id="tr-export-month-hint">פורמט החודש: חודש ושנה, למשל 7/2025, 07/2025, 72025, 072025 או 2025-07</p>
           <label class="rent-inline"><input id="tr-exclude-paid" type="checkbox" checked> להשמיט חודשים שההפרש בגינם כבר שולם</label>
         </fieldset>
@@ -413,10 +416,12 @@
         <fieldset class="rent-block travel-calc"><legend>יעד ותאריכים</legend>
           <div class="rent-grid"><label>יעד <select id="tt-country"></select></label><label id="tt-country-other-wrap">שם המדינה (אופציונלי) <input id="tt-country-other" type="text"></label></div>
           <div role="group" aria-labelledby="tt-dates-title"><p id="tt-dates-title">תאריכי הנסיעה (חובה)</p><div class="rent-grid">
-            <label>תאריך יציאה <input id="tt-depart" type="date" required></label><label>תאריך חזרה <input id="tt-return" type="date" required></label>
+            <label>תאריך יציאה <input id="tt-depart" type="date" aria-required="true"></label><label>תאריך חזרה <input id="tt-return" type="date" aria-required="true"></label>
           </div></div>
+          <p class="inline-error" id="tt-error" role="alert"></p>
           <p id="tt-total-days"></p>
           <div class="rent-grid"><label>ימים עסקיים <input id="tt-business-days" type="number" min="1" step="1" aria-describedby="tt-business-hint tt-days-note"></label></div>
+          <p class="inline-error" id="tt-business-error" role="alert"></p>
           <p class="rent-hint" id="tt-business-hint">מספר שלם בין 1 לסך ימי הנסיעה. לילות הלינה שווים לימים העסקיים, או לימי הלינה במצב אש״ל חלקי.</p>
           <p id="tt-days-note" role="status"></p><p id="tt-year-note" role="status"></p>
         </fieldset>
@@ -427,19 +432,21 @@
             <div class="travel-head">
               <h3 id="tt-flight-title">טיסה</h3>
               <span class="info-tip">
-                <button type="button" class="info-tip-button" aria-label="הערה על מחלקה ראשונה" aria-describedby="tt-flight-note"><span aria-hidden="true">!</span></button>
-                <span class="info-tip-text" id="tt-flight-note" role="tooltip">! שימו לב: במחלקה ראשונה מוכר רק עד מחיר מחלקת עסקים באותה טיסה; הכלי אינו מגביל זאת.</span>
+                <button type="button" class="info-tip-button" aria-label="הערה על מחלקה ראשונה" aria-describedby="tt-flight-note" aria-expanded="false"><span aria-hidden="true">!</span></button>
+                <span class="info-tip-text" id="tt-flight-note" role="tooltip">שימו לב: במחלקה ראשונה מוכר רק עד מחיר מחלקת עסקים באותה טיסה; הכלי אינו מגביל זאת.</span>
               </span>
             </div>
             <label><span id="tt-flight-amount-label">סכום</span><input id="tt-flight-amount" type="number" min="0" step="any" aria-labelledby="tt-flight-title tt-flight-amount-label" aria-describedby="tt-flight-cap"></label>
             <label><span id="tt-flight-currency-label">מטבע</span><select id="tt-flight-currency" aria-labelledby="tt-flight-title tt-flight-currency-label"></select></label>
             <p class="travel-cap-free" id="tt-flight-cap">מוכר במלואו לפי קבלות, ללא תקרה.</p>
+            <p class="inline-error" id="tt-flight-error" role="alert"></p>
           </div>
           <div class="travel-expense" role="group" aria-labelledby="tt-insurance-title">
             <h3 id="tt-insurance-title">ביטוח</h3>
             <label><span id="tt-insurance-amount-label">סכום</span><input id="tt-insurance-amount" type="number" min="0" step="any" aria-labelledby="tt-insurance-title tt-insurance-amount-label" aria-describedby="tt-insurance-cap"></label>
             <label><span id="tt-insurance-currency-label">מטבע</span><select id="tt-insurance-currency" aria-labelledby="tt-insurance-title tt-insurance-currency-label"></select></label>
             <p class="travel-cap-free" id="tt-insurance-cap">מוכר במלואו לפי קבלות, ללא תקרה.</p>
+            <p class="inline-error" id="tt-insurance-error" role="alert"></p>
           </div>
           <p class="rent-hint" id="tt-lodging-mode" role="status"></p><p class="rent-hint" id="tt-lodging-kept" role="status"></p>
           <div class="travel-expense" role="group" aria-labelledby="tt-lodging7-title" id="tt-lodging7-group">
@@ -447,62 +454,73 @@
             <label><span id="tt-lodging7-amount-label">סכום</span><input id="tt-lodging7-amount" type="number" min="0" step="any" aria-labelledby="tt-lodging7-title tt-lodging7-amount-label" aria-describedby="tt-lodging7-cap"></label>
             <label><span id="tt-lodging7-currency-label">מטבע</span><select id="tt-lodging7-currency" aria-labelledby="tt-lodging7-title tt-lodging7-currency-label"></select></label>
             <div class="travel-cap" id="tt-lodging7-cap"></div>
+            <p class="inline-error" id="tt-lodging7-error" role="alert"></p>
           </div>
           <div class="travel-expense" role="group" aria-labelledby="tt-lodging90-title" id="tt-lodging90-group" hidden>
             <h3 id="tt-lodging90-title">לינה — לילות 8–90</h3>
             <label><span id="tt-lodging90-amount-label">סכום</span><input id="tt-lodging90-amount" type="number" min="0" step="any" aria-labelledby="tt-lodging90-title tt-lodging90-amount-label" aria-describedby="tt-lodging90-cap"></label>
             <label><span id="tt-lodging90-currency-label">מטבע</span><select id="tt-lodging90-currency" aria-labelledby="tt-lodging90-title tt-lodging90-currency-label"></select></label>
             <div class="travel-cap" id="tt-lodging90-cap"></div>
+            <p class="inline-error" id="tt-lodging90-error" role="alert"></p>
           </div>
           <div class="travel-expense" role="group" aria-labelledby="tt-lodgingAll-title" id="tt-lodgingAll-group" hidden>
             <h3 id="tt-lodgingAll-title">לינה — כל הלילות (מעל 90 לילות)</h3>
             <label><span id="tt-lodgingAll-amount-label">סכום</span><input id="tt-lodgingAll-amount" type="number" min="0" step="any" aria-labelledby="tt-lodgingAll-title tt-lodgingAll-amount-label" aria-describedby="tt-lodgingAll-cap"></label>
             <label><span id="tt-lodgingAll-currency-label">מטבע</span><select id="tt-lodgingAll-currency" aria-labelledby="tt-lodgingAll-title tt-lodgingAll-currency-label"></select></label>
             <div class="travel-cap" id="tt-lodgingAll-cap"></div>
+            <p class="inline-error" id="tt-lodgingAll-error" role="alert"></p>
           </div>
           <div class="travel-expense" role="group" aria-labelledby="tt-perDiem-title">
             <h3 id="tt-perDiem-title">אש״ל</h3>
             <label><span id="tt-perDiem-amount-label">סכום</span><input id="tt-perDiem-amount" type="number" min="0" step="any" aria-labelledby="tt-perDiem-title tt-perDiem-amount-label" aria-describedby="tt-perDiem-cap"></label>
             <label><span id="tt-perDiem-currency-label">מטבע</span><select id="tt-perDiem-currency" aria-labelledby="tt-perDiem-title tt-perDiem-currency-label"></select></label>
             <div class="travel-cap" id="tt-perDiem-cap"></div>
+            <p class="inline-error" id="tt-perDiem-error" role="alert"></p>
             <label class="tool-checkbox travel-wide"><input id="tt-partial" type="checkbox"> חלק מהימים עם לינה בתשלום וחלק לא</label>
             <label id="tt-lodging-days-wrap" hidden>כמה ימים נדרשת לינה מתוך הימים העסקיים <input id="tt-lodging-days" type="number" min="1" step="1" value="1"></label>
+            <p class="inline-error" id="tt-lodging-days-error" role="alert"></p>
           </div>
           <div class="travel-expense" role="group" aria-labelledby="tt-car-title">
             <h3 id="tt-car-title">השכרת רכב</h3>
             <label><span id="tt-car-amount-label">סכום</span><input id="tt-car-amount" type="number" min="0" step="any" aria-labelledby="tt-car-title tt-car-amount-label" aria-describedby="tt-car-cap"></label>
             <label><span id="tt-car-currency-label">מטבע</span><select id="tt-car-currency" aria-labelledby="tt-car-title tt-car-currency-label"></select></label>
             <div class="travel-cap" id="tt-car-cap"></div>
+            <p class="inline-error" id="tt-car-error" role="alert"></p>
           </div>
           <div class="travel-expense" role="group" aria-labelledby="tt-transport-title">
             <h3 id="tt-transport-title">תחבורה ציבורית</h3>
             <label><span id="tt-transport-amount-label">סכום</span><input id="tt-transport-amount" type="number" min="0" step="any" aria-labelledby="tt-transport-title tt-transport-amount-label" aria-describedby="tt-transport-cap"></label>
             <label><span id="tt-transport-currency-label">מטבע</span><select id="tt-transport-currency" aria-labelledby="tt-transport-title tt-transport-currency-label"></select></label>
             <p class="travel-cap-free" id="tt-transport-cap">מוכר במלואו לפי קבלות, ללא תקרה.</p>
+            <p class="inline-error" id="tt-transport-error" role="alert"></p>
           </div>
           <div class="travel-expense" role="group" aria-labelledby="tt-phone-title">
             <h3 id="tt-phone-title">טלפון</h3>
             <label><span id="tt-phone-amount-label">סכום</span><input id="tt-phone-amount" type="number" min="0" step="any" aria-labelledby="tt-phone-title tt-phone-amount-label" aria-describedby="tt-phone-cap"></label>
             <label><span id="tt-phone-currency-label">מטבע</span><select id="tt-phone-currency" aria-labelledby="tt-phone-title tt-phone-currency-label"></select></label>
             <p class="travel-cap-free" id="tt-phone-cap">מוכר במלואו לפי קבלות, ללא תקרה.</p>
+            <p class="inline-error" id="tt-phone-error" role="alert"></p>
           </div>
           <div class="travel-expense" role="group" aria-labelledby="tt-gifts-title">
             <h3 id="tt-gifts-title">מתנות</h3>
             <label><span id="tt-gifts-amount-label">סכום</span><input id="tt-gifts-amount" type="number" min="0" step="any" aria-labelledby="tt-gifts-title tt-gifts-amount-label" aria-describedby="tt-gifts-cap"></label>
             <label><span id="tt-gifts-currency-label">מטבע</span><select id="tt-gifts-currency" aria-labelledby="tt-gifts-title tt-gifts-currency-label"></select></label>
             <div class="travel-cap" id="tt-gifts-cap"></div>
+            <p class="inline-error" id="tt-gifts-error" role="alert"></p>
           </div>
           <div class="travel-expense" role="group" aria-labelledby="tt-hosting-title">
             <h3 id="tt-hosting-title">אירוח תושב חוץ</h3>
             <label><span id="tt-hosting-amount-label">סכום</span><input id="tt-hosting-amount" type="number" min="0" step="any" aria-labelledby="tt-hosting-title tt-hosting-amount-label" aria-describedby="tt-hosting-cap"></label>
             <label><span id="tt-hosting-currency-label">מטבע</span><select id="tt-hosting-currency" aria-labelledby="tt-hosting-title tt-hosting-currency-label"></select></label>
             <p class="travel-cap-free" id="tt-hosting-cap">מוכר במלואו לפי קבלות, ללא תקרה.</p>
+            <p class="inline-error" id="tt-hosting-error" role="alert"></p>
           </div>
           <div class="travel-expense" role="group" aria-labelledby="tt-other-title">
             <h3 id="tt-other-title">אחרות</h3>
             <label><span id="tt-other-amount-label">סכום</span><input id="tt-other-amount" type="number" min="0" step="any" aria-labelledby="tt-other-title tt-other-amount-label" aria-describedby="tt-other-cap"></label>
             <label><span id="tt-other-currency-label">מטבע</span><select id="tt-other-currency" aria-labelledby="tt-other-title tt-other-currency-label"></select></label>
             <p class="travel-cap-free" id="tt-other-cap">מוכר במלואו לפי קבלות, ללא תקרה.</p>
+            <p class="inline-error" id="tt-other-error" role="alert"></p>
             <label class="travel-wide">תיאור הוצאות אחרות (אופציונלי) <input id="tt-other-desc" type="text"></label>
           </div>
           <p class="rent-hint" id="tt-education-mode" role="status">חינוך ילדים מחושב רק בנסיעה העולה על 10 חודשים, כלומר ימי הנסיעה × 12 ÷ 365 גדול מ־10 (305 ימים לפחות).</p><p class="rent-hint" id="tt-education-kept" role="status"></p>
@@ -512,12 +530,13 @@
             <label><span id="tt-education-amount-label">סכום</span><input id="tt-education-amount" type="number" min="0" step="any" aria-labelledby="tt-education-title tt-education-amount-label" aria-describedby="tt-education-cap"></label>
             <label><span id="tt-education-currency-label">מטבע</span><select id="tt-education-currency" aria-labelledby="tt-education-title tt-education-currency-label"></select></label>
             <div class="travel-cap" id="tt-education-cap"></div>
+            <p class="inline-error" id="tt-education-error" role="alert"></p>
           </div>
         </fieldset>
         <p class="rent-hint">אם הנסיעה הייתה במטבע שאינו אחד מהמטבעות הנתמכים באתר, יש להזין את הסכומים בש״ח לאחר המרה.</p>
       </form>
-      <p class="inline-error" id="tt-error" role="alert"></p>
       <div id="tt-output" hidden>
+        <h3 class="travel-results-title" id="tt-results-title">תוצאות הדוח</h3>
         <div class="rent-summary-grid" id="tt-summary"></div><ul id="tt-notes"></ul>
         <div class="table-wrap" tabindex="0" role="region" aria-label="חישוב הוצאות הנסיעה">
           <table class="data-table travel-table"><caption class="sr-only">חישוב הוצאות הנסיעה</caption><thead><tr><th scope="col">הוצאה</th><th scope="col">סכום במט״ח</th><th scope="col">מטבע</th><th scope="col">סכום בש״ח</th><th scope="col">תקרה בש״ח</th><th scope="col">הוצאה מוכרת</th><th scope="col">סכום לתיאום</th><th scope="col">הסבר</th></tr></thead><tbody id="tt-body"></tbody><tfoot id="tt-foot"></tfoot></table>
@@ -813,7 +832,7 @@
           <p>מפעיל האתר מחויב לאפשר שימוש נוח ככל האפשר באתר לאנשים עם מוגבלות, וממשיך לעבוד על שיפור הנגישות לאורך זמן.</p>
           <p>האתר נבנה תוך התייחסות לתקן הישראלי הרלוונטי (ת"י 5568) ולהנחיות <span lang="en" dir="ltr">WCAG</span>. כללי הנגישות מתועדים בקובץ <span lang="en" dir="ltr">README</span> של הפרויקט במאגר הציבורי ב־<span lang="en" dir="ltr">GitHub</span>, חלים על כל תכנון ושינוי באתר, וחלקם נאכפים בבדיקות אוטומטיות.</p>
           <p>המסגרת הרלוונטית בישראל היא חוק שוויון זכויות לאנשים עם מוגבלות, התשנ"ח-1998, תקנות שוויון זכויות לאנשים עם מוגבלות (התאמות נגישות לשירות), התשע"ג-2013, ות"י 5568 המבוסס על <span lang="en" dir="ltr">WCAG 2.0</span> ברמה <span lang="en" dir="ltr">AA</span>. האזכור הוא לצורך מידע ואינו ייעוץ משפטי.</p>
-          <p>האתר אינו טוען להתאמה מלאה לתקן הישראלי ת"י 5568 או להנחיות <span lang="en" dir="ltr">WCAG 2.x</span> ברמת <span lang="en" dir="ltr">AA</span>. לא נערכה לאתר ביקורת נגישות מקצועית חיצונית: הבדיקות המתוארות בהצהרה זו נעשו על ידי מפעיל האתר בעצמו, באופן אוטומטי וידני, בדפדפן מבוסס <span lang="en" dir="ltr">Chromium</span>.</p>
+          <p>האתר אינו טוען להתאמה מלאה לתקן הישראלי ת"י 5568 או להנחיות <span lang="en" dir="ltr">WCAG 2.x</span> ברמת <span lang="en" dir="ltr">AA</span>. לא נערכה לאתר ביקורת נגישות מקצועית חיצונית: הבדיקות המתוארות בהצהרה זו נעשו על ידי מפעיל האתר בעצמו, באופן אוטומטי וידני — הבדיקות האוטומטיות ובדיקות המקלדת בדפדפן מבוסס <span lang="en" dir="ltr">Chromium</span>, ובדיקת קוראי המסך כמתואר בסעיף ״איך נבדקה הנגישות״.</p>
         </section>
         <section>
           <h2>התאמות שבוצעו בפועל</h2>
@@ -899,23 +918,39 @@
           <h2>איך נבדקה הנגישות</h2>
           <p>נגישות האתר נבדקה באופן אוטומטי וידני:</p>
           <ul class="info-list">
-            <li>סריקת <span lang="en" dir="ltr">axe-core</span> על כל עמודי האתר בעברית ובאנגלית, כולל מצבי ממשק כמו שגיאות, תוצאות חישוב, תרשים פתוח ומדריך פתוח</li>
+            <li>סריקת <span lang="en" dir="ltr">axe-core</span> בגרסה 4.14.0, ב־28 בנובמבר 2026, ב־<span lang="en" dir="ltr">Chrome</span> ללא ממשק גרפי (<span lang="en" dir="ltr">Chromium</span> בלבד), של 318 תצוגות: 74 מצבים בעברית ובאנגלית, ברוחב 1280 על 800 וברוחב 320 על 568 פיקסלים, וגם אחרי החלפת שפה — כל עמודי האתר, כולל מצבי ממשק כמו שגיאות, תוצאות חישוב, תרשים פתוח ומדריך פתוח: עמוד הכלים החשבונאיים, דו״ח הנסיעה לחו״ל (ריק, ממולא, עם שגיאות, עם ההערה הפתוחה ובנסיעה ארוכה), כלי הצמדת הסכם שכירות (ריק, ממולא ועם שגיאות), מפת האתר, עמוד ״הדף לא נמצא״, המדריכים בכל בחירה של מערכת ושיטה, התפריטים, תפריט השפה, התרשים, שגיאה במחשבון וההודעה על בעיה בטעינת נתונים. <span lang="en" dir="ltr">axe</span> דיווח על שתי הפרות, שלא טופלו בגרסה זו: בכלל שבודק אם השם הנגיש של קישור מכיל את הטקסט הגלוי שלו, בקישור הלוגו לדף הבית, ותפריט ״כלים״ הפתוח שמכסה את כפתור בחירת השפה ברוחב 320 פיקסלים באנגלית. פריטי ניגודיות שהסריקה לא הכריעה בהם נמדדו בנפרד, במדידה משוערת מצילומי מסך: 30 רכיבים נמדדו מתחת ל־4.5:1. 16 מהם הם מספרי השלבים באיורי המדריכים (לבן על כתום, 2.8:1), ותוקנו בגרסה 2.0.8; 14 האחרים, תוויות טקסט קטנות בתוך איורי המדריכים וסימני הכלים הדקורטיביים, בקירוב 3.9 עד 4.4:1, לא שונו. מצבי ריחוף בלבד, הודעות ההצלחה והכישלון של טופס יצירת הקשר, קובצי הייצוא (<span lang="en" dir="ltr">PDF</span>, <span lang="en" dir="ltr">Word</span> ו־<span lang="en" dir="ltr">Excel</span>) וטקסט שמצויר על <span lang="en" dir="ltr">canvas</span> לא נסרקו</li>
             <li>בדיקה ידנית בדפדפן מבוסס <span lang="en" dir="ltr">Chromium</span>: ניווט מקלדת בכל הנתיבים והכלים באתר, כולל התרשים</li>
             <li>תצוגה ברוחב 320 פיקסלים (וגם ב־305 פיקסלים, חלון צר עם פס גלילה קלאסי) ללא גלילה אופקית של העמוד וללא רכיבים החופפים זה לזה, הגדלת טקסט ל־200% והגדלת ריווח הטקסט</li>
             <li>בדיקת גלישה בכל עמודי האתר, בעברית ובאנגלית, ברוחבי חלון בין 305 ל־1100 פיקסלים, בגודל טקסט רגיל, בטקסט מוגדל ל־200% ובטקסט מוגדל ל־200% יחד עם ריווח טקסט מוגדל: אין גלילה אופקית של העמוד</li>
             <li>גודל יעדי לחיצה, ניגודיות של טקסט ושל רכיבי ממשק, ומיקוד שאינו מוסתר מתחת לכותרת הדביקה</li>
             <li>סריקה של הגרסה האנגלית לאיתור טקסט שנשאר בעברית, בעשרות מצבי ממשק (תוצאות, שגיאות, טבלאות ומדריכים), באפשרויות של הפקדים בכלים (ברשימות ארוכות, כמו שנים, נבדקו דגימות), כולל החלפת שפה והחזרה לעברית, ובקובצי הייצוא (גיליונות <span lang="en" dir="ltr">XLSX</span> וגיליון ההדפסה) בשתי השפות</li>
             <li>בדיקת עץ הנגישות של <span lang="en" dir="ltr">Chrome</span> לאיתור רכיבים ללא שם ורכיבים בעלי שם זהה באותו הקשר, וסריקת שמות הרכיבים בכל הנתיבים והמצבים (בשתי השפות, כולל תפריט השפה הפתוח ואישור ההעתקה) לאיתור סמלים שנכנסו לשם</li>
+            <li>ב־28 בנובמבר 2026, ב־<span lang="en" dir="ltr">Chromium</span> בלבד: בדיקת עץ הנגישות של <span lang="en" dir="ltr">Chrome</span> (כ־700 רכיבים אינטראקטיביים ב־15 מצבי ממשק, בשתי השפות), מעבר <span lang="en" dir="ltr">Tab</span> בהקשות מקלדת אמיתיות (כולל הסדר של קישור החזרה החדש בדו״ח הנסיעה), הפעלה של דו״ח הנסיעה לחו״ל ושל כלי הצמדת הסכם שכירות במקלדת בלבד, 208 סריקות גלישה וחפיפה ברוחב 320, 375, 600 ו־1280 פיקסלים בטקסט רגיל ובטקסט מוגדל ל־200%, ובדיקה במצב צבעים כפויים. עץ הנגישות של <span lang="en" dir="ltr">Chrome</span> אינו קורא מסך</li>
             <li>הדמיית מצב צבעים כפויים (<span lang="en" dir="ltr">forced colors</span>) לאיתור רכיבים בלי מסגרת, עם צילומי מסך לאימות</li>
             <li>מעבר מקלדת אמיתי (<span lang="en" dir="ltr">Tab</span>) על כל נתיבי האתר ברוחב 1100 ו־375 פיקסלים, לבדיקה שטבעת המיקוד אינה נחתכת בקצה אזור גלילה, וגם בטקסט מוגדל ל־200% לבדיקה שהמיקוד אינו מוסתר מתחת לכותרת הדביקה</li>
             <li>חסימת טעינת קובצי הנתונים לבדיקת ההודעה על כשל בטעינה בכל נתיב</li>
             <li>חסימת הטעינה של כל אחד מקובצי הסקריפט של האתר בתורו, לבדיקת ההודעה על חלק מהאתר שלא נטען, ומעבר מקלדת אמיתי לעמוד ״הדף לא נמצא״ ובתוך דף השגיאה 404</li>
+            <li>נבדק ידנית על ידי מפעיל האתר, בכל האתר, בקוראי מסך: <span lang="en" dir="ltr">VoiceOver</span> עם <span lang="en" dir="ltr">Safari</span> ועם <span lang="en" dir="ltr">Chrome</span> ב־<span lang="en" dir="ltr">Mac</span>, <span lang="en" dir="ltr">NVDA</span> או <span lang="en" dir="ltr">JAWS</span> ב־<span lang="en" dir="ltr">Windows</span>, וקורא מסך בטלפון (<span lang="en" dir="ltr">VoiceOver</span> ב־<span lang="en" dir="ltr">iOS</span> או <span lang="en" dir="ltr">TalkBack</span>); לפי דיווחו לא נמצאו בבדיקה זו בעיות</li>
           </ul>
-          <p>אחרי 15 באוקטובר 2026 לא הורצה סריקת <span lang="en" dir="ltr">axe-core</span>, והשינויים שקדמו לדו״ח הנסיעה, כולל מפת האתר, נבדקו במקלדת, בגלישה ובטסטים של הפרויקט. דו״ח הנסיעה נבדק בבדיקות חישוב, תרגום, מבנה קבצים ובדיקות מיקוד עם ממשק מדומה; הוא טרם נבדק בקורא מסך אמיתי, במעבר מקלדת בדפדפן או בסריקת נגישות.</p>
-          <p>השינויים שבאו אחריו בכלי הצמדת הסכם שכירות (שדות חודש להקלדה ידנית, טבלת פרטי ההסכם וטבלת הסכומים העדכניים) נבדקו בטסטים של הפרויקט עם ממשק מדומה ובהרצה אוטומטית ב־<span lang="en" dir="ltr">Chromium</span> (הקלדה בשדות ובדיקת גלישה ברוחב 320 וברוחב 1280 פיקסלים); הם לא נבדקו בקורא מסך אמיתי, במעבר מקלדת ידני או בסריקת נגישות.</p>
-          <p>השינויים בגרסה 2.0.4 בדו״ח הנסיעה (התקרה המותרת ליד שדות ההוצאה, כפתור ההערה על מחלקה ראשונה, שורת הלינה האחת מעל 90 לילות וקבוצת חינוך הילדים) נבדקו בטסטים של הפרויקט עם ממשק מדומה; הם לא נבדקו בקורא מסך אמיתי, במעבר מקלדת ידני או בסריקת נגישות.</p>
+          <p>השינויים שנעשו באתר מאז 15 באוקטובר 2026 — כולל מפת האתר, דו״ח הנסיעה לחו״ל (גם התקרה המותרת ליד שדות ההוצאה, כפתור ההערה על מחלקה ראשונה, שורת הלינה האחת מעל 90 לילות וקבוצת חינוך הילדים) ושינויי כלי הצמדת הסכם שכירות (שדות חודש להקלדה ידנית, טבלת פרטי ההסכם וטבלת הסכומים העדכניים) — נכללו בבדיקות של 28 בנובמבר 2026 שתוארו למעלה.</p>
+          <p>התיקונים בגרסה 2.0.8 נבדקו אחרי התיקון בטסטים של הפרויקט ובהרצה אוטומטית ב־<span lang="en" dir="ltr">Chromium</span> עם הקשות מקלדת אמיתיות, ולא נבדקו מחדש בקורא מסך. אלה התיקונים:</p>
+          <ul class="info-list">
+            <li>בדו״ח הנסיעה לחו״ל הודעת שגיאה על שדה שעדיין מקלידים בו אינה מוצגת עד שיוצאים ממנו</li>
+            <li>שורת השגיאה בדו״ח הנסיעה ובכלי הצמדת הסכם שכירות הועברה אל מתחת לשדות התאריכים והחודשים</li>
+            <li>הסרה של תקופת אופציה מוכרזת, ותקופה חדשה וריקה אינה מציגה שגיאה לפני שיוצאים משדותיה</li>
+            <li>כלי הצמדת הסכם שכירות אינו מכריז עוד סכומים ישנים כשהתוצאות שלו מוסתרות</li>
+            <li>שם כפתור ההסרה של נוסע</li>
+            <li>מצב הפתיחה (<span lang="en" dir="ltr">aria-expanded</span>) ותיאור כפתור ההערה על מחלקה ראשונה</li>
+            <li>שדות התאריכים, שאינם מסומנים עוד כלא תקינים לפני ההקלדה</li>
+            <li>ניגודיות מספרי השלבים באיורי המדריכים</li>
+            <li>כל הודעת שגיאה בדו״ח הנסיעה לחו״ל ובכלי הצמדת הסכם שכירות מוצגת מיד אחרי השורה או קבוצת השדות שהיא עוסקת בהם: בדו״ח הנסיעה שדות התאריכים, הימים העסקיים, ימי הלינה, כל שורת הוצאה ומספר הילדים; בכלי הצמדת הסכם שכירות מועד ההסכם, תקופת השכירות הבסיסית, מדד הבסיס, שיעור המע״מ, טווח הייצוא וכל תקופת אופציה</li>
+            <li>בכלי הצמדת הסכם שכירות הקלדת מועד ההסכם, דמי השכירות החודשיים בתקופה הבסיסית או שיעור המע״מ אינה מציגה ואינה מכריזה שגיאות חולפות; השגיאה מוצגת כשיוצאים מהשדה, ונעלמת מיד כשהערך מתוקן</li>
+            <li>בדו״ח הנסיעה לחו״ל עריכה ראשונה של שדה הימים העסקיים אינה מוחקת ואינה מכריזה מחדש הודעת שגיאה שעדיין נכונה</li>
+            <li>רשימת היעדים בדו״ח הנסיעה לחו״ל ממוינת באנגלית לפי שמות המדינות באנגלית, והמדינה שנבחרה נשמרת בהחלפת שפה</li>
+            <li>כותרת ״תוצאות הדוח״ מעל התוצאות של דו״ח הנסיעה לחו״ל</li>
+          </ul>
           <p>נבדקו גם קובצי הייצוא: קובץ <span lang="en" dir="ltr">PDF</span> שנוצר ב־<span lang="en" dir="ltr">Chrome</span> נבדק לתיוג, לשפה ולכותרת, וקובצי <span lang="en" dir="ltr">XLSX</span> נפתחו בספריית גיליונות לבדיקת מאפייני המסמך, ההקפאה, המסנן והיעדר תאים ממוזגים.</p>
-          <p>הבדיקות לא כללו קורא מסך (<span lang="en" dir="ltr">VoiceOver</span>, <span lang="en" dir="ltr">NVDA</span>, <span lang="en" dir="ltr">JAWS</span> או <span lang="en" dir="ltr">TalkBack</span>), דפדפנים נוספים מלבד <span lang="en" dir="ltr">Chromium</span>, מכשירים ניידים אמיתיים או בדיקה עם משתמשים עם מוגבלות, ואינן ביקורת נגישות מקצועית.</p>
+          <p>מלבד בדיקת קוראי המסך שתוארה למעלה, הבדיקות לא כללו דפדפנים נוספים מלבד <span lang="en" dir="ltr">Chromium</span>, מכשירים ניידים אמיתיים או בדיקה עם משתמשים עם מוגבלות. סריקת <span lang="en" dir="ltr">axe-core</span> בודקת רק חלק מקריטריוני <span lang="en" dir="ltr">WCAG</span>, ובדיקת קוראי המסך היא בדיקה של מפעיל האתר; הבדיקות אינן ביקורת של יועץ נגישות מוסמך ואינן ביקורת נגישות מקצועית.</p>
           <p>רשימת הבדיקות חלקית: בכל סבב בדיקה נוספו סוגי בדיקה שגילו ליקויים שלא נמצאו קודם, ולכן אין לראות בה אישור שכל הליקויים אותרו. חלק מהסוגים נאכפים עתה בבדיקות אוטומטיות שנכשלות כשמופיע ליקוי חדש מאותו סוג.</p>
         </section>
         <section>
@@ -930,7 +965,7 @@
           <p>The site operator is committed to making the site as usable as reasonably possible for people with disabilities, and continues working to improve its accessibility over time.</p>
           <p>The site was built with attention to the relevant Israeli standard (IS 5568) and to the <span dir="ltr">WCAG</span> guidelines. The accessibility rules are documented in the project's <span dir="ltr">README</span> in the public <span dir="ltr">GitHub</span> repository, apply to every design and change to the site, and some of them are enforced by automated tests.</p>
           <p>The relevant framework in Israel is the Equal Rights for Persons with Disabilities Law, 5758-1998, the Equal Rights for Persons with Disabilities Regulations (Accessibility Adjustments for Service), 5773-2013, and Israeli Standard 5568 (based on <span dir="ltr">WCAG 2.0</span> level <span dir="ltr">AA</span>). This reference is for information only and is not legal advice.</p>
-          <p>The site does not claim full conformance with Israeli Standard IS 5568 or with <span dir="ltr">WCAG 2.x</span> at level <span dir="ltr">AA</span>. No external professional accessibility audit has been carried out: the checks described in this statement were done by the site operator, automatically and manually, in a <span dir="ltr">Chromium</span>-based browser.</p>
+          <p>The site does not claim full conformance with Israeli Standard IS 5568 or with <span dir="ltr">WCAG 2.x</span> at level <span dir="ltr">AA</span>. No external professional accessibility audit has been carried out: the checks described in this statement were done by the site operator, automatically and manually — the automated and keyboard checks in a <span dir="ltr">Chromium</span>-based browser, and the screen-reader check as described under "How accessibility was tested".</p>
         </section>
         <section>
           <h2>Accommodations actually implemented</h2>
@@ -1016,23 +1051,39 @@
           <h2>How accessibility was tested</h2>
           <p>The site's accessibility was tested automatically and manually:</p>
           <ul class="info-list">
-            <li>An <span dir="ltr">axe-core</span> scan across every page in Hebrew and English, including interface states such as errors, calculation results, an open chart and an open guide</li>
+            <li>An <span dir="ltr">axe-core</span> 4.14.0 scan on 28 November 2026, in headless <span dir="ltr">Chrome</span> (<span dir="ltr">Chromium</span> only), of 318 views: 74 states in Hebrew and English at 1280 by 800 and 320 by 568 pixels, and after switching the language — every page of the site, including interface states such as errors, calculation results, an open chart and an open guide: the accounting tools page, the Foreign Travel Report (empty, filled, with errors, with the note open and on a long stay), the rental-agreement tool (empty, filled and with errors), the site map, the "Page not found" view, the guides in every choice of system and method, the menus, the language menu, the chart, a calculator error and the data-problem notice. axe reported two violations, which this version does not address: the rule that checks whether a link's accessible name contains its visible text, on the logo link to the home page, and the open Tools menu covering the language button at 320 pixels in English. Contrast items the scan could not decide were measured separately, by an approximate measurement from screenshots: 30 items measured below 4.5:1. Sixteen of them are the step numbers in the guide illustrations (white on orange, 2.8:1), which were fixed in version 2.0.8; the other 14, small text labels inside the guide illustrations and the decorative tool-card marks, at roughly 3.9 to 4.4:1, were not changed. Hover-only states, the contact form's success and failure messages, the export files (<span dir="ltr">PDF</span>, <span dir="ltr">Word</span> and <span dir="ltr">Excel</span>) and text drawn on a canvas were not scanned</li>
             <li>Manual testing in a <span dir="ltr">Chromium</span>-based browser: keyboard-only navigation across every route and tool on the site, including the chart</li>
             <li>A 320-pixel-wide view (and 305 pixels, a narrow window with a classic scrollbar) with no horizontal page scroll and no overlapping components, text enlarged to 200% and increased text spacing</li>
             <li>An overflow check on every page of the site, in Hebrew and English, at window widths from 305 to 1100 pixels, at normal text size, at text enlarged to 200% and at text enlarged to 200% together with increased text spacing: no horizontal page scroll</li>
             <li>Click-target size, the contrast of text and of interface components, and focus that is not hidden under the sticky header</li>
             <li>A scan of the English version for text left in Hebrew, in dozens of interface states (results, errors, tables and guides), for the options of the controls in the tools (long lists such as years were sampled), including switching the language and back, and in the export files (<span dir="ltr">XLSX</span> workbooks and the print sheet) in both languages</li>
             <li>A check of <span dir="ltr">Chrome</span>'s accessibility tree for unnamed controls and controls sharing a name in the same context, and a scan of component names on every route and state (in both languages, including the open language menu and the copy confirmation) for symbols that have crept into a name</li>
+            <li>On 28 November 2026, in <span dir="ltr">Chromium</span> only: a check of <span dir="ltr">Chrome</span>'s accessibility tree (about 700 interactive components in 15 interface states, in both languages), a <span dir="ltr">Tab</span> walk with real key presses (including the order of the new back link in the travel report), operating the Foreign Travel Report and the rental-agreement tool with the keyboard alone, 208 overflow and overlap scans at 320, 375, 600 and 1280 pixels at normal text size and at text enlarged to 200%, and a forced colors check. <span dir="ltr">Chrome</span>'s accessibility tree is not a screen reader</li>
             <li>A simulation of forced colors mode to find components with no border, with screenshots to confirm</li>
             <li>A real keyboard walk (<span dir="ltr">Tab</span>) across every route of the site at 1100 and 375 pixels wide, to check that the focus indicator is not cut off at the edge of a scroll area, and also at text enlarged to 200%, to check that focus is not hidden under the sticky header</li>
             <li>Blocking the data files from loading to check the notice about a loading failure on every route</li>
             <li>Blocking each of the site's script files from loading in turn, to check the notice about part of the site not loading, and a real keyboard walk to the "Page not found" view and through the 404 error page</li>
+            <li>Checked manually by the site operator, across the whole site, with screen readers: <span dir="ltr">VoiceOver</span> with <span dir="ltr">Safari</span> and with <span dir="ltr">Chrome</span> on a <span dir="ltr">Mac</span>, <span dir="ltr">NVDA</span> or <span dir="ltr">JAWS</span> on <span dir="ltr">Windows</span>, and a phone screen reader (<span dir="ltr">VoiceOver</span> on <span dir="ltr">iOS</span> or <span dir="ltr">TalkBack</span>); by the operator's report, this check found no problems</li>
           </ul>
-          <p>No <span dir="ltr">axe-core</span> scan has been run since 15 October 2026; the changes made before the travel report, including the site map, were checked with the keyboard, for overflow and with the project's tests. The travel report was checked with calculation, translation, file-structure and focus tests against a mock interface; it has not yet been checked with a real screen reader, a keyboard walk-through in a browser or an accessibility scan.</p>
-          <p>The later changes to the rental-agreement tool (manual month entry, the agreement-details table and the current-figures table) were checked with the project's tests against a mock interface and with an automated <span dir="ltr">Chromium</span> run (typing into the fields and an overflow check at widths of 320 and 1280 pixels); they have not been checked with a real screen reader, a manual keyboard walk-through or an accessibility scan.</p>
-          <p>The changes in version 2.0.4 to the travel report (the allowed cap beside the expense fields, the first-class note button, the single lodging row over 90 nights and the children’s education group) were checked with the project's tests against a mock interface; they have not been checked with a real screen reader, a manual keyboard walk-through or an accessibility scan.</p>
+          <p>The changes made to the site since 15 October 2026 — including the site map, the Foreign Travel Report (also the allowed cap beside the expense fields, the first-class note button, the single lodging row over 90 nights and the children’s education group) and the changes to the rental-agreement tool (manual month entry, the agreement-details table and the current-figures table) — were included in the checks of 28 November 2026 described above.</p>
+          <p>The fixes in version 2.0.8 were checked after the fix with the project's tests and with an automated run in <span dir="ltr">Chromium</span> using real key presses, and were not re-checked with a screen reader. These are the fixes:</p>
+          <ul class="info-list">
+            <li>in the Foreign Travel Report an error about a field that is still being typed in is not shown until the field is left</li>
+            <li>the error line of the travel report and of the rental-agreement tool now sits under the date and month fields</li>
+            <li>removing an option period is announced, and a new empty period shows no error before its fields are left</li>
+            <li>the rental-agreement tool no longer announces old totals while its results are hidden</li>
+            <li>the name of the button that removes a traveller</li>
+            <li>the open state (<span dir="ltr">aria-expanded</span>) and description of the first-class note button</li>
+            <li>the date fields, which are no longer marked invalid before anything is typed</li>
+            <li>the contrast of the step numbers in the guide illustrations</li>
+            <li>every error message of the Foreign Travel Report and of the rental-agreement tool is shown directly after the row or group of fields it is about: in the travel report the date fields, the business days, the lodging days, each expense row and the number of children; in the rental-agreement tool the agreement date, the base rental period, the base index, the VAT rate, the export range and each option period</li>
+            <li>in the rental-agreement tool, typing the agreement date, the monthly rent of the base period or the VAT rate shows and announces no passing errors; the error is shown when the field is left, and it goes away as soon as the value is fixed</li>
+            <li>in the Foreign Travel Report, editing the business days for the first time no longer clears and re-announces an error that is still true</li>
+            <li>the destination list of the Foreign Travel Report is sorted by the English country names in English, and the chosen country is kept when the language is switched</li>
+            <li>a "Report results" heading above the results of the Foreign Travel Report</li>
+          </ul>
           <p>The export files were checked too: a <span dir="ltr">PDF</span> produced in <span dir="ltr">Chrome</span> was inspected for tagging, language and title, and <span dir="ltr">XLSX</span> files were opened with a spreadsheet library to check the document properties, the frozen header, the filter and the absence of merged cells.</p>
-          <p>The testing did not include a screen reader (<span dir="ltr">VoiceOver</span>, <span dir="ltr">NVDA</span>, <span dir="ltr">JAWS</span> or <span dir="ltr">TalkBack</span>), browsers other than <span dir="ltr">Chromium</span>, real mobile devices, or testing with people with disabilities, and it is not a professional accessibility audit.</p>
+          <p>Apart from the screen-reader check described above, the testing did not include browsers other than <span dir="ltr">Chromium</span>, real mobile devices, or testing with people with disabilities. An <span dir="ltr">axe-core</span> scan checks only part of the <span dir="ltr">WCAG</span> success criteria, and the screen-reader check was done by the site operator; the testing is not an audit by a certified accessibility consultant and is not a professional accessibility audit.</p>
           <p>This list of tests is partial: every round of testing added kinds of checks that found defects not found before, so it should not be read as confirmation that every defect has been found. Some of these kinds are now enforced by automated tests that fail when a new defect of the same kind appears.</p>
         </section>
         <section>

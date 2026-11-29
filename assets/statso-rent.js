@@ -34,7 +34,7 @@
   ];
 
   function describe(input) {
-    input.setAttribute('aria-describedby', input.dataset.monthHint + (input.getAttribute('aria-invalid') === 'true' ? ' tr-error' : ''));
+    input.setAttribute('aria-describedby', input.dataset.monthHint + (input.getAttribute('aria-invalid') === 'true' ? ' ' + lineOf(input) : ''));
   }
 
   function syncMonthFields() {
@@ -85,7 +85,7 @@
       + '<label>דמי שכירות חודשיים (₪) <input type="number" min="0" step="any" class="tr-opt-rent" value="'
       + (values.rent || '') + '"></label>'
       + '<button type="button" class="btn-ghost tr-opt-remove" id="' + removeId + '" aria-labelledby="' + removeId + ' ' + titleId
-      + '">הסרה</button></div>';
+      + '">הסרה</button><p class="inline-error tr-opt-error" id="tr-opt-error-' + optionSerial + '" role="alert"></p></div>';
   }
 
   function renumberOptionRows() {
@@ -116,10 +116,42 @@
 
   // The fields an error is about are marked invalid and point at the message, so they say so when focused. Fields the
   // month text fallback already marked invalid stay with that mechanism.
-  function showError(message, fields) {
-    setText(el('tr-error'), message);
-    Statso.core.flagFields('tr-error', fields || []);
+  // Every error is shown on the line of the group its field is in, so that it is read beside the field; the tool shows one
+  // error at a time, so writing one line empties the others. An option period has a line of its own.
+  const LINE_OF = {'tr-contract-date': 'tr-contract-error', 'tr-base-start': 'tr-error', 'tr-base-end': 'tr-error', 'tr-base-rent': 'tr-error',
+    'tr-base-index-year': 'tr-base-index-error', 'tr-base-index-month': 'tr-base-index-error', 'tr-vat': 'tr-vat-error',
+    'tr-export-from': 'tr-export-error', 'tr-export-to': 'tr-export-error'};
+  function field(item) { return typeof item === 'string' ? el(item) : item; }
+  function lineOf(item) {
+    const input = field(item);
+    if (!input) { return 'tr-error'; }
+    if (LINE_OF[input.id]) { return LINE_OF[input.id]; }
+    const row = input.closest ? input.closest('.rent-option') : null, line = row ? row.querySelector('.tr-opt-error') : null;
+    return line ? line.id : 'tr-error';
   }
+  function errorLines() {
+    return ['tr-contract-error', 'tr-error', 'tr-base-index-error', 'tr-vat-error', 'tr-export-error'].concat(
+      Array.prototype.map.call(document.querySelectorAll('#tr-option-rows .tr-opt-error'), function (line) { return line.id; }));
+  }
+  function errorShown() { return errorLines().some(function (id) { return el(id).textContent !== ''; }); }
+  // The contract date, the base rent and the VAT rate are read while they are typed. An error about the one being typed
+  // in waits until it is left (focusout computes again), unless the line already names it; while its value is half
+  // typed (an empty date segment, a year still 0002, an emptied number) nothing on the lines or flags changes at all.
+  const TYPED = ['tr-contract-date', 'tr-base-rent', 'tr-vat'];
+  function withheld(message, fields) {
+    const active = document.activeElement;
+    if (!message || !active || TYPED.indexOf(active.id) === -1 || !fields.some(function (item) { return field(item) === active; })) { return false; }
+    return active.value === '' || (active.type === 'date' && /^0/.test(active.value)) || active.getAttribute('aria-invalid') !== 'true';
+  }
+  function showError(message, fields, line) {
+    fields = fields || [];
+    if (withheld(message, fields)) { return; }
+    const target = message ? line || lineOf(fields[0]) : null;
+    errorLines().forEach(function (id) { if (id !== target) { setText(el(id), ''); Statso.core.flagFields(id, []); } });
+    if (target) { setText(el(target), message); Statso.core.flagFields(target, fields); }
+  }
+
+  function untouched(fields) { return fields.length > 0 && fields.every(function (input) { return input.value === '' && input.getAttribute('data-visited') !== 'true'; }); }
 
   function fail(message, fields) {
     model = null;
@@ -162,14 +194,17 @@
     for (let i = 0; i < form.options.length; i += 1) {
       const option = form.options[i];
       const row = document.querySelectorAll('#tr-option-rows .rent-option')[i];
-      const optionMonths = [row.querySelector('.tr-opt-start'), row.querySelector('.tr-opt-end')];
+      const optionMonths = [row.querySelector('.tr-opt-start'), row.querySelector('.tr-opt-end')], rentField = row.querySelector('.tr-opt-rent');
+      // a period just added and not reached: nothing typed and no field left, so it holds no data and is not in the output
+      if (untouched(optionMonths.concat([rentField]))) { continue; }
       if (option.start === null || option.end === null) { fail('חודש לא תקין בתקופת אופציה ' + (i + 1) + ' — יש להזין חודש ושנה, למשל 7/2025.', optionMonths); return; }
-      if (!option.start || !option.end) { fail('יש להשלים את חודשי תקופת האופציה ' + (i + 1) + '.', optionMonths.filter(function (input) { return !input.value; })); return; }
+      if (!option.start || !option.end) { const missing = optionMonths.filter(function (input) { return !input.value; }); if (untouched(missing)) { fail(''); return; } fail('יש להשלים את חודשי תקופת האופציה ' + (i + 1) + '.', missing); return; }
       if (Statso.core.monthToOrdinal(option.start) > Statso.core.monthToOrdinal(option.end)) {
         fail('בתקופת אופציה ' + (i + 1) + ' חודש הסיום מוקדם מחודש ההתחלה.', optionMonths); return;
       }
       if (!Number.isFinite(option.rent) || option.rent <= 0) {
-        fail('יש להזין דמי שכירות חודשיים בתקופת אופציה ' + (i + 1) + '.', [row.querySelector('.tr-opt-rent')]); return;
+        if (untouched([rentField])) { fail(''); return; }
+        fail('יש להזין דמי שכירות חודשיים בתקופת אופציה ' + (i + 1) + '.', [rentField]); return;
       }
       list.push({label: 'תקופת אופציה ' + (i + 1), start: option.start, end: option.end, rent: option.rent});
     }
@@ -500,7 +535,7 @@
   function refreshOutput() {
     if (!model) { return; }
     const range = exportRangeProblem();
-    if (range) { showError(range); }
+    if (range) { showError(range, [], 'tr-export-error'); }
     else if (vatRate() === null) { showError(VAT_ERROR, ['tr-vat']); }
     else { showError(''); }
     writeHtml('tr-current', currentHtml(screenFigures()));
@@ -511,7 +546,7 @@
     if (!Statso.exporter || !Statso.exporter.announce || typeof root.setTimeout !== 'function') { return; }
     root.clearTimeout(currentTimer);
     currentTimer = root.setTimeout(function () {
-      if (!model || el('tr-error').textContent) { return; }
+      if (!model || errorShown() || vatRate() === null) { return; }
       Statso.exporter.announce(screenFigures().rows.filter(function (row) { return row.total !== null; }).map(function (row) {
         return say(row.label) + ', ' + say('כולל מע״מ') + ': ' + Statso.core.formatNumber(row.total, 2) + ' ₪';
       }).join('. '));
@@ -545,7 +580,7 @@
     if (!model) { return; }
     syncMonthFields();
     const problem = exportRangeProblem();
-    if (problem) { showError(problem); return; }
+    if (problem) { showError(problem, [], 'tr-export-error'); return; }
     const rate = vatRate();
     if (rate === null) { showError(VAT_ERROR, ['tr-vat']); return; }
     const selection = exportSelection();
@@ -627,7 +662,9 @@
     // Removing the row that holds keyboard focus would drop focus to <body>;
     // hand it to the button that adds a period instead.
     row.querySelector('.tr-opt-remove').addEventListener('click', function () {
+      const index = Array.prototype.indexOf.call(el('tr-option-rows').querySelectorAll('.rent-option'), row);
       row.remove(); renumberOptionRows(); compute(); el('tr-add-option').focus();
+      if (Statso.exporter && Statso.exporter.announce) { Statso.exporter.announce(say('תקופת אופציה ' + (index + 1) + ' הוסרה. מספר תקופות האופציה: ' + el('tr-option-rows').querySelectorAll('.rent-option').length + '.')); }
     });
     compute();
     return row;
@@ -653,6 +690,9 @@
     ['tr-contract-date', 'tr-landlord', 'tr-tenant', 'tr-base-start', 'tr-base-end', 'tr-base-rent',
       'tr-base-index-year', 'tr-base-index-month'].forEach(function (id) { on(id, 'change', compute); });
     on('tr-base-rent', 'input', compute);
+    // leaving a field that is read while it is typed is the point where its error is shown
+    ['tr-contract-date', 'tr-base-rent'].forEach(function (id) { on(id, 'focusout', function () { compute(); }); });
+    on('tr-vat', 'focusout', function () { refreshOutput(); });
     document.querySelectorAll('input[name="tr-floor"]').forEach(function (radio) { radio.addEventListener('change', compute); });
     on('tr-has-options', 'change', function () {
       el('tr-options').hidden = !el('tr-has-options').checked;
@@ -669,6 +709,17 @@
     });
     on('tr-periods', 'change', onPeriodsChange);
     on('tr-add-option', 'click', function () { addOptionRow({}).querySelector('input').focus(); });
+    // A field counts as visited once it is left, and every field of a period once focus leaves the period: only an
+    // empty field that is newly visited can turn a withheld error into a shown one.
+    on('tr-option-rows', 'focusout', function (e) {
+      const target = e.target, row = target && target.closest ? target.closest('.rent-option') : null;
+      if (!row) { return; }
+      const left = !e.relatedTarget || !row.contains(e.relatedTarget);
+      const fields = left ? Array.prototype.slice.call(row.querySelectorAll('input')) : target.tagName === 'INPUT' ? [target] : [];
+      const reached = fields.filter(function (input) { return input.getAttribute('data-visited') !== 'true'; });
+      reached.forEach(function (input) { input.setAttribute('data-visited', 'true'); });
+      if (reached.some(function (input) { return input.value === ''; })) { compute(); }
+    });
     ['tr-export-period', 'tr-exclude-paid'].forEach(function (id) {
       on(id, 'change', function () { refreshOutput(); announceCurrent(); });
     });

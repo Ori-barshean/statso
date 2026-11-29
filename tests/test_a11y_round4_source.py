@@ -88,13 +88,25 @@ process.stdout.write(JSON.stringify(box.attrs));
         self.assertEqual(seen, {"aria-describedby": "e", "aria-invalid": "true", "data-error-flag": "e"})
 
     def test_every_tool_error_line_flags_the_fields_it_is_about(self):
-        errors = re.findall(r'id="([a-z-]+-error)"[^>]*role="alert"', HTML)
+        errors = re.findall(r'id="([A-Za-z0-9-]+-error)"[^>]*role="alert"', HTML)
+        # the travel report and the rental-agreement tool have a line per group of fields (the expense rows by key)
+        keys = ["flight", "insurance", "lodging7", "lodging90", "lodgingAll", "perDiem", "car", "transport", "phone", "gifts",
+                "hosting", "other", "education"]
+        grouped = {"tt-error", "tt-business-error", "tt-lodging-days-error"} | {"tt-%s-error" % key for key in keys} | {
+            "tr-error", "tr-contract-error", "tr-base-index-error", "tr-vat-error", "tr-export-error"}
         self.assertEqual(sorted(errors), sorted([
             "chart-range-error", "calc-error", "mc-error", "ti-error", "tf-error", "th-error",
-            "trh-error", "fxh-error", "tr-error", "tt-error"]))
+            "trh-error", "fxh-error"] + sorted(grouped)))
         sources = {path.name: path.read_text(encoding="utf-8") for path in (ROOT / "assets").glob("statso-*.js")}
         joined = "\n".join(sources.values())
         for error in errors:
+            if error in grouped:
+                # written by one helper per tool that flags the fields of each line; the line is named in the tool's list
+                source = sources["statso-travel.js" if error.startswith("tt-") else "statso-rent.js"]
+                self.assertTrue(re.search(r"Statso\.core\.flagFields\((line|id|target), ", source), error)
+                self.assertTrue("'" + error + "'" in source or (re.fullmatch(r"tt-[A-Za-z0-9]+-error", error)
+                                and "'tt-' + key + '-error'" in source), error + " is not in the tool's list of lines")
+                continue
             wired = re.search(r"(flagFields|showError)\(\s*'" + error + "'", joined)
             self.assertTrue(wired, error + " is announced but no field is marked invalid for it")
         # the shared helpers: the tools module passes the id through, so each id above reaches flagFields
@@ -130,6 +142,28 @@ out.cpi = S.guideArt.render('timeline-publication', {lang: 'he', platform: 'win'
 out.descriptions = S.guideArt.descriptions;
 process.stdout.write(JSON.stringify(out));
 """)
+
+    def test_guide_step_markers_have_readable_white_numbers(self):
+        def luminance(color):
+            channels = [int(color[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+            linear = [v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in channels]
+            return sum(v * weight for v, weight in zip(linear, (0.2126, 0.7152, 0.0722)))
+
+        count = 0
+        for key, html in self.rendered.items():
+            if key == "descriptions":
+                continue
+            for svg in re.findall(r'<svg\b.*?</svg>', html, re.S):
+                if 'class="marker"' not in svg:
+                    continue
+                count += 1
+                with self.subTest(guide=key, svg=count):
+                    color = re.search(r'\.marker\{fill:(#[0-9a-f]{6})\}', svg).group(1)
+                    self.assertEqual(color, "#c2410c")
+                    self.assertIn('.marker-text{fill:#fff;', svg)
+                    self.assertGreaterEqual((luminance("#ffffff") + 0.05) / (luminance(color) + 0.05), 4.5)
+                    self.assertIn('.highlight{fill:#dbeafe;fill-opacity:.5;stroke:#f97316;stroke-width:3}', svg)
+        self.assertGreater(count, 0)
 
     def test_pictures_are_described_in_words_never_by_their_internal_id(self):
         id_like = re.compile(r"^[a-z]+(-[a-z]+)+$")

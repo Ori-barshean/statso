@@ -343,6 +343,21 @@ process.stdout.write(JSON.stringify(live.textContent));
     def test_a_change_in_the_rent_tool_says_the_rent_totals(self):
         self.assertEqual(self.announced("tool-rent-page"), "סה״כ נומינלי 60,000.00 ₪")
 
+    def test_a_hidden_rent_output_says_nothing(self):
+        # an invalid or half-filled period hides the output; its totals are stale and must not be read out after the pause
+        seen = node(self.NAV + module("statso-nav.js") + r"""
+const output = {hidden: true}; els['tr-output'] = output;
+window.Statso.nav.init();
+const run = () => timers.filter(t => t.live).forEach(t => { t.live = false; t.fn(); });
+const seen = {};
+listeners.input({target: inside('tool-rent-page')}); listeners.change({target: inside('tool-rent-page')});
+seen.queued = timers.filter(t => t.live).length; run(); seen.hidden = live.textContent;
+output.hidden = false; listeners.change({target: inside('tool-rent-page')}); run(); seen.shown = live.textContent;
+live.textContent = ''; listeners.change({target: inside('tool-rent-page')}); output.hidden = true; run(); seen.hiddenDuringPause = live.textContent;
+process.stdout.write(JSON.stringify(seen));
+""")
+        self.assertEqual(seen, {"queued": 0, "hidden": "", "shown": "סה״כ נומינלי 60,000.00 ₪", "hiddenDuringPause": ""})
+
     def test_the_rent_vat_rate_leaves_the_region_to_the_rent_tool(self):
         seen = node(self.NAV + module("statso-nav.js") + r"""
 const vat = {closest: s => s === '#tool-rent-page .rent-form' ? {id: 'tool-rent-page'} : s === '#tr-vat' ? {id: 'tr-vat'} : null};

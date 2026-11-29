@@ -267,7 +267,7 @@
     // the VAT rate changes no figure in the summary; the rent tool announces its current figures itself
     if (target.closest('#tool-rent-page .rent-form') && !target.closest('#tr-vat')) {
       const summary = document.getElementById('tr-summary');
-      return summary ? [summary] : [];
+      return summary && !document.getElementById('tr-output').hidden ? [summary] : [];
     }
     const page = target.closest('#tool-history-page, #tool-rate-history-page, #tool-fx-history-page');
     if (page) {

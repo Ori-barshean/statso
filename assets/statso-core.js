@@ -179,7 +179,8 @@
     const text = tip.querySelector('.info-tip-text');
     return !!text && root.getComputedStyle(text).display !== 'none';
   }
-  function closeInfoTip(tip) { tip.setAttribute('data-closed', 'true'); tip.removeAttribute('data-open'); }
+  function syncExpanded(tip) { const b = tip.querySelector('.info-tip-button'); if (b) { b.setAttribute('aria-expanded', infoTipVisible(tip) ? 'true' : 'false'); } }
+  function closeInfoTip(tip) { tip.setAttribute('data-closed', 'true'); tip.removeAttribute('data-open'); syncExpanded(tip); }
   function initInfoTips(scope) {
     if (!scope || typeof scope.querySelectorAll !== 'function') { return; }
     Array.prototype.slice.call(scope.querySelectorAll('.info-tip')).forEach(function (tip) {
@@ -200,13 +201,16 @@
         visibleBefore = null;
         if (visible) { closeInfoTip(tip); }
         else { tip.removeAttribute('data-closed'); tip.setAttribute('data-open', 'true'); }
+        syncExpanded(tip);
       });
-      tip.addEventListener('mouseenter', function () { tip.removeAttribute('data-closed'); });
-      tip.addEventListener('focusin', function () { tip.removeAttribute('data-closed'); });
+      tip.addEventListener('mouseenter', function () { tip.removeAttribute('data-closed'); syncExpanded(tip); });
+      tip.addEventListener('mouseleave', function () { syncExpanded(tip); });
+      tip.addEventListener('focusin', function () { tip.removeAttribute('data-closed'); syncExpanded(tip); });
       tip.addEventListener('focusout', function (e) {
-        if (e.relatedTarget && tip.contains(e.relatedTarget)) { return; }
-        tip.removeAttribute('data-open'); tip.removeAttribute('data-closed');
+        if (e.relatedTarget && tip.contains(e.relatedTarget)) { syncExpanded(tip); return; }
+        tip.removeAttribute('data-open'); tip.removeAttribute('data-closed'); syncExpanded(tip);
       });
+      syncExpanded(tip);
     });
     if (infoTipsBound || typeof document === 'undefined') { return; }
     infoTipsBound = true;
@@ -216,7 +220,7 @@
       tips().forEach(function (tip) { if (infoTipVisible(tip)) { closeInfoTip(tip); } });
     });
     document.addEventListener('click', function (e) {
-      tips().forEach(function (tip) { if (!tip.contains(e.target)) { tip.removeAttribute('data-open'); } });
+      tips().forEach(function (tip) { if (!tip.contains(e.target)) { tip.removeAttribute('data-open'); syncExpanded(tip); } });
     });
   }
 

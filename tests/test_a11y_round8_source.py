@@ -26,7 +26,7 @@ GUARD_TEXTS = [
     'Part of the site did not load, so some pages and tools may not work. You can refresh the page and try again.',
 ]
 STATEMENT_DATE = '2026-11-28'
-STATEMENT_FINGERPRINT = '0214ca158a03119484597e5d62bdc66563eb41a28f50a0c458308a30804b02e6'
+STATEMENT_FINGERPRINT = '63a6a924e7ad5e2467f2ccc6b69b19cd2f79815a14d950647bc059485af5af8c'
 
 
 def statement_blocks():
@@ -479,8 +479,71 @@ class SiteMapTests(unittest.TestCase):
                 self.assertIn(marker, paragraph)
             for forbidden in ('עומד בתקן', 'כפוף', 'פטור', 'conforms', 'exempt', 'subject to'):
                 self.assertNotIn(forbidden, paragraph)
-        self.assertIn('אחרי 15 באוקטובר 2026 לא הורצה סריקת', blocks['he'])
-        self.assertIn('No <span dir="ltr">axe-core</span> scan has been run since 15 October 2026', blocks['en'])
+        self.assertNotIn('לא הורצה סריקת', blocks['he'])
+        self.assertNotIn('No <span dir="ltr">axe-core</span> scan has been run since', blocks['en'])
+        self.assertIn('בגרסה 4.14.0, ב־28 בנובמבר 2026', blocks['he'])
+        self.assertIn('4.14.0 scan on 28 November 2026', blocks['en'])
+
+    def test_statement_and_readme_record_the_november_checks(self):
+        blocks = statement_blocks()
+        readme = (ROOT / 'README.md').read_text(encoding='utf-8')
+        # the old sentences that said no real screen reader was ever run must not come back: the operator did run one
+        for text in ('טרם נבדק בקורא מסך אמיתי', 'הם לא נבדקו בקורא מסך אמיתי', 'קורא מסך אמיתי'):
+            self.assertNotIn(text, blocks['he'])
+        for text in ('has not yet been checked with a real screen reader', 'they have not been checked with a real screen reader',
+                     'real screen reader'):
+            self.assertNotIn(text, blocks['en'])
+        # what is recorded instead: the operator's own screen-reader check, as reported and nothing more
+        self.assertIn('נבדק ידנית על ידי מפעיל האתר, בכל האתר, בקוראי מסך: <span lang="en" dir="ltr">VoiceOver</span> עם '
+                      '<span lang="en" dir="ltr">Safari</span> ועם <span lang="en" dir="ltr">Chrome</span> ב־<span lang="en" dir="ltr">Mac</span>, '
+                      '<span lang="en" dir="ltr">NVDA</span> או <span lang="en" dir="ltr">JAWS</span> ב־<span lang="en" dir="ltr">Windows</span>, '
+                      'וקורא מסך בטלפון (<span lang="en" dir="ltr">VoiceOver</span> ב־<span lang="en" dir="ltr">iOS</span> או '
+                      '<span lang="en" dir="ltr">TalkBack</span>); לפי דיווחו לא נמצאו בבדיקה זו בעיות', blocks['he'])
+        self.assertIn('Checked manually by the site operator, across the whole site, with screen readers: <span dir="ltr">VoiceOver</span> with '
+                      '<span dir="ltr">Safari</span> and with <span dir="ltr">Chrome</span> on a <span dir="ltr">Mac</span>, '
+                      '<span dir="ltr">NVDA</span> or <span dir="ltr">JAWS</span> on <span dir="ltr">Windows</span>, '
+                      'and a phone screen reader (<span dir="ltr">VoiceOver</span> on <span dir="ltr">iOS</span> or '
+                      '<span dir="ltr">TalkBack</span>); by the operator\'s report, this check found no problems', blocks['en'])
+        # the fixes of this version were checked with the project's tests and an automated run, not re-run in a screen reader,
+        # and the statement says so; the rental-agreement tool's silence while its results are hidden is among them
+        self.assertIn('ולא נבדקו מחדש בקורא מסך', blocks['he'])
+        self.assertIn('were not re-checked with a screen reader', blocks['en'])
+        self.assertIn('<li>כלי הצמדת הסכם שכירות אינו מכריז עוד סכומים ישנים כשהתוצאות שלו מוסתרות</li>', blocks['he'])
+        self.assertIn('<li>the rental-agreement tool no longer announces old totals while its results are hidden</li>', blocks['en'])
+        # the fixes added afterwards: each error directly after its row or group of fields (no claim that it is always on the
+        # same screen), no passing errors while the rental tool's agreement date, base rent or VAT rate is typed, no
+        # re-announcement on the first edit of the business days, the English country order, the results heading
+        self.assertIn('<li>שורת השגיאה בדו״ח הנסיעה ובכלי הצמדת הסכם שכירות הועברה אל מתחת לשדות התאריכים והחודשים</li>', blocks['he'])
+        self.assertIn('<li>the error line of the travel report and of the rental-agreement tool now sits under the date and month fields</li>', blocks['en'])
+        for item in ('כל הודעת שגיאה בדו״ח הנסיעה לחו״ל ובכלי הצמדת הסכם שכירות מוצגת מיד אחרי השורה או קבוצת השדות שהיא עוסקת בהם',
+                     'הקלדת מועד ההסכם, דמי השכירות החודשיים בתקופה הבסיסית או שיעור המע״מ אינה מציגה ואינה מכריזה שגיאות חולפות; השגיאה מוצגת כשיוצאים מהשדה',
+                     'עריכה ראשונה של שדה הימים העסקיים אינה מוחקת ואינה מכריזה מחדש', 'ממוינת באנגלית לפי שמות המדינות באנגלית, והמדינה שנבחרה נשמרת',
+                     '<li>כותרת ״תוצאות הדוח״ מעל התוצאות של דו״ח הנסיעה לחו״ל</li>'):
+            self.assertIn(item, blocks['he'])
+        for item in ('shown directly after the row or group of fields it is about',
+                     'typing the agreement date, the monthly rent of the base period or the VAT rate shows and announces no passing errors; the error is shown when the field is left',
+                     'editing the business days for the first time no longer clears and re-announces', 'sorted by the English country names in English, and the chosen country is kept',
+                     '<li>a "Report results" heading above the results of the Foreign Travel Report</li>'):
+            self.assertIn(item, blocks['en'])
+        self.assertNotIn('באותו מסך', blocks['he'])
+        self.assertNotIn('on the same screen', blocks['en'])
+        # the limits that stay true: no certified consultant, axe covers part of WCAG, the two violations are not addressed
+        self.assertIn('אינן ביקורת של יועץ נגישות מוסמך', blocks['he'])
+        self.assertIn('is not an audit by a certified accessibility consultant', blocks['en'])
+        self.assertIn('שלא טופלו בגרסה זו', blocks['he'])
+        self.assertIn('which this version does not address', blocks['en'])
+        # README
+        self.assertIn('(גרסה 2.0.8)', readme)
+        self.assertNotIn('סריקת axe-core לא הורצה מאז', readme)
+        self.assertNotIn('**לא נבדק:** קורא מסך אמיתי', readme)
+        self.assertNotIn('קורא מסך אמיתי', readme)
+        self.assertIn('**נבדק ידנית על ידי מפעיל האתר, בכל האתר, בקוראי מסך:**', readme)
+        self.assertIn('לא נבדקו מחדש בקורא מסך', readme)
+        self.assertIn('כלי השכירות אינו מכריז עוד סכומים ישנים כשהתוצאות שלו מוסתרות', readme)
+        self.assertIn('כל הודעת שגיאה בשני הכלים מוצגת מיד אחרי השורה או קבוצת השדות שלה', readme)
+        self.assertIn('מתחת לשדות המשכיר והשוכר', readme)  # the measured limits are named, not hidden
+        self.assertIn('בלי שגיאות חולפות בהקלדת מועד ההסכם', readme)
+        self.assertIn('וכותרת ״תוצאות הדוח״ מעל תוצאות דו״ח הנסיעה', readme)
 
 
 class StatementDateTests(unittest.TestCase):

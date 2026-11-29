@@ -186,7 +186,7 @@
     const dated = f.dated, daysOk = f.daysOk;
     if (dated && !daysOk) { error('מספר הימים העסקיים חייב להיות שלם בטווח 1 עד ' + result.totalDays + '.', ['tt-business-days']); }
     if (input.partial && daysOk) {
-      if (B <= 1) { error('יש יום עסקי אחד בלבד, ולכן אי אפשר לחלק אותו לימים עם לינה ובלי לינה. יש לבטל את הסימון בתיבה או להגדיל את מספר הימים העסקיים.', ['tt-lodging-days']); }
+      if (B <= 1) { error('יש יום עסקי אחד בלבד, ולכן אי אפשר לחלק אותו לימים עם לינה ובלי לינה. יש לבטל את הסימון בתיבה או להגדיל את מספר הימים העסקיים.', ['tt-partial', 'tt-lodging-days']); }
       else if (K > B - 1) { error('מספר ימי הלינה לא יעלה על ' + (B - 1), ['tt-lodging-days']); }
       else if (!Number.isInteger(K) || K < 1) { error('מספר ימי הלינה חייב להיות מספר שלם וחיובי.', ['tt-lodging-days']); }
     }
@@ -351,21 +351,22 @@
     return out;
   }
 
-  const state = {fx: null, pending: false, failed: false, touched: false, businessTouched: false, model: null, serial: 0, longStay: false, education: false, later: false, laterDays: null};
+  const state = {fx: null, pending: false, failed: false, touched: false, visited: new Set(), errorKeys: [], yearNote: '', businessTouched: false, model: null, serial: 0, longStay: false, education: false, later: false, laterDays: null};
   function travelerRows() { return Array.from(el('tt-travelers').querySelectorAll('.rent-option')); }
   function travelerHtml() {
     state.serial += 1;
-    const title = 'tt-person-title-' + state.serial, button = 'tt-person-remove-' + state.serial;
+    const title = 'tt-person-title-' + state.serial, button = 'tt-person-remove-' + state.serial, num = 'tt-person-num-' + state.serial;
     return '<div class="rent-option" role="group" aria-labelledby="' + title + '">'
       + '<p class="rent-option-title" id="' + title + '"></p>'
       + '<label>שם הנוסע (אופציונלי)<input class="tt-name" type="text" autocomplete="name"></label>'
       + '<label>תפקיד (אופציונלי)<input class="tt-role" type="text" autocomplete="organization-title"></label>'
-      + '<button type="button" class="btn-ghost tt-remove" id="' + button + '" aria-labelledby="' + button + ' ' + title + '">הסר נוסע</button></div>';
+      + '<button type="button" class="btn-ghost tt-remove" id="' + button + '" aria-labelledby="' + button + ' ' + num + '">הסר נוסע</button><span class="tt-remove-num" id="' + num + '" hidden></span></div>';
   }
   function renumber() {
     const rows = travelerRows();
     rows.forEach(function (row, i) {
       row.querySelector('.rent-option-title').textContent = say('נוסע ' + (i + 1));
+      row.querySelector('.tt-remove-num').textContent = String(i + 1);
       row.querySelector('.tt-remove').hidden = rows.length === 1;
     });
     el('tt-traveler-count').textContent = say('מספר הנוסעים: ' + rows.length + '.');
@@ -423,10 +424,20 @@
   function setHtml(id, html) {
     if (written[id] !== html) { written[id] = html; el(id).innerHTML = html; }
   }
-  function showError(message, fields) {
-    setText('tt-error', message);
-    Statso.core.flagFields('tt-error', fields || []);
+  // Each error is shown on the line of the group its fields are in, so that it is read beside them. One alert per line:
+  // a line whose text did not change is not written again, so only the lines that changed speak.
+  const LINE_OF = {'tt-business-days': 'tt-business-error', 'tt-partial': 'tt-lodging-days-error', 'tt-lodging-days': 'tt-lodging-days-error', 'tt-children': 'tt-education-error'};
+  const LINES = ['tt-error', 'tt-business-error', 'tt-lodging-days-error'].concat(KEYS.map(function (key) { return 'tt-' + key + '-error'; }));
+  function lineOf(id) { const row = /^tt-(\w+)-(amount|currency)$/.exec(id); return row ? 'tt-' + row[1] + '-error' : LINE_OF[id] || 'tt-error'; }
+  function showErrors(errors) {
+    LINES.forEach(function (line) {
+      const mine = (errors || []).filter(function (item) { return lineOf(item.fields[0]) === line; });
+      setText(line, mine.map(function (item) { return say(item.text); }).join(' '));
+      Statso.core.flagFields(line, mine.flatMap(function (item) { return item.fields; }));
+    });
   }
+  function empty(id) { const node = el(id); return !!node && node.value === ''; }
+  function waiting(id) { return !state.visited.has(id) && empty(id); }
   function matrix(model) {
     return model.rows.map(function (row) { return [row.label, row.amount, row.currency, row.ils, row.cap === null ? '—' : row.cap, row.recognized, row.adjust, row.explain]; });
   }
@@ -456,7 +467,7 @@
   function renderCaps(caps) {
     KEYS.forEach(function (key) { if (caps[key].state !== 'free') { setHtml('tt-' + key + '-cap', capHtml(caps[key])); } });
   }
-  function compute() {
+  function compute(live, typedId) {
     const total = daysBetween(el('tt-depart').value, el('tt-return').value);
     if (!state.businessTouched) { el('tt-business-days').value = total > 0 ? String(total) : ''; }
     setText('tt-total-days', 'סה״כ ימי הנסיעה: ' + (total > 0 ? total : '—') + '.');
@@ -465,7 +476,8 @@
     const form = readForm();
     el('tt-business-days').max = total > 0 ? String(total) : '';
     el('tt-lodging-days').max = String(Math.max(0, form.businessDays - 1));
-    setText('tt-year-note', yearNote(form));
+    const note = yearNote(form);
+    if (!live || note !== state.yearNote) { state.yearNote = live ? '' : note; setText('tt-year-note', state.yearNote); }
     setText('tt-days-note', daysNote(form.businessDays, total));
     state.model = null;
     // Which groups are offered follows the trip. While the days are being retyped and are not valid, the groups stay
@@ -489,20 +501,32 @@
     if (!state.fx) {
       setHtml('tt-rates', '<p>' + esc(say(state.failed ? 'לא ניתן לטעון את שערי החליפין.' : 'טוען שערי חליפין…')) + '</p>');
       el('tt-output').hidden = true;
-      showError('');
+      showErrors([]);
       return;
     }
-    if (!state.touched) { setHtml('tt-rates', ''); el('tt-output').hidden = true; showError(''); return; }
+    if (!state.touched) { setHtml('tt-rates', ''); el('tt-output').hidden = true; showErrors([]); return; }
     const model = calculate(form, function (code) { return quoteAt(code, form.depart); });
     setHtml('tt-rates', model.rates.map(function (q) { return '<p>' + esc(say(rateText(q))) + '</p>'; }).join('')
       + model.notes.filter(function (note) { return note.indexOf('שימו לב: אין שער') === 0; }).map(function (note) { return '<p>' + esc(say(note)) + '</p>'; }).join(''));
     if (!model.ok) {
       // One sentence per error, so that each complete sentence can be translated.
-      showError(model.errors.map(function (error) { return say(error.message); }).join(' '), model.errors.flatMap(function (error) { return error.fields; }));
+      const messages = model.errors.map(function (error) { return error.message; });
+      // an error is known by the fields it is about, not by its words, so a number that follows the typing keeps it shown
+      const keys = model.errors.map(function (item) { return item.fields.slice().sort().join(' '); });
+      const keep = model.errors.map(function (item, i) { return !item.fields.every(waiting) && (!live || state.errorKeys.indexOf(keys[i]) !== -1); });
+      // What a commit point showed is remembered until the next commit point or a valid form, whatever the typing passes
+      // through in between. While the field being typed in is half typed (its value is still empty) and none of those
+      // errors applies, the line and the flags stay as they are, so that the same alert is not cleared and said again
+      // within one entry. An empty field that is not the one being typed in does not hold anything.
+      const midEntry = model.errors.some(function (item) { return item.fields.indexOf(typedId) !== -1 && empty(typedId); });
+      if (!live) { state.errorKeys = keys.filter(function (key, i) { return keep[i]; }); }
+      if (!live || keep.indexOf(true) !== -1 || !midEntry) {
+        showErrors(model.errors.map(function (item, i) { return {text: messages[i], fields: item.fields}; }).filter(function (item, i) { return keep[i]; }));
+      }
       el('tt-output').hidden = true;
       return;
     }
-    showError('');
+    showErrors([]); state.errorKeys = [];
     state.model = model; model.form = form;
     el('tt-summary').innerHTML = [['סה״כ סכום שולם (בש״ח)', model.totals.ils], ['סה״כ הוצאה מוכרת', model.totals.recognized], ['סה״כ סכום לתיאום', model.totals.adjust]].map(function (pair) {
       return '<div class="rent-summary-card"><span>' + esc(say(pair[0])) + '</span><strong dir="ltr">' + number(pair[1]) + '</strong><small>₪</small></div>';
@@ -589,13 +613,24 @@
     model.notes.concat([DISCLAIMER]).forEach(function (note) { blocks.push('<p>' + esc(say(note)) + '</p>'); });
     exporter.printDocument(filename, exporter.documentHtml(say('דו״ח נסיעה לחו״ל'), '', blocks, say(SHORT)));
   }
+  // The destinations in the order of the active language: the Hebrew list as written, the English one by its English
+  // names. "Other country" stays first. The value of an option is the country's index, so a choice survives the re-sort.
+  function countryOptions() {
+    const select = el('tt-country'), chosen = select.value;
+    const order = COUNTRIES.map(function (name, i) { return i; });
+    if (Statso.i18n && Statso.i18n.current && Statso.i18n.current() === 'en') {
+      const collator = new Intl.Collator('en');
+      order.sort(function (a, b) { return collator.compare(say(COUNTRIES[a]), say(COUNTRIES[b])); });
+    }
+    select.innerHTML = '<option value="other">מדינה אחרת</option>' + order.map(function (i) { return '<option value="' + i + '">' + esc(COUNTRIES[i]) + '</option>'; }).join('');
+    select.value = chosen || 'other';
+  }
   function init() {
     const form = el('tt-form');
     if (!form || typeof form.querySelectorAll !== 'function') { return; }
     el('tt-year').innerHTML = YEARS.map(function (year) { return '<option value="' + year + '">' + year + '</option>'; }).join('');
     el('tt-year').value = String(Math.max.apply(null, YEARS));
-    el('tt-country').innerHTML = '<option value="other">מדינה אחרת</option>' + COUNTRIES.map(function (country, i) { return '<option value="' + i + '">' + esc(country) + '</option>'; }).join('');
-    el('tt-country').value = 'other';
+    countryOptions();
     KEYS.forEach(function (key) {
       const select = el('tt-' + key + '-currency');
       select.innerHTML = CODES.map(function (code) { return '<option value="' + code + '">' + code + '</option>'; }).join('');
@@ -604,16 +639,22 @@
     addTraveler(false);
     if (Statso.core.initInfoTips) { Statso.core.initInfoTips(form); }
     ['input', 'change'].forEach(function (event) { form.addEventListener(event, function (e) {
+      const target = e.target || {};
       state.touched = true;
-      if (e.target.id === 'tt-business-days') { state.businessTouched = true; }
-      compute();
+      if (target.id === 'tt-business-days') { state.businessTouched = true; }
+      if (target.type === 'date' && /^0/.test(target.value)) { state.model = null; el('tt-output').hidden = true; return; } // the year is still being typed (0002, 0020, 0202): no old totals to show or export
+      compute(!(event === 'change' && (target.tagName === 'SELECT' || target.type === 'checkbox')), target.id);
     }); });
+    form.addEventListener('focusout', function (e) {
+      if (e.target && e.target.id) { state.visited.add(e.target.id); }
+      compute();
+    });
     el('tt-add-traveler').addEventListener('click', function () { addTraveler(true); });
     el('tt-xlsx').addEventListener('click', function () { exportTravel('xlsx'); });
     el('tt-pdf').addEventListener('click', function () { exportTravel('pdf'); });
     el('tt-docx').addEventListener('click', function () { exportTravel('docx'); });
     root.addEventListener('hashchange', ensureFx);
-    if (Statso.i18n && Statso.i18n.onChange) { Statso.i18n.onChange(function () { renumber(); compute(); }); }
+    if (Statso.i18n && Statso.i18n.onChange) { Statso.i18n.onChange(function () { countryOptions(); renumber(); compute(); }); }
     compute(); ensureFx();
   }
   Statso.travel = {init: init, exportName: exportName, calculate: calculate, liveCaps: liveCaps, tripFacts: tripFacts, educationRate: educationRate, EDUCATION_USD: EDUCATION_USD,

@@ -1376,12 +1376,13 @@ process.stdout.write(JSON.stringify({before, after, fallback: target.textContent
             self.assertIn('Page Up/Page Down', block)
             self.assertIn('Home/End', block)
             self.assertIn('NVDA/JAWS', block)
-        # the testing limits are stated plainly: no real screen reader, one browser, no user testing
-        self.assertIn('לא כללו קורא מסך', he)
-        self.assertIn('VoiceOver</span>, <span lang="en" dir="ltr">NVDA</span>', he)
+        # the testing limits are stated plainly: the screen-reader check is the operator's own report, not a professional audit;
+        # one browser for the automated checks, no user testing
+        self.assertNotIn('לא כללו קורא מסך', he)
+        self.assertIn('<span lang="en" dir="ltr">VoiceOver</span> עם <span lang="en" dir="ltr">Safari</span>', he)
         self.assertIn('ואינן ביקורת נגישות מקצועית', he)
-        self.assertIn('did not include a screen reader', en)
-        self.assertIn('VoiceOver</span>, <span dir="ltr">NVDA</span>', en)
+        self.assertNotIn('did not include a screen reader', en)
+        self.assertIn('<span dir="ltr">VoiceOver</span> with <span dir="ltr">Safari</span>', en)
         self.assertIn('not a professional accessibility audit', en)
         self.assertNotIn('are not tagged for screen readers', en)   # not verified either way, so not claimed
         # the rules live in the README and the statement says so; the export checks that were really run are listed
