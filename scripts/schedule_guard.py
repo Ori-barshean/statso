@@ -22,7 +22,7 @@ def should_run(event_name, schedule_expr, now_israel):
 
 def main():
     event_name = os.environ.get("GITHUB_EVENT_NAME", "")
-    schedule = os.environ.get("STATSO_SCHEDULE")
+    schedule = os.environ.get("OSTAT_SCHEDULE")
     now = datetime.now(ZoneInfo("Asia/Jerusalem"))
     result = should_run(event_name, schedule, now)
     print(f"should_run={'true' if result else 'false'}")

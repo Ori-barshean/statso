@@ -1,6 +1,6 @@
 (function (root) {
   'use strict';
-  const Statso = root.Statso = root.Statso || {};
+  const OStat = root.OStat = root.OStat || {};
   const words = {
     he: {excel: 'Excel', data: 'נתונים', getData: 'קבל נתונים', other: 'ממקורות אחרים', web: 'מהאינטרנט', refresh: 'רענן הכל', url: 'כתובת URL', ok: 'אישור', navigator: 'נווט', load: 'טען', file: 'קובץ', open: 'פתיחה', save: 'שמירה', formula: 'שורת הנוסחאות', preview: 'תצוגה מקדימה', chooseSource: 'בחר מקור נתונים', blankQuery: 'שאילתה ריקה', textCsv: 'טקסט/CSV', advancedEditor: 'עורך מתקדם', configureConnection: 'קבע תצורה של חיבור', credentialsWarning: 'אישורים לא חוקיים או חסרים', closeLoad: 'סגור וטען', specifyConnect: 'ציין כיצד להתחבר.', editCredentials: 'ערוך אישורים'},
     en: {excel: 'Excel', data: 'Data', getData: 'Get Data', other: 'From Other Sources', web: 'From Web', refresh: 'Refresh All', url: 'URL', ok: 'OK', navigator: 'Navigator', load: 'Load', file: 'File', open: 'Open', save: 'Save', formula: 'Formula bar', preview: 'Preview', chooseSource: 'Choose data source', blankQuery: 'Blank Query', textCsv: 'Text/CSV', advancedEditor: 'Advanced Editor', configureConnection: 'Configure connection', credentialsWarning: 'Invalid or missing credentials', closeLoad: 'Close & Load', specifyConnect: 'Specify how to connect.', editCredentials: 'Edit Credentials'}
@@ -93,5 +93,5 @@
     const directionClass = rtl ? ' rtl-art' : '';
     return '<svg class="guide-svg' + directionClass + '" viewBox="0 0 600 330" role="img" aria-label="' + esc(describe(archetype)) + '"' + (rtl ? ' direction="rtl"' : '') + '><style>.window{fill:#fff;stroke:#b8c5d4}.title{fill:#176b45}.grid{stroke:#dbe3ec}.highlight{fill:#dbeafe;fill-opacity:.5;stroke:#f97316;stroke-width:3}.marker{fill:#c2410c}.marker-text{fill:#fff;font:bold 14px Arial;text-anchor:middle}.primary{fill:#217346}.white{fill:#fff}.center{text-anchor:middle}.tab{font:bold 15px Arial}.active{fill:#176b45}.button-label,.menu,.dialog-title{font:bold 14px Arial}.small,.tiny{font:11px Arial}.tiny{direction:ltr;unicode-bidi:embed}.url,.formula,.mono{font:10px monospace;direction:ltr;unicode-bidi:embed}.formula{font-size:9px}.timeline{stroke:#2563eb;stroke-width:4;stroke-linecap:round}.known-callout{fill:#dbeafe;stroke:#2563eb}.timeline-title{font:bold 20px Arial}.timeline-label{font:bold 14px Arial}text{fill:#25364a}</sty' + 'le><g><rect x="5" y="5" width="590" height="320" rx="10" class="window"/>' + (bare ? '' : '<rect x="5" y="5" width="590" height="28" rx="10" class="title"/>' + chrome(600, options.platform)) + body + '</g></svg>';
   }
-  Statso.guideArt = {render: render, words: words, descriptions: descriptions};
+  OStat.guideArt = {render: render, words: words, descriptions: descriptions};
 })(window);

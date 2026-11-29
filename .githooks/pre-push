@@ -1,5 +1,5 @@
 #!/bin/sh
-# statso pre-push hook: runs the full test suite before every push.
+# oStat pre-push hook: runs the full test suite before every push.
 # A push to main is also a deploy (GitHub Pages and the raw data URLs), so a
 # failing suite aborts the push. Enable once per clone:
 #     git config core.hooksPath .githooks

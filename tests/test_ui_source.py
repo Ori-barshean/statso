@@ -28,12 +28,12 @@ class UiSourceTests(unittest.TestCase):
         self.assertEqual(used - html_ids, set())
 
     def test_chart_contract(self):
-        text = self.scripts["statso-chart.js"]
+        text = self.scripts["ostat-chart.js"]
         self.assertIn("type: 'linear'", text)
         for forbidden in ("logarithmic", "Math.log", "'time'"): self.assertNotIn(forbidden, text)
 
     def test_event_chips_dodge_the_line_instead_of_reserving_a_band(self):
-        text = self.scripts["statso-chart.js"]
+        text = self.scripts["ostat-chart.js"]
         for gone in ("EVENT_BAND_HEIGHT", "layout:", "padding:"):
             self.assertNotIn(gone, text)
         self.assertIn("const CHIP_HEIGHT = 17;", text)
@@ -48,18 +48,18 @@ class UiSourceTests(unittest.TestCase):
         self.assertRegex(self.html, r'<input[^>]*type="radio"[^>]*name="calc-mode"[^>]*value="known"[^>]*checked')
 
     def test_offline_safety(self):
-        texts = [self.html, (ROOT / "assets/statso.css").read_text(encoding="utf-8")] + list(self.scripts.values())
+        texts = [self.html, (ROOT / "assets/ostat.css").read_text(encoding="utf-8")] + list(self.scripts.values())
         for text in texts:
             for forbidden in ("fonts.googleapis.com", 'type="module"', " defer", " async"):
                 self.assertNotIn(forbidden, text)
         self.assertIsNone(re.search(r'(?:src|href)="/', self.html))
 
     def test_data_first_ordering(self):
-        text = self.scripts["statso-data.js"]
+        text = self.scripts["ostat-data.js"]
         self.assertLess(text.index("textContent"), text.index("fetch("))
 
     def test_info_routes_and_unknown_hash_fallback(self):
-        text = self.scripts["statso-nav.js"]
+        text = self.scripts["ostat-nav.js"]
         for route, page in (("about", "about-page"), ("method", "method-page"),
                             ("terms", "terms-page"), ("privacy", "privacy-page"),
                             ("accessibility", "accessibility-page"), ("contact", "contact-page")):
@@ -82,7 +82,7 @@ class UiSourceTests(unittest.TestCase):
         self.assertNotIn('id="next-kpi"', self.html)
 
     def test_prime_rate_is_derived_from_the_boi_rate(self):
-        text = self.scripts["statso-core.js"]
+        text = self.scripts["ostat-core.js"]
         self.assertIn("const PRIME_SPREAD = 1.5;", text)
         self.assertIn("function primeRate(boiRate) { return boiRate + PRIME_SPREAD; }", text)
         self.assertNotIn("4.75", self.html)
@@ -93,33 +93,33 @@ class UiSourceTests(unittest.TestCase):
             self.assertRegex(self.html, pattern)
             block = re.search(r'<section[^>]*id="' + section_id + r'".*?</section>', self.html, re.DOTALL).group(0)
             self.assertIn('class="section-toggle"', block)
-        text = self.scripts["statso-collapse.js"]
+        text = self.scripts["ostat-collapse.js"]
         self.assertIn("localStorage.getItem", text)
         self.assertIn("localStorage.setItem", text)
         self.assertEqual(text.count("catch"), 2)
 
     def test_chart_only_renders_once_opened(self):
-        text = self.scripts["statso-chart.js"]
+        text = self.scripts["ostat-chart.js"]
         self.assertIn("if (started || !hasData || !opened) { return; }", text)
         self.assertIn("function activate() { opened = true; start(); }", text)
-        self.assertIn("onOpen: function () { Statso.chart.activate(); }", self.scripts["statso-app.js"])
+        self.assertIn("onOpen: function () { OStat.chart.activate(); }", self.scripts["ostat-app.js"])
 
     def test_calculator_offers_both_kinds(self):
         self.assertRegex(self.html, r'name="calc-kind"[^>]*value="index"[^>]*checked')
         self.assertRegex(self.html, r'name="calc-kind"[^>]*value="fx"')
         for element_id in ("calc-fx-from", "calc-fx-to", "calc-fx-date", "calc-fx-converted", "calc-fx-rate"):
             self.assertIn(f'id="{element_id}"', self.html)
-        self.assertIn("loadFxDaily", self.scripts["statso-calculator.js"])
+        self.assertIn("loadFxDaily", self.scripts["ostat-calculator.js"])
 
     def test_hidden_attribute_beats_layout_rules(self):
-        css = (ROOT / "assets/statso.css").read_text(encoding="utf-8")
+        css = (ROOT / "assets/ostat.css").read_text(encoding="utf-8")
         self.assertIn("[hidden] { display: none !important; }", css)
         for selector in (".calc-form label", ".date-group", ".calc-form fieldset"):
             self.assertLess(css.index("[hidden] { display: none !important; }"), css.index(selector + " {"),
                             f"{selector} is declared before the [hidden] reset")
 
     def test_calculator_mode_switch_is_wired_without_fx_data(self):
-        text = self.scripts["statso-calculator.js"]
+        text = self.scripts["ostat-calculator.js"]
         fx_body = text.split("function initFx(")[1].split("function init(")[0]
         init_body = text.split("function init(cpiDoc, map) {")[1]
         self.assertNotIn('input[name="calc-kind"]', fx_body)
@@ -155,7 +155,7 @@ class UiSourceTests(unittest.TestCase):
     def test_mcode_ids_and_module_order(self):
         for name in ("mcode-view", "mc-currencies-block", "mc-currencies", "mc-from", "mc-to", "mc-average", "mc-error", "mc-code", "mc-copy"):
             self.assertEqual(self.html.count(f'id="{name}"'), 1)
-        self.assertLess(self.html.index('src="assets/statso-mcode.js"'), self.html.index('src="assets/statso-guides.js"'))
+        self.assertLess(self.html.index('src="assets/ostat-mcode.js"'), self.html.index('src="assets/ostat-guides.js"'))
         self.assertRegex(self.html, r'<main[^>]*id="mcode-view"[\s\S]*?<h1>')
 
     def test_footer_links_disclaimer_and_copyright(self):
@@ -164,7 +164,7 @@ class UiSourceTests(unittest.TestCase):
         self.assertEqual(routes_in_order,
                           ["#/about", "#/method", "#/terms", "#/privacy", "#/accessibility", "#/contact", "#/sitemap"])
         self.assertIn('<a href="#/sitemap">מפת אתר</a></nav>', footer)
-        self.assertIn("statso הוא אתר אישי וחובבני, שאינו מופעל מטעם הלשכה המרכזית לסטטיסטיקה, "
+        self.assertIn("oStat הוא אתר אישי וחובבני, שאינו מופעל מטעם הלשכה המרכזית לסטטיסטיקה, "
                       "בנק ישראל או גוף ממשלתי אחר.", footer)
         self.assertIn("© 2026 מפעיל האתר. נתוני המקור שייכים לגופים המפרסמים.", footer)
 
@@ -176,7 +176,7 @@ class UiSourceTests(unittest.TestCase):
         self.assertRegex(contact, r'name="botcheck" tabindex="-1"')
         self.assertNotIn('type="checkbox" name="privacy-consent"', contact)
         self.assertIn('href="#/privacy"', contact)
-        text = self.scripts["statso-contact.js"]
+        text = self.scripts["ostat-contact.js"]
         self.assertIn("payload.set('subject'", text)
         self.assertIn("setAttribute('role', 'status')", text)
         self.assertIn("WEB3FORMS_ACCESS_KEY", text)
@@ -207,7 +207,7 @@ class UiSourceTests(unittest.TestCase):
         # Found by measuring against clientWidth at 320px: the tools hub kept four
         # columns, the history range row never wrapped, and a guide's grid track
         # grew to its widest figure instead of staying inside the page.
-        css = (ROOT / "assets/statso.css").read_text(encoding="utf-8")
+        css = (ROOT / "assets/ostat.css").read_text(encoding="utf-8")
         self.assertRegex(css, r"\.tool-cards \{[^}]*grid-template-columns: repeat\(auto-fit, minmax\(min\(100%, \d+px\), 1fr\)\)")
         self.assertRegex(css, r"\.range-controls \{[^}]*flex-wrap: wrap")
         self.assertRegex(css, r"\.prose-guide \{[^}]*grid-template-columns: minmax\(0, 1fr\)")
@@ -215,7 +215,7 @@ class UiSourceTests(unittest.TestCase):
         self.assertRegex(css, r"@media \(max-width: 360px\) \{[^@]*\.nav-item \{[^}]*padding-inline")
 
     def test_nav_fits_a_305px_window_in_english(self):
-        css = (ROOT / "assets/statso.css").read_text(encoding="utf-8")
+        css = (ROOT / "assets/ostat.css").read_text(encoding="utf-8")
         rule = '@media (max-width: 319px) { .site-nav { gap: 2px; } .nav-item { padding-inline: 5px; } .site-nav .nav-item-stacked { width: 6.5rem; } }'
         self.assertIn(rule, css)
         self.assertLess(css.index("@media (max-width: 600px)"), css.index(rule))
@@ -224,7 +224,7 @@ class UiSourceTests(unittest.TestCase):
     def test_two_column_tool_layout_collapses_on_narrow_screens(self):
         # found at 320px: the form was squeezed to ~100px and the result card covered it, because only
         # .calc-layout collapsed; every two-column layout must fall back to one column in the same query
-        css = (ROOT / "assets/statso.css").read_text(encoding="utf-8")
+        css = (ROOT / "assets/ostat.css").read_text(encoding="utf-8")
         self.assertIn(".tool-layout { display: grid; grid-template-columns: 1.6fr 1fr;", css)
         narrow = re.search(r"@media \(max-width: 900px\) \{[^@]*\}", css).group(0)
         self.assertIn(".calc-layout, .tool-layout { grid-template-columns: 1fr; }", narrow)
@@ -264,7 +264,7 @@ class UiSourceTests(unittest.TestCase):
     def test_auto_repeat_track_lists_are_valid(self):
         # an auto-fit/auto-fill repeat() may sit only beside fixed-size tracks; mixing in
         # auto / fr / *-content makes Chrome drop the whole declaration
-        css = (ROOT / "assets/statso.css").read_text(encoding="utf-8")
+        css = (ROOT / "assets/ostat.css").read_text(encoding="utf-8")
         values = re.findall(r'grid-template-columns:\s*([^;}]+)', css)
         self.assertTrue(values)
         for value in values:
@@ -275,7 +275,7 @@ class UiSourceTests(unittest.TestCase):
             self.assertNotRegex(rest, r'\bauto\b|\b(?:min|max)-content\b|fit-content\(|\d(?:\.\d+)?fr\b', value)
 
     def test_rent_option_row_is_one_wrapping_grid_row(self):
-        css = (ROOT / "assets/statso.css").read_text(encoding="utf-8")
+        css = (ROOT / "assets/ostat.css").read_text(encoding="utf-8")
         row = re.search(r'\n\.rent-option \{([^}]*)\}', css).group(1)
         self.assertIn("display: grid", row)
         self.assertIn("grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));", row)

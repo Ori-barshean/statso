@@ -9,7 +9,7 @@ import pathlib
 import re
 import sys
 
-from .common import (DATA_DIR, ParseError, StatsoError, ValidationError,
+from .common import (DATA_DIR, ParseError, OStatError, ValidationError,
                      dumps_csv, dumps_json, fmt_number, http_get, write_atomic)
 
 BASE_URL = ("https://edge.boi.gov.il/FusionEdgeServer/sdmx/v2/data/dataflow/"
@@ -118,7 +118,7 @@ def validate(series, previous=None, *, require_minimum=True):
             fmt_number(rate)
         old_count = previous.get(code, 0)
         if (len(observations) < old_count
-                and os.environ.get("STATSO_ALLOW_SHRINK") != "1"):
+                and os.environ.get("OSTAT_ALLOW_SHRINK") != "1"):
             raise ValidationError(f"{code} FX dataset would shrink")
 
 
@@ -274,8 +274,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         update(backfill=args.backfill, last_n=args.last_n)
-    except (StatsoError, OSError, ValueError) as exc:
-        print(f"statso FX update failed: {exc}", file=sys.stderr)
+    except (OStatError, OSError, ValueError) as exc:
+        print(f"oStat FX update failed: {exc}", file=sys.stderr)
         return 1
     return 0
 

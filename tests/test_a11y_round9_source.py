@@ -41,11 +41,11 @@ function menu2() { return {open: group2.getAttribute('data-open'), closed: group
 
 
 def nav_run(body):
-    return node(NAV_SETUP + MENU_SETUP + module('statso-nav.js') + '\nwindow.Statso.nav.init();\n' + body)
+    return node(NAV_SETUP + MENU_SETUP + module('ostat-nav.js') + '\nwindow.OStat.nav.init();\n' + body)
 
 
 def two_menu_run(body):
-    return node(NAV_SETUP + MENU_SETUP + SECOND_MENU + module('statso-nav.js') + '\nwindow.Statso.nav.init();\n' + body)
+    return node(NAV_SETUP + MENU_SETUP + SECOND_MENU + module('ostat-nav.js') + '\nwindow.OStat.nav.init();\n' + body)
 
 
 class TwoMenuTests(unittest.TestCase):
@@ -74,9 +74,9 @@ process.stdout.write(JSON.stringify({before, after: {tools: menu(), accounting: 
     def test_a_navigation_still_closes_both_menus(self):
         seen = two_menu_run("""
 trigger.fire('click', {button: 0}); trigger2.fire('click', {button: 0});
-window.location.hash = '#/about'; window.Statso.nav.route();      // the click that opened a menu may keep it open once
+window.location.hash = '#/about'; window.OStat.nav.route();      // the click that opened a menu may keep it open once
 const kept = {tools: menu(), accounting: menu2()};
-window.location.hash = '#/guides'; window.Statso.nav.route();
+window.location.hash = '#/guides'; window.OStat.nav.route();
 process.stdout.write(JSON.stringify({kept, tools: menu(), accounting: menu2()}));
 """)
         self.assertEqual((seen['tools']['open'], seen['tools']['expanded']), (None, 'false'))
@@ -154,7 +154,7 @@ const submenu = {nodeType: 1, style: {setProperty(k, v) { if (k === '--submenu-s
 els['tools-submenu'] = submenu; group.nodeType = 1;
 document.documentElement = {get clientWidth() { return clientWidth; }, getBoundingClientRect: () => ({left: pageLeft})};
 window.addEventListener = (t, fn) => { if (t === 'resize') { resizeListeners.push(fn); } };
-window.Statso.i18n.onChange = fn => languageListeners.push(fn);
+window.OStat.i18n.onChange = fn => languageListeners.push(fn);
 window.ResizeObserver = class { constructor(fn) { observerCallback = fn; } observe(node) { observed.push(node === submenu ? 'menu' : node === group ? 'group' : 'other'); } };
 const last = () => shifts[shifts.length - 1];
 """
@@ -178,7 +178,7 @@ const seen = () => ({min: props['--submenu-min'] ?? null, block: props['--submen
 
 
 def cover_run(setup, body):
-    return node(NAV_SETUP + MENU_SETUP + FIT_SETUP + COVER_FAKE + setup + module('statso-nav.js') + '\nwindow.Statso.nav.init();\n' + body)
+    return node(NAV_SETUP + MENU_SETUP + FIT_SETUP + COVER_FAKE + setup + module('ostat-nav.js') + '\nwindow.OStat.nav.init();\n' + body)
 
 
 class SubmenuPlacementTests(unittest.TestCase):
@@ -200,15 +200,15 @@ class SubmenuPlacementTests(unittest.TestCase):
         ]
         seen = node(r"""
 global.window = {}; global.document = {addEventListener() {}, title: ''};
-""" + module('statso-nav.js') + """
-const f = window.Statso.nav.submenuShift;
+""" + module('ostat-nav.js') + """
+const f = window.OStat.nav.submenuShift;
 process.stdout.write(JSON.stringify(%s.map(args => f(...args.map(v => v === null ? NaN : v)))));
 """ % json.dumps([list(args) for args, _ in cases]).replace('NaN', 'null'))
         self.assertEqual(seen, [expected for _, expected in cases])
 
     def test_the_menu_is_placed_on_load_open_hover_resize_and_language_change(self):
-        seen = node(NAV_SETUP + MENU_SETUP + FIT_SETUP + module('statso-nav.js') + r"""
-window.Statso.nav.init();
+        seen = node(NAV_SETUP + MENU_SETUP + FIT_SETUP + module('ostat-nav.js') + r"""
+window.OStat.nav.init();
 const out = {observed: observed.slice().sort(), load: last()};
 observerCallback(); out.again = last(); out.writes = shifts.length;
 natural = {left: -65, right: 179}; languageListeners.forEach(fn => fn('en')); out.english = last();
@@ -234,8 +234,8 @@ process.stdout.write(JSON.stringify(out));
         # [left, right, bottom] the menu must span, from rects measured in Chrome (pad 14 = the menu's corner radius, margin 8)
         seen = node("""
 global.window = {}; global.document = {addEventListener() {}, title: ''};
-""" + module('statso-nav.js') + r"""
-const f = window.Statso.nav.coverSpan, r = (left, right, top, bottom) => ({left, right, top, bottom});
+""" + module('ostat-nav.js') + r"""
+const f = window.OStat.nav.coverSpan, r = (left, right, top, bottom) => ({left, right, top, bottom});
 const cases = [
   [r(8.9, 253.2, 51.4, 305), r(116.4, 255, 112.6, 148.3), 0, 320],     // English Tools at 320: a 2px sliver of the button showed
   [r(101.5, 311.5, 51.4, 305), r(65, 203.6, 112.6, 148.3), 0, 320],    // Hebrew Tools at 320: most of the button under the menu
@@ -313,7 +313,7 @@ process.stdout.write(JSON.stringify(out));
         self.assertEqual(values(rule('.skip-link:focus'), 'transform'), ['translateY(0)'])
         self.assertEqual(CSS.count(FORCED[0]), 1)
         self.assertEqual(rules(CSS)[-1][2], FORCED)
-        nav = (ROOT / 'assets/statso-nav.js').read_text(encoding='utf-8')
+        nav = (ROOT / 'assets/ostat-nav.js').read_text(encoding='utf-8')
         self.assertIn("setProperty('--submenu-shift'", nav)
         self.assertNotIn('.style.transform', nav)
 
@@ -323,8 +323,8 @@ function element() { return {hidden: false, innerHTML: '', setAttribute() {}, ad
 const host = element(), stub = element();
 global.document = {addEventListener() {}, getElementById: id => els[id] || (els[id] = element()),
   querySelector: s => s === '.guide-steps-host' ? host : stub, querySelectorAll: () => []};
-window.Statso = {i18n: {current: () => site, onChange: fn => listeners.push(fn)}};
-const translate = text => { const t = text.trim(); const S = window.Statso; if (S.lang.en[t] !== undefined) { return S.lang.en[t]; }
+window.OStat = {i18n: {current: () => site, onChange: fn => listeners.push(fn)}};
+const translate = text => { const t = text.trim(); const S = window.OStat; if (S.lang.en[t] !== undefined) { return S.lang.en[t]; }
   for (const rule of S.lang.enPatterns) { if (rule[0].test(t)) { return t.replace(rule[0], rule[1]); } } return null; };
 """
 SPAN = re.compile(r'<span lang="en" dir="ltr">([^<]*)</span>')
@@ -334,7 +334,7 @@ LATIN = r'[A-Za-z]'
 
 def guide_run(body):
     return node(GUIDE_SETUP + ''.join(module(name) for name in (
-        'statso-core.js', 'statso-guide-art.js', 'statso-mcode.js', 'statso-guides.js', 'statso-lang-en.js')) + body)
+        'ostat-core.js', 'ostat-guide-art.js', 'ostat-mcode.js', 'ostat-guides.js', 'ostat-lang-en.js')) + body)
 
 
 def paragraphs(markup):
@@ -351,7 +351,7 @@ class GuideLanguageTests(unittest.TestCase):
         cls.seen = guide_run(r"""
 const renders = {}, translations = [];
 for (site of ['he', 'en']) for (const platform of ['mac', 'win']) for (const method of ['power', 'manual', 'webservice']) {
-  Object.assign(window.Statso.guides.state, {platform, method}); window.Statso.guides.renderExcelGuide();
+  Object.assign(window.OStat.guides.state, {platform, method}); window.OStat.guides.renderExcelGuide();
   renders[[site, platform, method].join('/')] = host.innerHTML;
   if (site === 'en') for (const p of host.innerHTML.matchAll(/<p>(.*?)<\/p>/gs)) {
     for (const chunk of p[1].split(/<[^>]+>/)) if (/[\u0590-\u05ff]/.test(chunk)) {
@@ -436,12 +436,12 @@ process.stdout.write(JSON.stringify({renders, translations}));
         seen = guide_run(r"""
 const results = [];
 for (const platform of ['mac', 'win']) for (const method of ['power', 'manual', 'webservice']) {
-  site = 'he'; Object.assign(window.Statso.guides.state, {platform, method});
-  window.Statso.guides.showGuide('excel', true); const first = host.innerHTML;
-  site = 'en'; listeners.forEach(fn => fn()); const english = host.innerHTML, enMethod = window.Statso.guides.state.method;
-  window.Statso.guides.renderExcelGuide(); const direct = host.innerHTML;
+  site = 'he'; Object.assign(window.OStat.guides.state, {platform, method});
+  window.OStat.guides.showGuide('excel', true); const first = host.innerHTML;
+  site = 'en'; listeners.forEach(fn => fn()); const english = host.innerHTML, enMethod = window.OStat.guides.state.method;
+  window.OStat.guides.renderExcelGuide(); const direct = host.innerHTML;
   site = 'he'; listeners.forEach(fn => fn());
-  results.push({method, enMethod, heMethod: window.Statso.guides.state.method,
+  results.push({method, enMethod, heMethod: window.OStat.guides.state.method,
     sameHebrew: first === host.innerHTML, sameEnglish: english === direct});
 }
 process.stdout.write(JSON.stringify(results));
@@ -515,7 +515,7 @@ class MarkupLanguageTests(unittest.TestCase):
                    or (n['tag'] == 'span' and n['attrs'].get('dir') == 'ltr' and re.search(HEBREW, n['text']))
                    for n in ancestors):
                 continue
-            self.assertNotRegex(re.sub(r'\bstatso\b', '', text), LATIN, text)
+            self.assertNotRegex(re.sub(r'\boStat\b', '', text), LATIN, text)
 
     def test_statement_has_three_matching_new_bullets(self):
         phrases = {

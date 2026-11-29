@@ -9,7 +9,7 @@ from tests.test_i18n import dictionary_keys
 
 ROOT = Path(__file__).resolve().parent.parent
 HTML = (ROOT / "index.html").read_text(encoding="utf-8")
-CSS = (ROOT / "assets/statso.css").read_text(encoding="utf-8")
+CSS = (ROOT / "assets/ostat.css").read_text(encoding="utf-8")
 
 
 def node(script):
@@ -48,9 +48,9 @@ global.document = {addEventListener() {}, getElementById() { return stub; },
 
 class FlaggedFieldTests(unittest.TestCase):
     def test_flagged_fields_say_they_are_invalid_and_point_at_the_message(self):
-        seen = node(FIELD_DOM + module("statso-core.js") + r"""
+        seen = node(FIELD_DOM + module("ostat-core.js") + r"""
 field('a'); field('b', {'aria-describedby': 'hint'}); field('c');
-const core = window.Statso.core;
+const core = window.OStat.core;
 const state = () => Object.fromEntries(Object.values(fields).map(f => [f.id, [f.getAttribute('aria-invalid'), f.getAttribute('aria-describedby'), f.getAttribute('data-error-flag')]]));
 core.flagFields('err', ['a', 'b']);
 const first = state();
@@ -68,9 +68,9 @@ process.stdout.write(JSON.stringify({first, second, third: state()}));
         self.assertEqual(seen["third"]["c"], [None, None, None])
 
     def test_a_field_something_else_already_marked_invalid_is_left_alone(self):
-        seen = node(FIELD_DOM + module("statso-core.js") + r"""
+        seen = node(FIELD_DOM + module("ostat-core.js") + r"""
 field('month', {'aria-invalid': 'true', 'aria-describedby': 'month-hint tr-error'});
-const core = window.Statso.core;
+const core = window.OStat.core;
 core.flagFields('tr-error', ['month']);
 const flagged = {...fields.month.attrs};
 core.flagFields('tr-error', []);
@@ -80,9 +80,9 @@ process.stdout.write(JSON.stringify({flagged, after: fields.month.attrs}));
         self.assertEqual(seen["after"], {"aria-invalid": "true", "aria-describedby": "month-hint tr-error"})
 
     def test_elements_are_accepted_as_well_as_ids(self):
-        seen = node(FIELD_DOM + module("statso-core.js") + r"""
+        seen = node(FIELD_DOM + module("ostat-core.js") + r"""
 const box = field('box');
-window.Statso.core.flagFields('e', [box]);
+window.OStat.core.flagFields('e', [box]);
 process.stdout.write(JSON.stringify(box.attrs));
 """)
         self.assertEqual(seen, {"aria-describedby": "e", "aria-invalid": "true", "data-error-flag": "e"})
@@ -97,26 +97,26 @@ process.stdout.write(JSON.stringify(box.attrs));
         self.assertEqual(sorted(errors), sorted([
             "chart-range-error", "calc-error", "mc-error", "ti-error", "tf-error", "th-error",
             "trh-error", "fxh-error"] + sorted(grouped)))
-        sources = {path.name: path.read_text(encoding="utf-8") for path in (ROOT / "assets").glob("statso-*.js")}
+        sources = {path.name: path.read_text(encoding="utf-8") for path in (ROOT / "assets").glob("ostat-*.js")}
         joined = "\n".join(sources.values())
         for error in errors:
             if error in grouped:
                 # written by one helper per tool that flags the fields of each line; the line is named in the tool's list
-                source = sources["statso-travel.js" if error.startswith("tt-") else "statso-rent.js"]
-                self.assertTrue(re.search(r"Statso\.core\.flagFields\((line|id|target), ", source), error)
+                source = sources["ostat-travel.js" if error.startswith("tt-") else "ostat-rent.js"]
+                self.assertTrue(re.search(r"OStat\.core\.flagFields\((line|id|target), ", source), error)
                 self.assertTrue("'" + error + "'" in source or (re.fullmatch(r"tt-[A-Za-z0-9]+-error", error)
                                 and "'tt-' + key + '-error'" in source), error + " is not in the tool's list of lines")
                 continue
             wired = re.search(r"(flagFields|showError)\(\s*'" + error + "'", joined)
             self.assertTrue(wired, error + " is announced but no field is marked invalid for it")
         # the shared helpers: the tools module passes the id through, so each id above reaches flagFields
-        self.assertIn("Statso.core.flagFields(errorId, fields || [])", sources["statso-tools.js"])
+        self.assertIn("OStat.core.flagFields(errorId, fields || [])", sources["ostat-tools.js"])
 
     def test_alert_text_is_not_written_around_the_helpers(self):
         # a message written straight to the line would leave the previous message's fields flagged
-        for name, ids in {"statso-calculator.js": ["calc-error"], "statso-tools.js": ["ti-error", "tf-error", "th-error"],
-                          "statso-ratehistory.js": ["trh-error"], "statso-rent.js": ["tr-error"],
-                          "statso-travel.js": ["tt-error"]}.items():
+        for name, ids in {"ostat-calculator.js": ["calc-error"], "ostat-tools.js": ["ti-error", "tf-error", "th-error"],
+                          "ostat-ratehistory.js": ["trh-error"], "ostat-rent.js": ["tr-error"],
+                          "ostat-travel.js": ["tt-error"]}.items():
             source = (ROOT / "assets" / name).read_text(encoding="utf-8")
             for error in ids:
                 direct = re.findall(r"(?:el|getElementById)\('" + error + r"'\)\)?\.textContent\s*=", source)
@@ -128,8 +128,8 @@ class GuideNameTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.rendered = node(GUIDE_DOM + "".join(module(n) for n in (
-            "statso-core.js", "statso-guide-art.js", "statso-guides.js", "statso-mcode.js")) + r"""
-const S = window.Statso, out = {};
+            "ostat-core.js", "ostat-guide-art.js", "ostat-guides.js", "ostat-mcode.js")) + r"""
+const S = window.OStat, out = {};
 for (const site of ['he', 'en']) {
   S.i18n = {current: () => site, onChange() {}};
   for (const platform of ['mac', 'win']) for (const method of ['power', 'manual', 'webservice']) {
@@ -205,7 +205,7 @@ process.stdout.write(JSON.stringify(out));
         self.assertIn(self.rendered["descriptions"]["timeline-publication"], self.rendered["cpi"])
 
     def test_every_drawn_archetype_has_a_description_with_an_english_version(self):
-        art = (ROOT / "assets/statso-guide-art.js").read_text(encoding="utf-8")
+        art = (ROOT / "assets/ostat-guide-art.js").read_text(encoding="utf-8")
         drawn = set(re.findall(r"archetype === '([a-z-]+)'", art))
         self.assertEqual(drawn, set(self.rendered["descriptions"]))
         keys = dictionary_keys()

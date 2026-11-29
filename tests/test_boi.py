@@ -51,6 +51,6 @@ class BoiTests(unittest.TestCase):
         with self.assertRaisesRegex(ValidationError, "shrink"):
             boi_rate.validate(self.changes, self.observations,
                               {"count": len(self.changes) + 1})
-        with mock.patch.dict(os.environ, {"STATSO_ALLOW_SHRINK": "1"}):
+        with mock.patch.dict(os.environ, {"OSTAT_ALLOW_SHRINK": "1"}):
             boi_rate.validate(self.changes, self.observations,
                               {"count": len(self.changes) + 1})

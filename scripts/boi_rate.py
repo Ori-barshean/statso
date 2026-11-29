@@ -62,7 +62,7 @@ def validate(changes, observations, previous=None):
     if len(changes) < MIN_CHANGE_POINTS:
         raise ValidationError(f"BOI change-point count below minimum: {len(changes)}")
     if (previous and len(changes) < previous.get("count", 0)
-            and os.environ.get("STATSO_ALLOW_SHRINK") != "1"):
+            and os.environ.get("OSTAT_ALLOW_SHRINK") != "1"):
         raise ValidationError("BOI change-point dataset would shrink")
     if changes[-1]["rate"] != observations[-1][1]:
         raise ValidationError("BOI latest source value does not match latest change")

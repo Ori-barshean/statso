@@ -2,7 +2,7 @@ const WEB3FORMS_ACCESS_KEY = '3524f864-d933-41b9-862c-79f6b1d5b281';  // public 
 
 (function (root) {
   'use strict';
-  const Statso = root.Statso = root.Statso || {};
+  const OStat = root.OStat = root.OStat || {};
   const MAX_MESSAGE_LENGTH = 300;
   const SUCCESS_MESSAGE = 'ההודעה נשלחה ותענה בהקדם האפשרי לתיבת המייל שציינת לחזרה.';
   const LIMIT_NEAR = 'נותרו 20 תווים או פחות.';
@@ -80,7 +80,7 @@ const WEB3FORMS_ACCESS_KEY = '3524f864-d933-41b9-862c-79f6b1d5b281';  // public 
     const form = event.currentTarget;
     const payload = new FormData(form);
     payload.set('access_key', WEB3FORMS_ACCESS_KEY);
-    payload.set('subject', 'פנייה חדשה מאתר statso');
+    payload.set('subject', 'פנייה חדשה מאתר oStat');
     if (root.location.protocol === 'file:') {
       showFailure('לא ניתן היה לשלוח את ההודעה כרגע. התוכן נשמר בטופס ואפשר לנסות שוב.');
       return;
@@ -117,6 +117,6 @@ const WEB3FORMS_ACCESS_KEY = '3524f864-d933-41b9-862c-79f6b1d5b281';  // public 
     updateCount();
   }
 
-  Statso.contact = {init: init};
+  OStat.contact = {init: init};
   document.addEventListener('DOMContentLoaded', init);
 })(window);

@@ -95,7 +95,7 @@ class Markup(HTMLParser):
 class AppleDesignSourceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.css = (ROOT / "assets/statso.css").read_text(encoding="utf-8")
+        cls.css = (ROOT / "assets/ostat.css").read_text(encoding="utf-8")
         cls.html = (ROOT / "index.html").read_text(encoding="utf-8")
         cls.rules = rules(cls.css)
 
@@ -151,7 +151,7 @@ class AppleDesignSourceTests(unittest.TestCase):
                         and values(r[1], "touch-action") == ["manipulation"]]
         self.assertTrue(any(set(parts(r[0])) == expected for r in manipulation))
         self.assertNotIn("-webkit-tap-highlight-color", self.css)
-        for path in sorted((ROOT / "assets").glob("statso-*.js")):
+        for path in sorted((ROOT / "assets").glob("ostat-*.js")):
             self.assertNotIn("touchstart", path.read_text(encoding="utf-8"), str(path))
 
     def test_the_mouse_only_query_holds_only_hover_rules(self):
@@ -250,7 +250,7 @@ class AppleDesignSourceTests(unittest.TestCase):
         self.assertEqual(markup.themes, [(wash[0], True)])
 
     def test_no_h1_is_styled_as_an_eyebrow(self):
-        for path in [ROOT / "index.html", *sorted((ROOT / "assets").glob("statso-*.js"))]:
+        for path in [ROOT / "index.html", *sorted((ROOT / "assets").glob("ostat-*.js"))]:
             source = path.read_text(encoding="utf-8")
             for tag in re.findall(r"<h1\b[^>]*>", source, re.I):
                 markup = Markup()

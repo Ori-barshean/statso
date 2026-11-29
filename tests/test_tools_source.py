@@ -21,32 +21,32 @@ class ToolsSourceTests(unittest.TestCase):
         cls.scripts = {p.name: p.read_text(encoding="utf-8") for p in (ROOT / "assets").glob("*.js")}
 
     def test_exports_name_their_workbooks_and_tables(self):
-        tools = self.scripts['statso-tools.js']
+        tools = self.scripts['ostat-tools.js']
         self.assertEqual(tools.count("tableHtml(['פריט', 'ערך'], rows, 'פרטי החישוב')"), 2)
         self.assertIn("tableHtml(head, historyMatrix(), title + ' — ' + subtitle)", tools)
         self.assertIn("[sheet], {title: say(title)}", tools)
         self.assertIn("[sheet], {title: say(title) + ' — ' + say('שערים יציגים של בנק ישראל')}", tools)
         self.assertIn("[sheet], {title: title + ' — ' + subtitle}", tools)
-        self.assertIn("autoFilter: 'A3:' + Statso.xlsx.columnName(head.length - 1) + (3 + historyRows.length)", tools)
+        self.assertIn("autoFilter: 'A3:' + OStat.xlsx.columnName(head.length - 1) + (3 + historyRows.length)", tools)
         for name, title, head in [('ratehistory', 'ריבית היסטורית', 'head(mode)'),
                                   ('fxhistory', 'שערי חליפין היסטוריים', 'head()')]:
-            source = self.scripts['statso-' + name + '.js']
+            source = self.scripts['ostat-' + name + '.js']
             self.assertIn("tableHtml(" + head + ", matrix(), t('" + title + "') + ' — ' + subtitle())", source)
             self.assertIn("[sheet], {title: t('" + title + "') + ' — ' + subtitle()}", source)
-            self.assertIn("autoFilter: 'A3:' + Statso.xlsx.columnName(selected.length) + (3 + rows.length)", source)
+            self.assertIn("autoFilter: 'A3:' + OStat.xlsx.columnName(selected.length) + (3 + rows.length)", source)
         for name in ('tools', 'ratehistory', 'fxhistory'):
-            source = self.scripts['statso-' + name + '.js']
+            source = self.scripts['ostat-' + name + '.js']
             self.assertEqual(source.count('freezeRows: 3'), 1)
             self.assertEqual(source.count("autoFilter: 'A3:'"), 1)
-        rent = self.scripts['statso-rent.js']
+        rent = self.scripts['ostat-rent.js']
         self.assertIn("tableHtml(['פריט', 'ערך'], contractRows(), 'פרטי ההסכם')", rent)
-        self.assertIn("tableHtml(HEAD, matrix(period.rows), say(period.label) + ' · ' + Statso.core.formatMonthHe(period.start) + '–' + Statso.core.formatMonthHe(period.end))", rent)
+        self.assertIn("tableHtml(HEAD, matrix(period.rows), say(period.label) + ' · ' + OStat.core.formatMonthHe(period.start) + '–' + OStat.core.formatMonthHe(period.end))", rent)
         self.assertIn("[details, sheet], {title: say('הצמדת הסכם שכירות למדד')}", rent)
         self.assertNotIn('freezeRows', rent)
         self.assertNotIn('autoFilter', rent)
 
     def test_every_tool_has_a_route_a_page_and_both_exports(self):
-        nav = self.scripts["statso-nav.js"]
+        nav = self.scripts["ostat-nav.js"]
         for route, page, prefix in TOOLS:
             self.assertIn(f"'#/tools/{route}': '{page}'", nav)
             self.assertIn(f'id="{page}"', self.html)
@@ -55,10 +55,10 @@ class ToolsSourceTests(unittest.TestCase):
 
     def test_the_history_tool_can_copy_to_the_clipboard(self):
         self.assertIn('id="th-copy"', self.html)
-        self.assertIn("copyText", self.scripts["statso-tools.js"])
+        self.assertIn("copyText", self.scripts["ostat-tools.js"])
 
     def test_printing_restores_the_page_once_and_only_once(self):
-        text = self.scripts["statso-export.js"]
+        text = self.scripts["ostat-export.js"]
         self.assertIn("if (restored) { return; }", text)
         self.assertNotIn("setTimeout(restore", text)
         self.assertLess(text.index("root.print();"), text.index("restore();\n    return true;"))
@@ -71,7 +71,7 @@ class ToolsSourceTests(unittest.TestCase):
             self.assertIn(value, self.html)
 
     def test_fx_history_averages_the_period_and_never_truncates_the_export(self):
-        text = self.scripts["statso-fxhistory.js"]
+        text = self.scripts["ostat-fxhistory.js"]
         self.assertIn("cell.sum / cell.count", text)
         self.assertIn("count ? total / count : null", text)
         self.assertIn("rows.slice(0, MAX_RENDERED_ROWS)", text)
@@ -79,17 +79,17 @@ class ToolsSourceTests(unittest.TestCase):
         self.assertNotIn("MAX_RENDERED_ROWS", matrix, "the export must cover the whole range")
 
     def test_old_rates_are_not_rounded_away(self):
-        core = self.scripts["statso-core.js"]
+        core = self.scripts["ostat-core.js"]
         self.assertIn("function formatRateSmart(x)", core)
         self.assertIn("formatRateSmart: formatRateSmart", core)
-        self.assertIn("Statso.core.formatRateSmart", self.scripts["statso-fxhistory.js"])
+        self.assertIn("OStat.core.formatRateSmart", self.scripts["ostat-fxhistory.js"])
 
     def test_the_dashboard_calculator_is_still_there(self):
         for marker in ('id="calculator-section"', 'name="calc-kind"', 'id="calc-amount"'):
             self.assertIn(marker, self.html)
 
     def test_chart_marks_the_five_requested_events(self):
-        text = self.scripts["statso-chart.js"]
+        text = self.scripts["ostat-chart.js"]
         for month, label in (("2008-09", "סאב"), ("2020-03", "קורונה"), ("2023-10", "7 באוקטובר"),
                              ("2025-06", "הראשונה"), ("2026-02", "השנייה")):
             self.assertRegex(text, r"month: '" + month + r"', label: '[^']*" + label)
@@ -104,15 +104,15 @@ class ToolsSourceTests(unittest.TestCase):
             self.assertIn(field, self.html)
 
     def test_linkage_never_falls_below_nominal_when_the_floor_is_chosen(self):
-        text = self.scripts["statso-rent.js"]
+        text = self.scripts["ostat-rent.js"]
         self.assertIn("form.floor === 'floor' ? Math.max(1, rawRatio) : rawRatio", text)
 
     def test_readings_shown_to_people_share_one_base(self):
-        core = self.scripts["statso-core.js"]
+        core = self.scripts["ostat-core.js"]
         self.assertIn("function readingInBase(map, baseMonth, month, field)", core)
         self.assertIn("readingInBase: readingInBase", core)
-        self.assertIn("Statso.core.readingInBase", self.scripts["statso-rent.js"])
-        self.assertIn("Statso.core.readingInBase", self.scripts["statso-tools.js"])
+        self.assertIn("OStat.core.readingInBase", self.scripts["ostat-rent.js"])
+        self.assertIn("OStat.core.readingInBase", self.scripts["ostat-tools.js"])
 
     def test_construction_inputs_index_is_selectable_in_both_tools(self):
         for marker in ('name="ti-series"', 'value="cpi" id="ti-series-cpi"',
@@ -120,14 +120,14 @@ class ToolsSourceTests(unittest.TestCase):
                        'id="th-cpi"', 'id="th-construction"', 'id="th-head"',
                        'id="data-construction-inputs"'):
             self.assertIn(marker, self.html)
-        tools = self.scripts["statso-tools.js"]
+        tools = self.scripts["ostat-tools.js"]
         for marker in ("chained_1950_07", "INDEX_SERIES", "HISTORY_SERIES"):
             self.assertIn(marker, tools)
 
     def test_the_offline_build_can_inline_every_new_module(self):
         forbidden = ("</script", "</style", "<!--", "-->")
-        for name in ("statso-xlsx.js", "statso-export.js", "statso-tools.js", "statso-rent.js", "statso-mcode.js",
-                     "statso-ratehistory.js"):
+        for name in ("ostat-xlsx.js", "ostat-export.js", "ostat-tools.js", "ostat-rent.js", "ostat-mcode.js",
+                     "ostat-ratehistory.js"):
             self.assertIn(name, self.html, f"{name} is not loaded by the page")
             for token in forbidden:
                 self.assertNotIn(token, self.scripts[name], f"{token!r} would fail the offline build")
@@ -180,7 +180,7 @@ global.document = {title: 't', getElementById: element, addEventListener(type, f
   }};
 """
 FXH_RUN = r"""
-const S = window.Statso;
+const S = window.OStat;
 S.xlsx = {STYLE: {}};
 const daily = {currencies: Object.fromEntries(['USD', 'EUR', 'GBP'].map((code, i) =>
   [code, {unit: 1, dates: ['2024-05-02', '2024-06-03'], rates: [3.5 + i, 3.6 + i]}]))};
@@ -222,7 +222,7 @@ const tick = () => new Promise(resolve => setTimeout(resolve, 0));
 
 def run_fx_history(fail_first=False):
     script = FXH_DOM + "".join("require(" + json.dumps(str(ROOT / "assets" / n)) + ");"
-                               for n in ("statso-core.js", "statso-fxhistory.js", "statso-nav.js")) \
+                               for n in ("ostat-core.js", "ostat-fxhistory.js", "ostat-nav.js")) \
         + "const FAIL_FIRST = " + json.dumps(fail_first) + ";" + FXH_RUN
     result = subprocess.run(["node", "-e", script], cwd=ROOT, capture_output=True, text=True)
     if result.returncode:
@@ -234,7 +234,7 @@ class FxHistoryBulkSelectionTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.html = (ROOT / "index.html").read_text(encoding="utf-8")
-        cls.css = (ROOT / "assets/statso.css").read_text(encoding="utf-8")
+        cls.css = (ROOT / "assets/ostat.css").read_text(encoding="utf-8")
         cls.normal = run_fx_history()
         cls.retry = run_fx_history(True)
 
@@ -256,7 +256,7 @@ class FxHistoryBulkSelectionTests(unittest.TestCase):
         self.assertRegex(page, r'<p\b[^>]*id="fxh-error"[^>]*role="alert"')
 
     def test_both_labels_have_exact_english_translations(self):
-        source = (ROOT / "assets/statso-lang-en.js").read_text(encoding="utf-8")
+        source = (ROOT / "assets/ostat-lang-en.js").read_text(encoding="utf-8")
         keys = dictionary_keys()
         for he, en in (('בחירת כל המטבעות', 'Select all currencies'),
                        ('ניקוי כל המטבעות', 'Clear all currencies')):
@@ -327,7 +327,7 @@ def run_export_script(dom, modules, body):
     return json.loads(result.stdout)
 
 
-EXPORT_MODULES = ('statso-core.js', 'statso-xlsx.js', 'statso-export.js')
+EXPORT_MODULES = ('ostat-core.js', 'ostat-xlsx.js', 'ostat-export.js')
 TOOLS_DOM = FXH_DOM + r'''
 const radios = {'ti-series': 'cpi', 'ti-mode': 'for', 'tf-kind': 'convert'};
 document.querySelector = selector => {
@@ -338,7 +338,7 @@ element('ti-amount').value = '1000';
 element('tf-date-label').firstChild = {textContent: ''};
 '''
 CAPTURE_EXPORTS = '''
-const S = window.Statso;
+const S = window.OStat;
 S.i18n = {t: s => s, onChange() {}};
 let workbook, pdf, copied;
 S.exporter.downloadWorkbook = (name, sheets) => { workbook = sheets; };
@@ -370,7 +370,7 @@ def pdf_pairs(html):
 class ExportPrecisionTests(unittest.TestCase):
     def test_table_html_formats_typed_cells_and_preserves_plain_cells(self):
         html = run_export_script('global.window = {};', EXPORT_MODULES, '''
-process.stdout.write(JSON.stringify(window.Statso.exporter.tableHtml([], [[
+process.stdout.write(JSON.stringify(window.OStat.exporter.tableHtml([], [[
   {v: 1.0164347, f: 'ratio'}, {v: 3.103, f: 'rate'}, {v: 0.4658, f: 'rate'},
   {v: 0.000025, f: 'rateSmart'}, {v: 0.00006939, f: 'rateSmart'},
   5137.42, 'unchanged', null, 1.5, {v: 1.5}]])));
@@ -381,7 +381,7 @@ process.stdout.write(JSON.stringify(window.Statso.exporter.tableHtml([], [[
         self.assertEqual([a for a, _ in cells], [' dir="ltr"'] * 6 + ['', ''] + [' dir="ltr"'] * 2)
 
     def test_index_exports_precise_numeric_ratio_and_rebased_index(self):
-        seen = run_export_script(TOOLS_DOM, EXPORT_MODULES + ('statso-tools.js',),
+        seen = run_export_script(TOOLS_DOM, EXPORT_MODULES + ('ostat-tools.js',),
                                  CAPTURE_EXPORTS + INDEX_DOC + '''
 const map = S.core.buildIndexMap(doc.observations);
 S.tools.init(doc, map);
@@ -401,7 +401,7 @@ process.stdout.write(JSON.stringify({workbook, pdf, ratio, rounded: Number(raw.t
         self.assertNotEqual(seen['rounded'], 1016.4347)
 
     def test_currency_convert_and_link_exports_keep_screen_precision(self):
-        seen = run_export_script(TOOLS_DOM, EXPORT_MODULES + ('statso-tools.js',), CAPTURE_EXPORTS + '''
+        seen = run_export_script(TOOLS_DOM, EXPORT_MODULES + ('ostat-tools.js',), CAPTURE_EXPORTS + '''
 const daily = {currencies: {
   USD: {unit: 1, dates: ['2026-10-01', '2026-10-09'], rates: [3.103, 3.452]},
   DKK: {unit: 1, dates: ['2026-10-01', '2026-10-09'], rates: [0.4658, 0.5]}}};
@@ -433,7 +433,7 @@ S.tools.initFx({rates: ['USD', 'DKK'].map(code => ({code, first_date: '2026-10-0
         self.assertEqual(xlsx['סכום מוצמד (₪)']['s'], styles['money'])
 
     def test_fx_history_rates_averages_and_clipboard_keep_small_digits(self):
-        seen = run_export_script(FXH_DOM, EXPORT_MODULES + ('statso-fxhistory.js',), CAPTURE_EXPORTS + '''
+        seen = run_export_script(FXH_DOM, EXPORT_MODULES + ('ostat-fxhistory.js',), CAPTURE_EXPORTS + '''
 const daily = {currencies: {
   USD: {unit: 1, dates: ['2026-10-01', '2026-10-09', '2026-10-12'], rates: [3.103, 3.6, 3.1026499999999997]},
   DKK: {unit: 1, dates: ['2026-10-01', '2026-10-09', '2026-10-12'], rates: [0.00006939, 0.4658, 0.4653]}}};
@@ -471,8 +471,8 @@ S.fxhistory.init({rates: ['USD', 'DKK'].map(code => ({code, first_date: '2026-10
 class EnglishClipboardTests(unittest.TestCase):
     def test_fx_history_clipboard_translates_all_resolutions(self):
         seen = run_export_script(FXH_DOM + I18N_BODY,
-                                 EXPORT_MODULES + ('statso-lang-en.js', 'statso-i18n.js', 'statso-fxhistory.js'), '''
-const S = window.Statso;
+                                 EXPORT_MODULES + ('ostat-lang-en.js', 'ostat-i18n.js', 'ostat-fxhistory.js'), '''
+const S = window.OStat;
 let copied;
 S.exporter.copyText = text => { copied = text; return Promise.resolve(); };
 S.exporter.flash = () => {};
@@ -507,9 +507,9 @@ S.fxhistory.init({rates: ['USD', 'EUR', 'JPY'].map(code => ({code, first_date: '
 
     def test_index_and_interest_history_clipboards_remain_english(self):
         seen = run_export_script(TOOLS_DOM + I18N_BODY,
-                                 EXPORT_MODULES + ('statso-lang-en.js', 'statso-i18n.js',
-                                                   'statso-tools.js', 'statso-ratehistory.js'), INDEX_DOC + '''
-const S = window.Statso;
+                                 EXPORT_MODULES + ('ostat-lang-en.js', 'ostat-i18n.js',
+                                                   'ostat-tools.js', 'ostat-ratehistory.js'), INDEX_DOC + '''
+const S = window.OStat;
 let copied;
 S.exporter.copyText = text => { copied = text; return Promise.resolve(); };
 S.exporter.flash = () => {};

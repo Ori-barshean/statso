@@ -39,7 +39,7 @@ p { text-wrap: pretty; }
 /* The header stays .94 white so nav text stays readable over a dark card scrolling under it; it turns opaque without blur support or when less transparency is requested. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .site-header { background: #fff; } }
 @media (prefers-reduced-transparency: reduce) { .site-header { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; } }
-/* A header taller than 18% of the window (a phone held upright, or 200% text in a narrow window) scrolls away with the page instead of covering that share of every view; syncHeaderOffset in statso-nav.js sets the class and zeroes --header-height. relative, not static: it keeps the z-index, so the open menus stay above later positioned content. */
+/* A header taller than 18% of the window (a phone held upright, or 200% text in a narrow window) scrolls away with the page instead of covering that share of every view; syncHeaderOffset in ostat-nav.js sets the class and zeroes --header-height. relative, not static: it keeps the z-index, so the open menus stay above later positioned content. */
 .site-header.is-tall { position: relative; }
 .header-inner, footer .shell { min-height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .header-inner { flex-wrap: wrap; row-gap: 4px; padding-block: 4px; }
@@ -53,8 +53,8 @@ p { text-wrap: pretty; }
 .nav-item:focus-visible { position: relative; z-index: 1; }
 .nav-home svg { width: 21px; height: 21px; fill: currentColor; }
 .brand { display: inline-flex; align-items: center; gap: 9px; color: var(--navy); text-decoration: none; font-size: 1.25rem; font-weight: 800; letter-spacing: -.02em; }
-.brand-mark { display: grid; place-items: center; width: 31px; height: 31px; border-radius: 28%; color: white; background: linear-gradient(145deg, var(--blue), var(--cyan)); font-family: Georgia, serif; }
-.brand-mark::before { content: "s"; content: "s" / ""; }
+/* a tile with a white shape (ring, block, three cut-out bars) as the first background layer: no text, so the home link name stays the visible "oStat" */
+.brand-mark { width: 31px; height: 31px; border-radius: 28%; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='white' fill-rule='evenodd' transform='translate(9.6 9.6) scale(.7)' d='M32 18V12Q32 6 38 6H47Q54 6 54 13V40A22 22 0 1 1 32 18ZM22 40a10 10 0 1 0 20 0a10 10 0 1 0-20 0zM37 21h1a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5h-1a1.5 1.5 0 0 1-1.5-1.5v-3a1.5 1.5 0 0 1 1.5-1.5zM43 16h1a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5h-1a1.5 1.5 0 0 1-1.5-1.5v-8a1.5 1.5 0 0 1 1.5-1.5zM49 11h1a1.5 1.5 0 0 1 1.5 1.5v13a1.5 1.5 0 0 1-1.5 1.5h-1a1.5 1.5 0 0 1-1.5-1.5v-13a1.5 1.5 0 0 1 1.5-1.5z'/%3E%3C/svg%3E") center / 100% 100% no-repeat, linear-gradient(145deg, var(--blue), var(--cyan)); }
 .hero { padding: 58px 0 34px; }
 .hero h1 { margin: 3px 0 8px; font-size: clamp(2rem, 5vw, 3.7rem); line-height: 1.1; letter-spacing: -.03em; }
 html[lang="he"] .hero h1 { letter-spacing: -.02em; }
@@ -81,7 +81,7 @@ html[lang="he"] .kpi-value, html[lang="he"] .kpi-date { letter-spacing: -.015em;
 .kpi-footnote strong { color: var(--navy); font-weight: 600; }
 .kpi-brand { display: grid; place-items: center; min-height: 122px; }
 .kpi-brand .brand { font-size: 1.5rem; }
-.kpi-brand .brand-mark { width: 38px; height: 38px; border-radius: 28%; font-size: 1.2rem; }
+.kpi-brand .brand-mark { width: 38px; height: 38px; border-radius: 28%; }
 [dir="ltr"], .numeric { direction: ltr; unicode-bidi: isolate; }
 .panel { padding: clamp(20px, 3vw, 32px); margin: 18px 0; }
 .section-heading { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin-bottom: 24px; }
@@ -231,10 +231,10 @@ body.is-printing #print-root { display: block; }
 .print-note { color: #475569; font-size: .82rem; line-height: 1.6; }
 .print-foot { margin-top: 22px; padding-top: 10px; border-top: 1px solid #cbd5e1; color: #64748b; font-size: .75rem; }
 @media print { @page { margin: 14mm; } body { background: white; } #print-root { display: block; } .print-head { break-after: avoid; } #print-root tr { break-inside: avoid; } .table-wrap[role="region"]:not(.rent-scroll) { max-height: none; overflow: visible; } .table-wrap[role="region"]:not(.rent-scroll) thead th { position: static; box-shadow: none; } }
-@page statso-export-he { @top-center { content: ""; } @bottom-center { content: "עמוד " counter(page) " מתוך " counter(pages); direction: rtl; font-size: .75rem; color: #64748b; } }
-@page statso-export-en { @top-center { content: ""; } @bottom-center { content: "Page " counter(page) " of " counter(pages); direction: ltr; font-size: .75rem; color: #64748b; } }
-body.is-printing #print-root { page: statso-export-he; }
-body.is-printing #print-root[lang="en"] { page: statso-export-en; }
+@page ostat-export-he { @top-center { content: ""; } @bottom-center { content: "עמוד " counter(page) " מתוך " counter(pages); direction: rtl; font-size: .75rem; color: #64748b; } }
+@page ostat-export-en { @top-center { content: ""; } @bottom-center { content: "Page " counter(page) " of " counter(pages); direction: ltr; font-size: .75rem; color: #64748b; } }
+body.is-printing #print-root { page: ostat-export-he; }
+body.is-printing #print-root[lang="en"] { page: ostat-export-en; }
 .search-label { display: grid; gap: 5px; min-width: min(290px, 100%); }
 .table-summary { color: var(--muted); font-size: .84rem; }
 .table-scroll { overflow: auto; max-height: 540px; border: 1px solid var(--line); border-radius: var(--r-group); scroll-padding: 12px; overscroll-behavior-x: contain; }
@@ -382,7 +382,7 @@ html[lang="he"] .info-header h1 { letter-spacing: -.015em; }
 
 .nav-group[data-open="true"] .nav-submenu { opacity: 1; visibility: visible; transform: translateY(0); }
 /* Escape closes the menu but returns focus to the trigger, which sits inside
-   .nav-group and is itself what opens the menu (see statso-nav.js) — without
+   .nav-group and is itself what opens the menu (see ostat-nav.js) — without
    this, focusing the trigger again would reopen it immediately. */
 .nav-group[data-closed="true"] .nav-submenu { opacity: 0 !important; visibility: hidden !important; transform: translateY(-4px) !important; }
 
@@ -472,4 +472,6 @@ footer .footer-legal { display: block; min-height: 0; padding-block: 14px; borde
   .nav-item[aria-current="page"]::after { display: none; }
   /* these buttons are a coloured fill with no border; without the fill they would read as plain text */
   .contact-submit, #mc-copy, .guide-notice button, .guide-note button, .copy-url, .skip-link { border: 1px solid ButtonText; }
+  /* keep the authored tile and white shape instead of the system colours */
+  .brand-mark { forced-color-adjust: none; }
 }

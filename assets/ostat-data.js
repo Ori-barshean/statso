@@ -1,6 +1,6 @@
 (function (root) {
   'use strict';
-  const Statso = root.Statso = root.Statso || {};
+  const OStat = root.OStat = root.OStat || {};
 
   function loadDataset(el) {
     const embedded = el.textContent.trim();
@@ -50,5 +50,5 @@
     }
   }
 
-  Statso.data = {loadDataset: loadDataset, loadAll: loadAll, loadVersion: loadVersion, loadFxDaily: loadFxDaily, setState: setState};
+  OStat.data = {loadDataset: loadDataset, loadAll: loadAll, loadVersion: loadVersion, loadFxDaily: loadFxDaily, setState: setState};
 })(window);

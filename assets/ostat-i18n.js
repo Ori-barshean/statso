@@ -1,7 +1,7 @@
 (function (root) {
   'use strict';
-  const Statso = root.Statso = root.Statso || {};
-  const STORAGE_KEY = 'statso:lang';
+  const OStat = root.OStat = root.OStat || {};
+  const STORAGE_KEY = 'ostat:lang';
   const ATTRIBUTES = ['placeholder', 'title', 'aria-label', 'alt'];
   const SKIP_TAGS = {SCRIPT: true, STYLE: true, TEXTAREA: true, NOSCRIPT: true};
 
@@ -12,8 +12,8 @@
   let observer = null;
   let writing = false;
 
-  function dictionary() { return (Statso.lang && Statso.lang.en) || {}; }
-  function patterns() { return (Statso.lang && Statso.lang.enPatterns) || []; }
+  function dictionary() { return (OStat.lang && OStat.lang.en) || {}; }
+  function patterns() { return (OStat.lang && OStat.lang.enPatterns) || []; }
 
   // Translate one Hebrew string. Falls back to the pattern rules, which cover
   // sentences the modules build by concatenation at run time.
@@ -226,6 +226,6 @@
   }
 
   document.addEventListener('DOMContentLoaded', init);
-  Statso.i18n = {t: t, set: set, apply: apply, current: current, locale: locale, onChange: onChange,
+  OStat.i18n = {t: t, set: set, apply: apply, current: current, locale: locale, onChange: onChange,
     init: init, hasHebrew: hasHebrew, STORAGE_KEY: STORAGE_KEY};
 })(window);

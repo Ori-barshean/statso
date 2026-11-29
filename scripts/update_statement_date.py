@@ -137,7 +137,7 @@ def main(argv=None):
         return 1
     print(f'updated {html_path} and {guard_path}')
     print('index.html changed: rebuild the offline file with python3 -m scripts.build_offline '
-          '(writes ~/Desktop/statso-test.html).')
+          '(writes ~/Desktop/ostat-test.html).')
     return 0
 
 

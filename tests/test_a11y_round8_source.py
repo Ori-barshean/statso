@@ -16,17 +16,17 @@ from tests.test_i18n import dictionary_keys
 
 ROOT = Path(__file__).resolve().parent.parent
 HTML = (ROOT / 'index.html').read_text(encoding='utf-8')
-ASSETS = sorted((ROOT / 'assets').glob('statso-*.js'))
+ASSETS = sorted((ROOT / 'assets').glob('ostat-*.js'))
 GUARD = re.search(r'<script id="script-guard">(.*?)</script>', HTML, re.S).group(1)
 REQUIRED = re.findall(r"'([A-Za-z][A-Za-z0-9]*)'", re.search(r'var REQUIRED = \[(.*?)\]', GUARD, re.S).group(1))
-EXEMPT = {'statso-visits.js'}
+EXEMPT = {'ostat-visits.js'}
 GENERIC = 'אירעה שגיאה בעיבוד הנתונים. אפשר לרענן את הדף ולנסות שוב.'
 GUARD_TEXTS = [
     'חלק מהאתר לא נטען, ולכן ייתכן שחלק מהעמודים והכלים לא יפעלו. אפשר לרענן את הדף ולנסות שוב.',
     'Part of the site did not load, so some pages and tools may not work. You can refresh the page and try again.',
 ]
 STATEMENT_DATE = '2026-11-29'
-STATEMENT_FINGERPRINT = 'fc681cec324e814fb9e66c291831abeba2952e142d2ee51c0506d236675ed44e'
+STATEMENT_FINGERPRINT = '6dfb50bc7811857affcf74b0d92ba0656937a0cf54a9aa36c14976f079f97c40'
 
 
 def statement_blocks():
@@ -37,7 +37,7 @@ def statement_blocks():
 def offline_html():
     # An explicit temporary destination never invokes the Desktop build target.
     with tempfile.TemporaryDirectory() as temp:
-        out = Path(temp) / 'statso.html'
+        out = Path(temp) / 'ostat.html'
         build(out=out)
         return out.read_text(encoding='utf-8')
 
@@ -63,11 +63,11 @@ class ScriptGuardTests(unittest.TestCase):
         self.assertLess(start, HTML.index('<div id="print-root">'))
 
     def test_required_modules_cover_every_site_script_and_exemptions_are_explicit(self):
-        included = set(re.findall(r'<script src="assets/(statso-[a-z0-9-]+\.js)"', HTML))
+        included = set(re.findall(r'<script src="assets/(ostat-[a-z0-9-]+\.js)"', HTML))
         self.assertEqual(included, {path.name for path in ASSETS})
         registered, exempt = set(), set()
         for path in ASSETS:
-            names = re.findall(r'(?m)^\s*Statso\.([A-Za-z][A-Za-z0-9]*)\s*=\s*\{', path.read_text(encoding='utf-8'))
+            names = re.findall(r'(?m)^\s*OStat\.([A-Za-z][A-Za-z0-9]*)\s*=\s*\{', path.read_text(encoding='utf-8'))
             registered.update(names)
             if not names:
                 exempt.add(path.name)
@@ -83,9 +83,9 @@ global.window = {};
 let domReady = null;
 global.document = {addEventListener(type, fn) { domReady = {type, fn}; }};
 require(%s);
-process.stdout.write(JSON.stringify({registered: typeof window.Statso.contact.init, listener: domReady && domReady.type,
- sameFunction: domReady && domReady.fn === window.Statso.contact.init}));
-""" % json.dumps(str(ROOT / 'assets' / 'statso-contact.js')))
+process.stdout.write(JSON.stringify({registered: typeof window.OStat.contact.init, listener: domReady && domReady.type,
+ sameFunction: domReady && domReady.fn === window.OStat.contact.init}));
+""" % json.dumps(str(ROOT / 'assets' / 'ostat-contact.js')))
         self.assertEqual(seen, {'registered': 'function', 'listener': 'DOMContentLoaded', 'sameFunction': True})
         # the visit counter stays outside the guard: privacy extensions may block it and visitors must not see a warning for that
         self.assertNotIn('visits', REQUIRED)
@@ -94,9 +94,9 @@ process.stdout.write(JSON.stringify({registered: typeof window.Statso.contact.in
     def run_guard(missing):
         return node(r"""
 const timers = [], wrap = {hidden: true}, box = {textContent: '', kids: [], appendChild(p) { this.kids.push(p); }};
-global.window = {Statso: Object.fromEntries(%s.map(name => [name, {}])), setTimeout(fn) { timers.push(fn); }};
+global.window = {OStat: Object.fromEntries(%s.map(name => [name, {}])), setTimeout(fn) { timers.push(fn); }};
 const missing = %s;
-if (missing === '*') { delete window.Statso; } else if (missing) { delete window.Statso[missing]; }
+if (missing === '*') { delete window.OStat; } else if (missing) { delete window.OStat[missing]; }
 global.document = {getElementById(id) { return id === 'script-problem-wrap' ? wrap : box; },
  createElement(tag) { return {tag, attrs: {}, textContent: '', setAttribute(k, v) { this.attrs[k] = v; }}; }};
 """ % (json.dumps(REQUIRED), json.dumps(missing)) + GUARD + r"""
@@ -135,19 +135,19 @@ class UserFacingErrorTests(unittest.TestCase):
             helper = re.search(r'function userMessage\([^)]*\)\s*\{.*?\n  \}', source, re.S)
             self.assertNotIn('.reason.message', source, path.name)
             for match in re.finditer(r'(\w+)(?:\.reason)?\.message\b', source):
-                if path.name == 'statso-contact.js' and match.group(0) == 'fields.message':
+                if path.name == 'ostat-contact.js' and match.group(0) == 'fields.message':
                     continue
-                if path.name == 'statso-travel.js' and match.group(0) == 'error.message':
-                    # a validation result of Statso.travel.calculate (the tool's own sentence), never exception text
+                if path.name == 'ostat-travel.js' and match.group(0) == 'error.message':
+                    # a validation result of OStat.travel.calculate (the tool's own sentence), never exception text
                     self.assertIn('model.errors.map(', source[max(0, match.start() - 80):match.start()])
                     continue
                 count += 1
-                self.assertEqual(path.name, 'statso-app.js')
+                self.assertEqual(path.name, 'ostat-app.js')
                 self.assertIsNotNone(helper)
                 self.assertTrue(helper.start() <= match.start() < helper.end())
             if helper:
-                self.assertNotIn('Statso.core', helper.group(0))
-                self.assertNotIn('Statso.i18n', helper.group(0))
+                self.assertNotIn('OStat.core', helper.group(0))
+                self.assertNotIn('OStat.i18n', helper.group(0))
         self.assertGreater(count, 0)
         self.assertIn(GENERIC, dictionary_keys())
 
@@ -170,17 +170,17 @@ const cpi = here({observations: [], last_month: '2026-09'}), boi = here({current
 const fx = here({rates: [{code: 'USD', latest: {rate: 3.3, date: '2026-10-01'}},
  {code: 'EUR', latest: {rate: 3.9, date: '2026-10-01'}}]});
 const results = %s;
-window.Statso = {data: {loadAll: () => Promise.resolve(results), loadVersion: () => Promise.reject(new Error('x')),
+window.OStat = {data: {loadAll: () => Promise.resolve(results), loadVersion: () => Promise.reject(new Error('x')),
  setState(el, state, message) { states.push({id: el.id, state, message}); }},
  collapse: {attach() {}}, i18n: {onChange() {}}, chart: {init() {}, showUnavailable() {}, activate() {}},
  calculator: {init() {}, initFx() {}}, fxtable: {init() {}},
  core: {buildIndexMap: () => new Map(), latestObservation: () => ({}), yearOverYear: () => ({ok: true, percent: 1}),
  monthOverMonth: () => ({ok: true, percent: 1}), formatPercent: String, shiftMonth: m => m, formatMonthHe: m => m,
  formatIsoDateHe: d => d, nextCpiPublicationDate: () => '2026-10-15', primeRate: v => v + 1.5, formatRate: String}};
-if (%s) { delete window.Statso[%s]; }
-""" % (results, json.dumps(missing), json.dumps(missing)) + module('statso-app.js') + r"""
-const direct = [null, {}, new TypeError('x'), new Error('  הודעה בעברית  ')].map(window.Statso.app.userMessage);
-window.Statso.app.init();
+if (%s) { delete window.OStat[%s]; }
+""" % (results, json.dumps(missing), json.dumps(missing)) + module('ostat-app.js') + r"""
+const direct = [null, {}, new TypeError('x'), new Error('  הודעה בעברית  ')].map(window.OStat.app.userMessage);
+window.OStat.app.init();
 setTimeout(() => {
  const errors = Object.fromEntries(['cpi', 'boi', 'fx'].map(id => [id, (els['kpi-' + id + '-error'] || {}).textContent || '']));
  process.stdout.write(JSON.stringify({errors, states, events, direct}));
@@ -205,13 +205,13 @@ setTimeout(() => {
                             'boi': ['boi-kpi'], 'fx': ['fx-kpi', 'fx-table-section']}[card]
                 for id_ in affected:
                     self.assertIn({'id': id_, 'state': 'error', 'message': expected}, seen['states'])
-                self.assertEqual(seen['events'], ['statso:app-ready'])
+                self.assertEqual(seen['events'], ['ostat:app-ready'])
                 self.assertEqual(seen['direct'], [GENERIC, GENERIC, GENERIC, 'הודעה בעברית'])
 
 
 # The same DOM setup exercises route(), focusView(), updateTitle(), and init().
 NAV_SETUP = r"""
-const els = {}, focuses = [], siteTitle = 'statso — site';
+const els = {}, focuses = [], siteTitle = 'oStat — site';
 let scrolls = 0, resizes = 0, languageChanged;
 function heading(textContent) { return {textContent, attrs: {}, hasAttribute(k) { return k in this.attrs; },
  setAttribute(k, v) { this.attrs[k] = v; }, focus() { focuses.push(this.textContent); }}; }
@@ -249,10 +249,10 @@ global.document = {title: siteTitle, addEventListener() {}, getElementById(id) {
  querySelectorAll(selector) { return selector === '.site-nav a' ? links : []; }};
 global.window = {location: {hash: '#/'}, addEventListener() {}, scrollTo() { scrolls++; },
  requestAnimationFrame(fn) { fn(); }, setTimeout(fn) { fn(); },
- Statso: {guides: {guides: [{id: 'excel'}, {id: 'cpi-terms'}, {id: 'live-pull'}, {id: 'future-guide', soon: true}],
+ OStat: {guides: {guides: [{id: 'excel'}, {id: 'cpi-terms'}, {id: 'live-pull'}, {id: 'future-guide', soon: true}],
  showGuide() { return true; }, showIndex() {}}, mcode: {render() {}}, chart: {resize() { resizes++; }},
  i18n: {t: text => text, onChange(fn) { languageChanged = fn; }}}};
-function go(hash) { window.location.hash = hash; window.Statso.nav.route(); }
+function go(hash) { window.location.hash = hash; window.OStat.nav.route(); }
 function snapshot() { return {views: viewIds.filter(id => !els[id].hidden),
  info: infoIds.filter(id => !els[id].hidden), tools: toolIds.filter(id => !els[id].hidden),
  accounting: accountingIds.filter(id => !els[id].hidden),
@@ -262,7 +262,7 @@ function snapshot() { return {views: viewIds.filter(id => !els[id].hidden),
 
 
 def nav_run(body):
-    return node(NAV_SETUP + module('statso-nav.js') + '\nwindow.Statso.nav.init();\n' + body)
+    return node(NAV_SETUP + module('ostat-nav.js') + '\nwindow.OStat.nav.init();\n' + body)
 
 
 class BrandLinkTests(unittest.TestCase):
@@ -274,7 +274,7 @@ process.stdout.write(JSON.stringify({first, info, home, guides, homeAgain, focus
 """)
         self.assertEqual(seen, {'first': 0, 'info': 1, 'home': 2, 'guides': 2, 'homeAgain': 3,
                                 'focus': 'dashboard-view'})
-        nav = (ROOT / 'assets/statso-nav.js').read_text(encoding='utf-8')
+        nav = (ROOT / 'assets/ostat-nav.js').read_text(encoding='utf-8')
         self.assertEqual(nav.count("root.scrollTo(0, 0)"), 1)
         self.assertLess(nav.index("(home && !firstRoute)"), nav.index("if (firstRoute) { firstRoute = false;"))
 
@@ -284,14 +284,14 @@ process.stdout.write(JSON.stringify({first, info, home, guides, homeAgain, focus
         brand = re.search(r'<a class="brand" href="([^"]+)"', HTML).group(1)
         home = re.search(r'<a class="[^"]*\bnav-home\b[^"]*" href="([^"]+)"', HTML).group(1)
         self.assertEqual(brand, home)
-        self.assertNotIn('.brand', (ROOT / 'assets/statso-nav.js').read_text(encoding='utf-8'))
+        self.assertNotIn('.brand', (ROOT / 'assets/ostat-nav.js').read_text(encoding='utf-8'))
 
     def test_home_route_restores_dashboard_focus_title_and_current_link(self):
         seen = nav_run("go('#/about'); go('#/'); process.stdout.write(JSON.stringify(snapshot()));")
         self.assertEqual(seen['views'], ['dashboard-view'])
         self.assertEqual(seen['focus'], 'dashboard-view')
         self.assertEqual(seen['active'], ['#/'])
-        self.assertEqual(seen['title'], 'statso — site')
+        self.assertEqual(seen['title'], 'oStat — site')
         self.assertEqual(seen['info'], [])
 
 
@@ -317,7 +317,7 @@ process.stdout.write(JSON.stringify(results));
                 self.assertEqual(after['tools'], [])
                 self.assertEqual(after['accounting'], [])
                 self.assertEqual(after['focus'], 'הדף לא נמצא')
-                self.assertEqual(after['title'], 'הדף לא נמצא — statso')
+                self.assertEqual(after['title'], 'הדף לא נמצא — oStat')
                 self.assertEqual(after['active'], [])
                 self.assertEqual(after['scrolls'], result['before']['scrolls'] + 1)
                 self.assertEqual(after['resizes'], result['before']['resizes'])
@@ -360,7 +360,7 @@ process.stdout.write(JSON.stringify(out));
         self.assertEqual(seen['landing']['focus'], 'accounting-view')
         self.assertEqual(seen['travel']['active'], ['#/accounting'])
         self.assertEqual(seen['travel']['focus'], 'tool-travel-page')
-        self.assertEqual(seen['travel']['title'], 'tool-travel-page \u2014 statso')
+        self.assertEqual(seen['travel']['title'], 'tool-travel-page \u2014 oStat')
         self.assertEqual(seen['travel']['views'], ['accounting-view'])
         self.assertEqual(seen['tools']['active'], ['#/tools'])
         self.assertEqual(seen['tools']['accounting'], [])
@@ -370,7 +370,7 @@ process.stdout.write(JSON.stringify(out));
 go('#/nonexistent'); els['notfound-page'].heading.textContent = 'Page not found'; languageChanged();
 process.stdout.write(JSON.stringify(snapshot()));
 """)
-        self.assertEqual(seen['title'], 'Page not found — statso')
+        self.assertEqual(seen['title'], 'Page not found — oStat')
 
     def test_not_found_markup_has_one_named_heading_and_translated_destinations(self):
         page = re.search(r'<article[^>]*id="notfound-page".*?</article>', HTML, re.S).group(0)
@@ -397,12 +397,12 @@ class SiteMapTests(unittest.TestCase):
         self.assertEqual(seen['tools'], [])
         self.assertEqual(seen['active'], [])
         self.assertEqual(seen['focus'], 'מפת אתר')
-        self.assertEqual(seen['title'], 'מפת אתר — statso')
+        self.assertEqual(seen['title'], 'מפת אתר — oStat')
 
     def test_title_follows_the_language(self):
         seen = nav_run("go('#/sitemap'); els['sitemap-page'].heading.textContent = 'Site map'; "
                        "languageChanged(); process.stdout.write(JSON.stringify(snapshot()));")
-        self.assertEqual(seen['title'], 'Site map — statso')
+        self.assertEqual(seen['title'], 'Site map — oStat')
 
     def test_structure_and_every_hebrew_text_node_have_translations(self):
         self.assertIn('hidden aria-labelledby="sitemap-title"', self.page)
@@ -423,7 +423,7 @@ class SiteMapTests(unittest.TestCase):
                 self.assertIn(text.strip(), keys)
 
     def test_links_match_real_routes_and_visible_labels_in_order(self):
-        nav = (ROOT / 'assets/statso-nav.js').read_text(encoding='utf-8')
+        nav = (ROOT / 'assets/ostat-nav.js').read_text(encoding='utf-8')
 
         def routes(name):
             block = re.search(r'const ' + name + r' = \{(.*?)\};', nav, re.S).group(1)
@@ -431,7 +431,7 @@ class SiteMapTests(unittest.TestCase):
 
         info_routes, tool_routes, accounting_routes = routes('infoRoutes'), routes('toolRoutes'), routes('accountingRoutes')
         self.assertIn('#/sitemap', info_routes)
-        guide_source = (ROOT / 'assets/statso-guides.js').read_text(encoding='utf-8')
+        guide_source = (ROOT / 'assets/ostat-guides.js').read_text(encoding='utf-8')
         guides = [(id_, title) for id_, title, rest in re.findall(
             r"\{id: '([a-z-]+)', title: '([^']+)'([^}]*)\}", guide_source)
             if not re.search(r'\bsoon\s*:\s*true\b', rest)]
@@ -534,17 +534,16 @@ class SiteMapTests(unittest.TestCase):
         self.assertIn('checks only part of the <span dir="ltr">WCAG</span> success criteria', blocks['en'])
         # 2.0.9: the two axe violations were fixed and re-checked, and the 14 borderline readings were re-measured; the old
         # sentences that said "not addressed" / "not changed" must not come back
-        for text in ('שלא טופלו בגרסה זו', 'לא שונו'):
+        for text in ('שלא טופלו בגרסה זו', 'לא שונו', 'פיקסל לפיקסל'):
             self.assertNotIn(text, blocks['he'])
-        for text in ('which this version does not address', 'were not changed'):
+        for text in ('which this version does not address', 'were not changed', 'pixel for pixel'):
             self.assertNotIn(text, blocks['en'])
         for text in ('שתיהן תוקנו בגרסה 2.0.9 ונבדקו מחדש', 'נמדדו מחדש בגרסה 2.0.9, לפי הצבעים המחושבים והצורות המצוירות בפועל',
                      'ב־29 בנובמבר 2026, על גרסה 2.0.9', 'ברוחב 375 על 812 פיקסלים (148 תצוגות). בשתי ההרצות <span lang="en" dir="ltr">axe</span> לא דיווח על הפרות',
                      '428 בדיקות; בגרסה 2.0.8 נכשלו 60 ובגרסה 2.0.9 לא נכשלה אף אחת', '173 רכיבי הטקסט ב־35 האיורים',
                      'אף רכיב אינו מתחת ל־4.5:1, והנמוך ביותר הוא מספרי השלבים, 5.18:1',
                      'היו טעויות מדידה (10.6:1 ומעלה)', 'הם נמדדו 4.00 עד 4.09:1, כלומר נשארו מתחת ל־4.5:1',
-                     'ברוחב 600 פיקסלים ופחות הוא בגודל 17.28 פיקסלים (אינו טקסט גדול) ונמדד 4.06 עד 4.09:1, מתחת ל־4.5:1; הוא לא שונה',
-                     'אין בכך טענה שהוא עומד בסף של 4.5:1', 'לא נמדדו מחדש אחד אחד',
+                     'לא נמדדו מחדש אחד אחד', 'נמדדו מחדש רק טקסט האיורים, סימני הכלים וסימן הלוגו הקודם',
                      'התיקונים בגרסה 2.0.9 נבדקו אחרי התיקון בטסטים של הפרויקט', 'ב־<span lang="en" dir="ltr">Chromium</span> בלבד, ולא נבדקו מחדש בקורא מסך',
                      'כל 12 המקרים שנבדקו שוחזרו בגרסה 2.0.8 ותוקנו בגרסה 2.0.9', 'בבדיקות של גרסה 2.0.9 לא נבדקו'):
             self.assertIn(text, blocks['he'])
@@ -553,22 +552,57 @@ class SiteMapTests(unittest.TestCase):
                      '428 checks; on version 2.0.8, 60 failed, and on version 2.0.9 none did', 'the 173 text elements in the 35 guide illustrations',
                      'none is below 4.5:1, and the lowest is the step numbers, at 5.18:1', 'were measurement errors (10.6:1 or more)',
                      'they measured 4.00 to 4.09:1, that is, they remain below 4.5:1',
-                     'At a width of 600 pixels and below it is 17.28 pixels (not large text) and measured 4.06 to 4.09:1, below 4.5:1; it was not changed',
-                     'this is not a claim that it reaches 4.5:1', 'were not re-measured one by one',
+                     'were not re-measured one by one', 'the tool-card marks and the previous logo mark were re-measured',
                      "The fixes in version 2.0.9 were checked after the fix with the project's tests",
                      'in <span dir="ltr">Chromium</span> only, and were not re-checked with a screen reader',
                      'all 12 cases tested reproduced in version 2.0.8 and were fixed in version 2.0.9', 'The checks of version 2.0.9 did not cover'):
             self.assertIn(text, blocks['en'])
+        # 2.0.10: the new logo mark and what was measured on it; only measured figures, the 4.5:1 level is expressly not claimed,
+        # and the old glyph-contrast figure (4.03) and any "pixel for pixel" claim must not come back
+        for text in ('השינויים בגרסה 2.0.10 נבדקו ב־29 בנובמבר 2026 בטסטים של הפרויקט', 'ב־<span lang="en" dir="ltr">Chromium</span> בלבד, ולא נבדקו בקורא מסך. אלה השינויים',
+                     'המצויר כתמונת רקע ב־<span lang="en" dir="ltr">CSS</span> על רכיב ריק המוסתר מקוראי מסך, בלי טקסט',
+                     'שם הקישור לדף הבית, ״oStat — דף הבית״, מתחיל בטקסט הגלוי שלו', 'שלושת הסימנים אינם נחשפים בעץ הנגישות',
+                     'על 466 תצוגות, בעברית ובאנגלית, ברוחב 1280 על 800, 320 על 568 ו־375 על 812 פיקסלים: אפס הפרות בסריקה הרגילה ואפס בסריקה הניסיונית',
+                     'בלי גלילה אופקית ובלי שגיאות בקונסולה; שש מהתצוגות (מצב הטעינה של כלי היסטוריית שערי החליפין) לא הגיעו למצב המיועד',
+                     'הצורה הלבנה מול פיקסלי הריבוע הכחול שסביבה, 3.89 עד 4.41:1, והריבוע מול הרקע שמאחוריו, 3.46 עד 4.66:1',
+                     '3.73 עד 4.66 על לבן בכותרת ובכרטיס הלוגו, 3.46 עד 4.28 על אפור בהיר בתחתית העמוד); כל הערכים מעל 3:1, ואין בכך טענה ל־4.5:1',
+                     'בהדמיה ב־<span lang="en" dir="ltr">Chrome</span> ללא ממשק גרפי בלבד ולא בהפעלה אמיתית של המצב',
+                     'ב־16 פיקסלים שלוש העמודות מיטשטשות לשניים־שלושה פיקסלים בהירים, והטבעת והגוש ברורים',
+                     'בבדיקות של גרסה 2.0.10 לא נבדקו', 'מראה הסמלים בלשונית הדפדפן ובמסך הבית של טלפון',
+                     'כ־700 פריטי הניגודיות ש־<span lang="en" dir="ltr">axe</span> לא הכריע בהם (כמו בבדיקת 2.0.9)'):
+            self.assertIn(text, blocks['he'])
+        for text in ("The changes in version 2.0.10 were checked on 29 November 2026 with the project's tests",
+                     'in <span dir="ltr">Chromium</span> only, and were not checked with a screen reader. These are the changes',
+                     'drawn as a <span dir="ltr">CSS</span> background image on an empty element that is hidden from screen readers, with no text',
+                     'the name of the home link, "oStat — home", starts with its visible text', 'the three marks are not exposed in',
+                     'on 466 views, in Hebrew and English, at 1280 by 800, 320 by 568 and 375 by 812 pixels: no violations in the standard pass and none in the experimental pass',
+                     'no horizontal scroll and no console errors; six of the views (the loading state of the exchange-rate history tool) did not reach their intended state',
+                     'the white shape against the blue tile pixels around it, 3.89 to 4.41:1, and the tile against the background behind it, 3.46 to 4.66:1',
+                     '3.73 to 4.66 on white in the header and the logo card, 3.46 to 4.28 on light grey in the page footer); all values are above 3:1, and this is not a claim of 4.5:1',
+                     'emulated in headless <span dir="ltr">Chrome</span> only and not in a real session of the mode on',
+                     'at 16 pixels the three bars blur into two or three light pixels, while the ring and the block are clear',
+                     'The checks of version 2.0.10 did not cover', 'how the icons look in a browser tab or on a phone home screen',
+                     'the roughly 700 contrast items that <span dir="ltr">axe</span> could not decide (as in the 2.0.9 check)'):
+            self.assertIn(text, blocks['en'])
+        self.assertNotIn('4.03', blocks['he'])
+        self.assertNotIn('4.03', blocks['en'])
         # README
-        self.assertIn('(גרסה 2.0.9)', readme)
+        self.assertIn('(גרסה 2.0.10)', readme)
+        self.assertNotIn('(גרסה 2.0.9)', readme)
         self.assertNotIn('(גרסה 2.0.8)', readme)
+        self.assertNotIn('4.03', readme)
+        for text in ('- **שינויי 2.0.10**', 'אפס הפרות בסריקה הרגילה ואפס בסריקה הניסיונית', 'אפס תצוגות שנכשלו בהרצה, אפס גלילה אופקית ואפס שגיאות קונסולה',
+                     'שש מהתצוגות (מצב הטעינה של כלי היסטוריית שערי החליפין) לא הגיעו למצב המיועד',
+                     'הצורה הלבנה מול פיקסלי הריבוע הכחול שסביבה 3.89 עד 4.41:1, והריבוע מול הרקע שמאחוריו 3.46 עד 4.66:1',
+                     'כל הערכים מעל 3:1, ואין בכך טענה ל־4.5:1', 'בהדמיה ב־Chrome ללא ממשק גרפי בלבד', 'לא נבדקו: Safari ו־Firefox, קורא מסך',
+                     'שינויי 2.0.10 לא נבדקו בקורא מסך', 'על 2.0.10: 466 תצוגות'):
+            self.assertIn(text, readme)
         for text in ('לא טופלו ב־2.0.8', 'שלא טופלו ב־2.0.8', 'בקירוב 3.9 עד 4.4:1) שלא שונו'):
             self.assertNotIn(text, readme)
         for text in ('**נבדק מחדש ב־29 בנובמבר 2026 על גרסה 2.0.9 (ב־Chromium בלבד):**', 'אפס הפרות בשתי ההרצות', '428 בדיקות; ב־2.0.8 נכשלו 60, ב־2.0.9 אפס',
                      'אף רכיב אינו מתחת ל־4.5:1, הנמוך ביותר 5.18:1', 'הם נשארו מתחת ל־4.5:1 וההתאמה לסף נובעת מהגודל',
-                     'אין בכך טענה שהוא עומד ב־4.5:1', '- **תיקוני 2.0.9**', '12 מתוך 12 המקרים שנבדקו שוחזרו ב־2.0.8 ותוקנו ב־2.0.9',
-                     'לא נבדקו מחדש בקורא מסך', 'תיקוני 2.0.8 ו־2.0.9 לא נבדקו מחדש בקורא מסך',
-                     'סימן הלוגו ב־600 פיקסלים ופחות נמדד מתחת ל־4.5:1 ולא שונה'):
+                     '- **תיקוני 2.0.9**', '12 מתוך 12 המקרים שנבדקו שוחזרו ב־2.0.8 ותוקנו ב־2.0.9',
+                     'לא נבדקו מחדש בקורא מסך', 'תיקוני 2.0.8 ו־2.0.9 לא נבדקו מחדש בקורא מסך'):
             self.assertIn(text, readme)
         self.assertNotIn('סריקת axe-core לא הורצה מאז', readme)
         self.assertNotIn('**לא נבדק:** קורא מסך אמיתי', readme)
@@ -647,7 +681,7 @@ class NotFoundPageFileTests(unittest.TestCase):
         self.assertIn('<main>', self.html)
         for lang, direction in (('he', 'rtl'), ('en', 'ltr')):
             block = re.search(r'<section lang="' + lang + '" dir="' + direction + r'">(.*?)</section>', self.html, re.S).group(1)
-            self.assertIn('href="/statso/"', block)
+            self.assertIn('href="/ostat/"', block)
             if lang == 'he':
                 self.assertIn('<h1>', block)
             else:
@@ -655,7 +689,7 @@ class NotFoundPageFileTests(unittest.TestCase):
                 self.assertNotRegex(block, r'[֐-׿]')
         for forbidden in ('<script', 'src=', '<link', 'assets/', 'url('):
             self.assertNotIn(forbidden, self.html)
-        self.assertEqual(re.findall(r'href="([^"]+)"', self.html), ['/statso/', '/statso/'])
+        self.assertEqual(re.findall(r'href="([^"]+)"', self.html), ['/ostat/', '/ostat/'])
 
     def test_focus_forced_colors_and_narrow_layout_are_supported(self):
         self.assertRegex(self.css, r'a:focus-visible\s*\{[^}]*outline:\s*3px solid')
@@ -681,7 +715,7 @@ class NotFoundPageFileTests(unittest.TestCase):
             self.assertGreaterEqual((light + .05) / (dark + .05), 4.5)
 
     def test_standalone_404_is_not_included_in_offline_artifact(self):
-        self.assertNotIn('The address you opened does not exist on statso', offline_html())
+        self.assertNotIn('The address you opened does not exist on oStat', offline_html())
 
 
 if __name__ == '__main__':

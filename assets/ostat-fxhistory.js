@@ -1,7 +1,7 @@
 (function (root) {
   'use strict';
-  const Statso = root.Statso = root.Statso || {};
-  const S = function () { return Statso.xlsx.STYLE; };
+  const OStat = root.OStat = root.OStat || {};
+  const S = function () { return OStat.xlsx.STYLE; };
   const MAX_RENDERED_ROWS = 2000;   // the table stays usable; exports still carry everything
   let summary = null;
   let daily = null;
@@ -12,7 +12,7 @@
 
   function el(id) { return document.getElementById(id); }
   function on(id, event, handler) { const node = el(id); if (node) { node.addEventListener(event, handler); } }
-  function t(text) { return Statso.i18n ? Statso.i18n.t(text) : text; }
+  function t(text) { return OStat.i18n ? OStat.i18n.t(text) : text; }
 
   // ---------- period keys ---------------------------------------------------
   function weekStart(iso) {
@@ -30,9 +30,9 @@
 
   function periodLabel(key, resolution) {
     if (resolution === 'yearly') { return key; }
-    if (resolution === 'monthly') { return Statso.core.formatMonthHe(key); }
-    if (resolution === 'weekly') { return 'שבוע של ' + Statso.core.formatIsoDateHe(key); }
-    return Statso.core.formatIsoDateHe(key);
+    if (resolution === 'monthly') { return OStat.core.formatMonthHe(key); }
+    if (resolution === 'weekly') { return 'שבוע של ' + OStat.core.formatIsoDateHe(key); }
+    return OStat.core.formatIsoDateHe(key);
   }
 
   // ---------- computation ---------------------------------------------------
@@ -44,7 +44,7 @@
   // The fields an error is about are marked invalid and point at the message, so they say so when focused.
   function showError(message, fields) {
     el('fxh-error').textContent = message;
-    Statso.core.flagFields('fxh-error', fields || []);
+    OStat.core.flagFields('fxh-error', fields || []);
   }
 
   function fail(message, fields) {
@@ -100,25 +100,25 @@
     render(resolution);
   }
 
-  function name(code) { return Statso.core.CURRENCY_NAMES[code] || code; }
+  function name(code) { return OStat.core.CURRENCY_NAMES[code] || code; }
 
   function render(resolution) {
     el('fxh-head').innerHTML = '<th scope="col">' + t('תקופה') + '</th>'
       + selected.map(function (code) {
         const entry = daily.currencies[code];
         const unit = entry && entry.unit !== 1 ? ' ×' + entry.unit : '';
-        return '<th scope="col">' + Statso.core.escapeHtml(name(code)) + ' <span class="currency-code">' + Statso.core.escapeHtml(code + unit) + '</span></th>';
+        return '<th scope="col">' + OStat.core.escapeHtml(name(code)) + ' <span class="currency-code">' + OStat.core.escapeHtml(code + unit) + '</span></th>';
       }).join('');
     const shown = rows.slice(0, MAX_RENDERED_ROWS);
     el('fxh-body').innerHTML = shown.map(function (row) {
-      return '<tr><th scope="row" dir="ltr">' + Statso.core.escapeHtml(row.label) + '</th>'
+      return '<tr><th scope="row" dir="ltr">' + OStat.core.escapeHtml(row.label) + '</th>'
         + row.values.map(function (value) {
-          return '<td dir="ltr">' + (value ? Statso.core.formatRateSmart(value.rate) : '—') + '</td>';
+          return '<td dir="ltr">' + (value ? OStat.core.formatRateSmart(value.rate) : '—') + '</td>';
         }).join('') + '</tr>';
     }).join('');
     el('fxh-averages').innerHTML = '<div class="rent-summary-grid">' + averages.map(function (item) {
-      return '<div><span>ממוצע לתקופה · <span>' + Statso.core.escapeHtml(name(item.code)) + '</span></span><strong dir="ltr">'
-        + (item.average === null ? '—' : Statso.core.formatRateSmart(item.average)) + '</strong></div>';
+      return '<div><span>ממוצע לתקופה · <span>' + OStat.core.escapeHtml(name(item.code)) + '</span></span><strong dir="ltr">'
+        + (item.average === null ? '—' : OStat.core.formatRateSmart(item.average)) + '</strong></div>';
     }).join('') + '</div>';
     const note = resolution === 'daily'
       ? 'כל שער שפורסם בטווח. הסדרות אינן רציפות — אין פרסום בסופי שבוע ובחלק מהחגים.'
@@ -149,8 +149,8 @@
   }
 
   function subtitle() {
-    return Statso.core.formatIsoDateHe(el('fxh-from').value) + '–'
-      + Statso.core.formatIsoDateHe(el('fxh-to').value);
+    return OStat.core.formatIsoDateHe(el('fxh-from').value) + '–'
+      + OStat.core.formatIsoDateHe(el('fxh-to').value);
   }
 
   function exportRates(kind) {
@@ -158,7 +158,7 @@
     const columns = [{width: 16}].concat(selected.map(function () { return {width: 15}; }));
     if (kind === 'xlsx') {
       const sheet = {name: 'שערי חליפין', columns: columns,
-        freezeRows: 3, autoFilter: 'A3:' + Statso.xlsx.columnName(selected.length) + (3 + rows.length),
+        freezeRows: 3, autoFilter: 'A3:' + OStat.xlsx.columnName(selected.length) + (3 + rows.length),
         rows: [[{v: t('שערי חליפין היסטוריים') + ' — ' + subtitle(), s: S().title}], [],
           head().map(function (text) { return {v: text, s: S().header}; })]};
       const body = matrix();
@@ -167,20 +167,20 @@
         sheet.rows.push([{v: row[0], s: last ? S().header : S().boxed}]
           .concat(row.slice(1).map(function (cell) { return cell === '' ? '' : {v: cell.v, s: last ? S().rateBold : S().rate}; })));
       });
-      Statso.exporter.downloadWorkbook('statso-' + t('שערי חליפין') + '-' + Statso.exporter.stamp() + '.xlsx', [sheet], {title: t('שערי חליפין היסטוריים') + ' — ' + subtitle()});
+      OStat.exporter.downloadWorkbook('ostat-' + t('שערי חליפין') + '-' + OStat.exporter.stamp() + '.xlsx', [sheet], {title: t('שערי חליפין היסטוריים') + ' — ' + subtitle()});
       return;
     }
-    Statso.exporter.printDocument(t('שערי חליפין היסטוריים') + ' — ' + subtitle(),
-      Statso.exporter.documentHtml('שערי חליפין היסטוריים', subtitle(),
-        [Statso.exporter.tableHtml(head(), matrix(), t('שערי חליפין היסטוריים') + ' — ' + subtitle())]));
+    OStat.exporter.printDocument(t('שערי חליפין היסטוריים') + ' — ' + subtitle(),
+      OStat.exporter.documentHtml('שערי חליפין היסטוריים', subtitle(),
+        [OStat.exporter.tableHtml(head(), matrix(), t('שערי חליפין היסטוריים') + ' — ' + subtitle())]));
   }
 
   function copyRates() {
     if (!rows.length) { return; }
     const button = el('fxh-copy');
-    Statso.exporter.copyText(Statso.exporter.toTsv([head()].concat(matrix())))
-      .then(function () { Statso.exporter.flash(button, t('הועתק ✓')); })
-      .catch(function () { Statso.exporter.flash(button, t('ההעתקה נכשלה')); });
+    OStat.exporter.copyText(OStat.exporter.toTsv([head()].concat(matrix())))
+      .then(function () { OStat.exporter.flash(button, t('הועתק ✓')); })
+      .catch(function () { OStat.exporter.flash(button, t('ההעתקה נכשלה')); });
   }
 
   // ---------- wiring --------------------------------------------------------
@@ -188,7 +188,7 @@
     if (daily || pending) { return; }
     pending = true;
     el('fxh-error').textContent = 'טוען שערי חליפין…';
-    Statso.data.loadFxDaily().then(function (doc) {
+    OStat.data.loadFxDaily().then(function (doc) {
       daily = doc; pending = false; el('fxh-error').textContent = ''; build();
     }).catch(function () {
       pending = false; fail('לא ניתן לטעון את שערי החליפין.');
@@ -196,7 +196,7 @@
   }
 
   // Both buttons set every box and then recompute once: assigning .checked fires no 'change', so the boxes' own
-  // listeners stay quiet. A click fires no 'change' either, and that is what statso-nav.js listens to before it says
+  // listeners stay quiet. A click fires no 'change' either, and that is what ostat-nav.js listens to before it says
   // the table was updated, so the button sends one bubbling 'change' itself, after the table is built.
   function setAllCurrencies(checked, button) {
     document.querySelectorAll('#fxh-currencies input').forEach(function (box) { box.checked = checked; });
@@ -209,8 +209,8 @@
     const rates = summary.rates || [];
     el('fxh-currencies').innerHTML = rates.map(function (row, index) {
       const checked = index < 2 ? ' checked' : '';
-      return '<label class="fxh-currency"><input type="checkbox" value="' + Statso.core.escapeHtml(row.code) + '"' + checked + '> '
-        + Statso.core.escapeHtml(name(row.code)) + ' <span class="currency-code">' + Statso.core.escapeHtml(row.code) + '</span></label>';
+      return '<label class="fxh-currency"><input type="checkbox" value="' + OStat.core.escapeHtml(row.code) + '"' + checked + '> '
+        + OStat.core.escapeHtml(name(row.code)) + ' <span class="currency-code">' + OStat.core.escapeHtml(row.code) + '</span></label>';
     }).join('');
     const latest = rates.map(function (row) { return row.latest.date; }).sort();
     const starts = rates.map(function (row) { return row.first_date; }).sort();
@@ -230,11 +230,11 @@
     on('fxh-copy', 'click', copyRates);
     on('fxh-xlsx', 'click', function () { exportRates('xlsx'); });
     on('fxh-pdf', 'click', function () { exportRates('pdf'); });
-    if (Statso.i18n) { Statso.i18n.onChange(function () { if (rows.length) { build(); } }); }
+    if (OStat.i18n) { OStat.i18n.onChange(function () { if (rows.length) { build(); } }); }
     ensureData();
   }
 
-  Statso.fxhistory = {init: init, build: build, periodKey: periodKey, periodLabel: periodLabel,
+  OStat.fxhistory = {init: init, build: build, periodKey: periodKey, periodLabel: periodLabel,
     weekStart: weekStart, matrix: matrix, head: head, MAX_RENDERED_ROWS: MAX_RENDERED_ROWS,
     state: function () { return {rows: rows, averages: averages, selected: selected}; }};
 })(window);

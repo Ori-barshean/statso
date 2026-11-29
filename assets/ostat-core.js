@@ -1,6 +1,6 @@
 (function (root) {
   'use strict';
-  const Statso = root.Statso = root.Statso || {};
+  const OStat = root.OStat = root.OStat || {};
   const PRIME_SPREAD = 1.5;
   const CURRENCY_NAMES = {USD: 'דולר ארה״ב', EUR: 'אירו', GBP: 'ליש״ט', CHF: 'פרנק שווייצרי',
     JPY: 'ין יפני', CAD: 'דולר קנדי', AUD: 'דולר אוסטרלי', DKK: 'כתר דני',
@@ -224,7 +224,7 @@
     });
   }
 
-  Statso.core = {monthToOrdinal: monthToOrdinal, ordinalToMonth: ordinalToMonth, shiftMonth: shiftMonth,
+  OStat.core = {monthToOrdinal: monthToOrdinal, ordinalToMonth: ordinalToMonth, shiftMonth: shiftMonth,
     buildIndexMap: buildIndexMap, resolveIndexMonth: resolveIndexMonth, lookupChained: lookupChained,
     indexAmount: indexAmount, readingInBase: readingInBase, lookupRateAt: lookupRateAt, convertAmount: convertAmount,
     yearOverYear: yearOverYear, monthOverMonth: monthOverMonth,

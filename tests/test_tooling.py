@@ -91,7 +91,7 @@ class PrePushHookTests(unittest.TestCase):
             log = root / 'stub.log'
             env.update(PATH=str(bin_dir) + os.pathsep + env.get('PATH', ''),
                        STUB_LOG=str(log), STUB_EXIT=str(exit_code))
-            result = subprocess.run([str(HOOK), 'origin', 'https://example.invalid/statso.git'],
+            result = subprocess.run([str(HOOK), 'origin', 'https://example.invalid/ostat.git'],
                                     cwd=sub, env=env, stdin=subprocess.DEVNULL,
                                     capture_output=True, encoding='utf-8')
             lines = log.read_text().splitlines()
@@ -165,7 +165,7 @@ class StatementDateScriptTests(unittest.TestCase):
         self.assertIn('index.html changed', output)
         self.assertIn('rebuild the offline file', output)
         self.assertIn('python3 -m scripts.build_offline', output)
-        self.assertIn('~/Desktop/statso-test.html', output)
+        self.assertIn('~/Desktop/ostat-test.html', output)
 
     def test_idempotent(self):
         self.assertEqual(self.run_script('--reviewed', '--date', '2020-02-03')[0], 0)

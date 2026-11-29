@@ -1,6 +1,6 @@
 (function (root) {
   'use strict';
-  const Statso = root.Statso = root.Statso || {};
+  const OStat = root.OStat = root.OStat || {};
   const MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
   const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
   const R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
@@ -8,7 +8,7 @@
 
   // Only XML 1.0 characters, including supplementary Unicode characters.
   function escape(text) {
-    return Statso.xlsx.escapeXml(Array.from(String(text == null ? '' : text)).filter(function (ch) {
+    return OStat.xlsx.escapeXml(Array.from(String(text == null ? '' : text)).filter(function (ch) {
       const n = ch.codePointAt(0);
       return n === 9 || n === 10 || n === 13 || (n >= 32 && n <= 0xd7ff)
         || (n >= 0xe000 && n <= 0xfffd) || (n >= 0x10000 && n <= 0x10ffff);
@@ -77,7 +77,7 @@
       }).join('') + '</w:tblBorders></w:tblPr></w:style></w:styles>';
     const stamp = new Date(options.created == null ? Date.now() : options.created).toISOString();
     const core = XML + '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">'
-      + '<dc:title>' + escape(options.title) + '</dc:title><dc:language>' + escape(language) + '</dc:language><dc:creator>statso</dc:creator>'
+      + '<dc:title>' + escape(options.title) + '</dc:title><dc:language>' + escape(language) + '</dc:language><dc:creator>oStat</dc:creator>'
       + '<dcterms:created xsi:type="dcterms:W3CDTF">' + stamp + '</dcterms:created></cp:coreProperties>';
     const relStart = XML + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">';
     const parts = {
@@ -95,7 +95,7 @@
       'word/_rels/document.xml.rels': relStart + '<Relationship Id="rIdStyles" Type="' + R + '/styles" Target="styles.xml"/><Relationship Id="rIdFooter" Type="' + R + '/footer" Target="footer1.xml"/></Relationships>',
       'docProps/core.xml': core
     };
-    return Statso.xlsx.zip(Object.keys(parts).map(function (name) { return {name: name, data: Statso.xlsx.utf8(parts[name])}; }));
+    return OStat.xlsx.zip(Object.keys(parts).map(function (name) { return {name: name, data: OStat.xlsx.utf8(parts[name])}; }));
   }
-  Statso.docx = {build: build, MIME: MIME};
+  OStat.docx = {build: build, MIME: MIME};
 })(window);

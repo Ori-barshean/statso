@@ -11,9 +11,9 @@ class A11ySourceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.html = (ROOT / "index.html").read_text(encoding="utf-8")
-        cls.css = (ROOT / "assets/statso.css").read_text(encoding="utf-8")
-        cls.nav = (ROOT / "assets/statso-nav.js").read_text(encoding="utf-8")
-        cls.guides = (ROOT / "assets/statso-guides.js").read_text(encoding="utf-8")
+        cls.css = (ROOT / "assets/ostat.css").read_text(encoding="utf-8")
+        cls.nav = (ROOT / "assets/ostat-nav.js").read_text(encoding="utf-8")
+        cls.guides = (ROOT / "assets/ostat-guides.js").read_text(encoding="utf-8")
 
     # ---------- skip link ---------------------------------------------------
 
@@ -40,10 +40,10 @@ class A11ySourceTests(unittest.TestCase):
         self.assertIn(".focus(", self.nav)
         self.assertEqual(self.nav.count("root.scrollTo(0, 0)"), 1)
         self.assertEqual(self.guides.count("root.scrollTo(0, 0)"), 2)
-        self.assertIn("Statso.nav = {route: route, init: init, toolRoutes: toolRoutes, focusView: focusView}", self.nav)
+        self.assertIn("OStat.nav = {route: route, init: init, toolRoutes: toolRoutes, focusView: focusView}", self.nav)
 
     def test_guides_call_into_nav_focus(self):
-        self.assertEqual(self.guides.count("Statso.nav.focusView"), 4)  # guard + call, in both showGuide and showIndex
+        self.assertEqual(self.guides.count("OStat.nav.focusView"), 4)  # guard + call, in both showGuide and showIndex
         self.assertIn("function showGuide(guideId, fromRoute)", self.guides)
         self.assertIn("function showIndex(fromRoute)", self.guides)
         self.assertNotIn("addEventListener('click', showIndex)", self.guides)
@@ -70,9 +70,9 @@ window.addEventListener = () => {};
 window.scrollTo = () => {};
 window.requestAnimationFrame = fn => fn();
 window.setTimeout = fn => fn();
-window.Statso = {i18n: {t: text => 'shown:' + text, onChange(fn) { languageListener = fn; }}};
+window.OStat = {i18n: {t: text => 'shown:' + text, onChange(fn) { languageListener = fn; }}};
 require(%s);
-const S = window.Statso, seen = {};
+const S = window.OStat, seen = {};
 S.nav.init();
 seen.home = document.title;
 window.location.hash = '#/about'; S.nav.route();
@@ -82,13 +82,13 @@ seen.afterLanguageChange = document.title;
 window.location.hash = '#/'; S.nav.route();
 seen.homeAgain = document.title;
 process.stdout.write(JSON.stringify(seen));
-""" % json.dumps(str(ROOT / "assets/statso-nav.js"))
+""" % json.dumps(str(ROOT / "assets/ostat-nav.js"))
         seen = json.loads(subprocess.run(
             ["node", "-e", script], check=True, capture_output=True, text=True, encoding="utf-8"
         ).stdout)
         self.assertEqual(seen["home"], "shown:site-title-he")
-        self.assertEqual(seen["about"], "about \u2014 statso")
-        self.assertEqual(seen["afterLanguageChange"], "renamed \u2014 statso")
+        self.assertEqual(seen["about"], "about \u2014 oStat")
+        self.assertEqual(seen["afterLanguageChange"], "renamed \u2014 oStat")
         self.assertEqual(seen["homeAgain"], "shown:site-title-he")
 
     def test_exchange_rate_table_cells_carry_no_title_attribute(self):
@@ -97,7 +97,7 @@ process.stdout.write(JSON.stringify(seen));
         script = """
 global.window = {};
 require(%s); require(%s);
-const S = window.Statso;
+const S = window.OStat;
 const doc = {years: [2025, 2024], rates: [
   {code: 'USD', unit: 1, latest: {rate: 3.078, date: '2026-10-12'}, years: [
     {year_end: {rate: 3.19, date: '2025-12-31'}, average: 3.4529, count: 246},
@@ -105,7 +105,7 @@ const doc = {years: [2025, 2024], rates: [
   {code: 'JPY', unit: 100, latest: null, years: [null, {year_end: null, average: 2.1, count: 5}]}]};
 const rows = doc.rates.map(row => S.fxtable.buildRow(row, doc.years.length));
 process.stdout.write(JSON.stringify({rows}));
-""" % (json.dumps(str(ROOT / "assets/statso-core.js")), json.dumps(str(ROOT / "assets/statso-fxtable.js")))
+""" % (json.dumps(str(ROOT / "assets/ostat-core.js")), json.dumps(str(ROOT / "assets/ostat-fxtable.js")))
         rows = json.loads(subprocess.run(
             ["node", "-e", script], check=True, capture_output=True, text=True, encoding="utf-8"
         ).stdout)["rows"]
@@ -146,7 +146,7 @@ global.document = {title: 't', addEventListener(type, fn) { listeners[type] = fn
   return {hidden: false, addEventListener() {}, querySelectorAll() { return []; }}; },
  querySelector() { return null; }, querySelectorAll() { return []; }};
 require(%s);
-window.Statso.nav.init();
+window.OStat.nav.init();
 const seen = {};
 const runLive = () => timers.filter(t => t.live).forEach(t => { t.live = false; t.fn(); });
 listeners.input({target: elsewhere}); runLive(); seen.unrelated = live.textContent;
@@ -157,7 +157,7 @@ runLive(); seen.afterPause = live.textContent;
 timers.length = 0;
 listeners.change({target: field}); runLive(); seen.repeatedChangeKeepsSameText = live.textContent;
 process.stdout.write(JSON.stringify(seen));
-""" % json.dumps(str(ROOT / "assets/statso-nav.js"))
+""" % json.dumps(str(ROOT / "assets/ostat-nav.js"))
         seen = json.loads(subprocess.run(
             ["node", "-e", script], check=True, capture_output=True, text=True, encoding="utf-8"
         ).stdout)
@@ -186,7 +186,7 @@ const button = {textContent: 'copy to excel', disabled: false, appendChild: kid 
  removeAttribute: name => { delete attributes[name]; }};
 const shown = () => button.textContent + kids.map(kid => kid.textContent).join('');
 const seen = {};
-const flash = window.Statso.exporter.flash;
+const flash = window.OStat.exporter.flash;
 flash(button, 'copied \u2713');
 seen.label = shown(); seen.name = button.textContent; seen.tickHidden = kids.length === 1 && kids[0].attrs['aria-hidden'] === 'true'; seen.disabled = button.disabled; seen.spoken = live.textContent;
 flash(button, 'again');                      // ignored while the first is showing
@@ -194,7 +194,7 @@ seen.secondPressIgnored = shown() === 'copied \u2713' && timers.length === 2;
 timers.forEach(fn => fn());
 seen.restored = button.textContent; seen.flashingCleared = !('data-flashing' in attributes); seen.cleared = live.textContent;
 process.stdout.write(JSON.stringify(seen));
-""" % json.dumps(str(ROOT / "assets/statso-export.js"))
+""" % json.dumps(str(ROOT / "assets/ostat-export.js"))
         seen = json.loads(subprocess.run(
             ["node", "-e", script], check=True, capture_output=True, text=True, encoding="utf-8"
         ).stdout)
@@ -209,8 +209,8 @@ process.stdout.write(JSON.stringify(seen));
         self.assertEqual(seen["cleared"], "")
 
     def test_rent_periods_name_themselves_and_keep_keyboard_focus(self):
-        rent = (ROOT / "assets/statso-rent.js").read_text(encoding="utf-8")
-        language = (ROOT / "assets/statso-lang-en.js").read_text(encoding="utf-8")
+        rent = (ROOT / "assets/ostat-rent.js").read_text(encoding="utf-8")
+        language = (ROOT / "assets/ostat-lang-en.js").read_text(encoding="utf-8")
         # each period is a named group, and its remove button is named from its
         # own visible text plus the period title (WCAG 2.5.3 label in name)
         self.assertIn('role="group" aria-labelledby="', rent)
@@ -224,7 +224,7 @@ process.stdout.write(JSON.stringify(seen));
         self.assertIn("renumberOptionRows();", rent)
 
     def test_rent_edits_patch_the_tables_in_place_so_focus_and_clicks_survive(self):
-        rent = (ROOT / "assets/statso-rent.js").read_text(encoding="utf-8")
+        rent = (ROOT / "assets/ostat-rent.js").read_text(encoding="utf-8")
         render = rent[rent.index("  function render() {"):rent.index("  // One listener on the container")]
         # the tables are rebuilt only when their shape changed, never on an edit that only changes numbers
         self.assertEqual(render.count("host.innerHTML = periods.map(periodHtml).join('')"), 1)
@@ -257,10 +257,10 @@ const holder = {children: [{text: 'old'}], hidden: true, appendChild(node) { thi
  set textContent(value) { this.children = []; }};
 global.document = {getElementById: id => id === 'chart-alt-events' ? holder : null,
  createTextNode: text => ({text}), createElement: () => ({attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, textContent: ''})};
-window.Statso = {i18n: {onChange() {}, t: text => text}};
+window.OStat = {i18n: {onChange() {}, t: text => text}};
 require(%s);
 require(%s);
-const S = window.Statso, seen = {};
+const S = window.OStat, seen = {};
 const flat = () => holder.children.map(node => node.text !== undefined ? node.text : node.textContent).join('');
 S.chart.describeEvents([{month: '2008-09'}, {month: '2010-01'}, {month: '2020-03'}]);
 seen.some = flat(); seen.someHidden = holder.hidden;
@@ -269,7 +269,7 @@ seen.none = flat(); seen.noneHidden = holder.hidden;
 S.chart.describeEvents(S.chart.EVENTS.map(event => ({month: event.month})));
 seen.all = flat();
 process.stdout.write(JSON.stringify(seen));
-""" % (json.dumps(str(ROOT / "assets/statso-core.js")), json.dumps(str(ROOT / "assets/statso-chart.js")))
+""" % (json.dumps(str(ROOT / "assets/ostat-core.js")), json.dumps(str(ROOT / "assets/ostat-chart.js")))
         seen = json.loads(subprocess.run(
             ["node", "-e", script], check=True, capture_output=True, text=True, encoding="utf-8"
         ).stdout)
@@ -282,7 +282,7 @@ process.stdout.write(JSON.stringify(seen));
         canvas = re.search(r'<canvas id="cpi-chart"[^>]*>', self.html).group(0)
         self.assertIn('tabindex="0"', canvas)
         self.assertRegex(self.html, r'<p class="sr-only" id="chart-alt-events" hidden></p>')
-        language = (ROOT / "assets/statso-lang-en.js").read_text(encoding="utf-8")
+        language = (ROOT / "assets/ostat-lang-en.js").read_text(encoding="utf-8")
         self.assertIn("'אירועים המסומנים בתרשים:':", language)
 
     def test_guide_copy_buttons_cannot_get_stuck_on_their_confirmation(self):
@@ -302,8 +302,8 @@ process.stdout.write(JSON.stringify(seen));
         self.assertNotIn("aria-live", counter)
         self.assertNotIn("role=", counter)
         self.assertRegex(self.html, r'id="contact-message-limit" role="status" aria-live="polite"')
-        contact = (ROOT / "assets/statso-contact.js").read_text(encoding="utf-8")
-        language = (ROOT / "assets/statso-lang-en.js").read_text(encoding="utf-8")
+        contact = (ROOT / "assets/ostat-contact.js").read_text(encoding="utf-8")
+        language = (ROOT / "assets/ostat-lang-en.js").read_text(encoding="utf-8")
         for message in re.findall(r"const LIMIT_(?:NEAR|REACHED) = '([^']+)'", contact):
             self.assertIn("'" + message + "':", language)
         self.assertEqual(len(re.findall(r"const LIMIT_(?:NEAR|REACHED) =", contact)), 2)
@@ -466,22 +466,22 @@ process.stdout.write(JSON.stringify(seen));
         self.assertIn(".nav-submenu", block)
 
     def test_chart_skips_its_draw_in_animation_under_reduced_motion(self):
-        chart = (ROOT / "assets/statso-chart.js").read_text(encoding="utf-8")
+        chart = (ROOT / "assets/ostat-chart.js").read_text(encoding="utf-8")
         self.assertIn("(prefers-reduced-motion: reduce)", chart)
         self.assertIn("config.options.animation = false", chart)
 
     def test_chart_draws_in_over_200ms_unless_motion_is_reduced(self):
         script = """
 global.window = {};
-window.Statso = {i18n: {onChange() {}, t: text => text}};
+window.OStat = {i18n: {onChange() {}, t: text => text}};
 global.document = {getElementById: () => null};
 require(%s); require(%s);
 const rows = [{year: 2020, month: '2020-01', chained_1951_09: 100}, {year: 2020, month: '2020-02', chained_1951_09: 101}];
-const normal = window.Statso.chart.buildConfig(rows, null).options.animation;
+const normal = window.OStat.chart.buildConfig(rows, null).options.animation;
 window.matchMedia = q => ({matches: q === '(prefers-reduced-motion: reduce)'});
-const reduced = window.Statso.chart.buildConfig(rows, null).options.animation;
+const reduced = window.OStat.chart.buildConfig(rows, null).options.animation;
 process.stdout.write(JSON.stringify([normal, reduced]));
-""" % (json.dumps(str(ROOT / "assets/statso-core.js")), json.dumps(str(ROOT / "assets/statso-chart.js")))
+""" % (json.dumps(str(ROOT / "assets/ostat-core.js")), json.dumps(str(ROOT / "assets/ostat-chart.js")))
         animations = json.loads(subprocess.run(
             ["node", "-e", script], check=True, capture_output=True, text=True, encoding="utf-8"
         ).stdout)
@@ -508,21 +508,21 @@ window.addEventListener = (type, fn) => { listeners[type] = fn; };
 window.scrollTo = () => {};
 window.requestAnimationFrame = fn => fn();
 window.setTimeout = fn => fn();
-window.Statso = {i18n: {t: s => s, onChange() {}}};
+window.OStat = {i18n: {t: s => s, onChange() {}}};
 window.ResizeObserver = class { constructor(fn) { observerCallback = fn; } observe(el) { observed = el; } };
 require(%s);
-window.Statso.nav.init();
+window.OStat.nav.init();
 const seen = {initial: props['--header-height'], observedHeader: observed === header};
 height = 131.2; observerCallback(); seen.resized = props['--header-height'];
 height = 90.1; docListeners.keydown.fn({key: 'a'}); seen.otherKeyIgnored = props['--header-height'];
 docListeners.keydown.fn({key: 'Tab'}); seen.measuredBeforeTab = props['--header-height'];
 seen.tabCapture = docListeners.keydown.capture === true; seen.resizeAlways = typeof listeners.resize === 'function';
 delete window.ResizeObserver; height = 68.4;
-window.Statso.nav.init(); seen.fallbackInitial = props['--header-height'];
+window.OStat.nav.init(); seen.fallbackInitial = props['--header-height'];
 seen.resizeListener = typeof listeners.resize === 'function';
 height = 131.2; listeners.resize(); seen.fallbackResized = props['--header-height'];
 process.stdout.write(JSON.stringify(seen));
-""" % json.dumps(str(ROOT / "assets/statso-nav.js"))
+""" % json.dumps(str(ROOT / "assets/ostat-nav.js"))
         seen = json.loads(subprocess.run(
             ["node", "-e", script], check=True, capture_output=True, text=True, encoding="utf-8"
         ).stdout)
@@ -550,10 +550,10 @@ global.document = {title: 'site', addEventListener(type, fn, capture) { docListe
 window.location = {hash: '#/'};
 window.addEventListener = (type, fn) => { listeners[type] = fn; };
 window.scrollTo = () => {}; window.requestAnimationFrame = fn => fn(); window.setTimeout = fn => fn();
-window.Statso = {i18n: {t: s => s, onChange() {}}};
+window.OStat = {i18n: {t: s => s, onChange() {}}};
 window.ResizeObserver = class { constructor(fn) { observerCallback = fn; } observe() {} };
 require(%s);
-window.Statso.nav.init();
+window.OStat.nav.init();
 const state = () => [classes.has('is-tall'), props['--header-height']];
 const seen = {normal: state()};
 height = 282.8; observerCallback(); seen.tall = state();
@@ -569,7 +569,7 @@ window.innerHeight = undefined; listeners.resize(); seen.noWindowHeight = state(
 viewport = 800; height = 0; listeners.resize(); seen.hiddenHeader = state();
 delete header.classList; height = 400; listeners.resize(); seen.noClassList = state();
 process.stdout.write(JSON.stringify(seen));
-""" % json.dumps(str(ROOT / "assets/statso-nav.js"))
+""" % json.dumps(str(ROOT / "assets/ostat-nav.js"))
         seen = json.loads(subprocess.run(
             ["node", "-e", script], check=True, capture_output=True, text=True, encoding="utf-8"
         ).stdout)
@@ -631,7 +631,7 @@ global.document = {activeElement: outside, getElementById: id => els[id],
  documentElement: {setAttribute() {}},
  body: {nodeType: 1, tagName: 'BODY', hasAttribute: () => false, firstChild: null, querySelectorAll: () => []}};
 require(%s);
-const S = window.Statso; S.i18n.init();
+const S = window.OStat; S.i18n.init();
 const open = () => button.handlers.click({stopPropagation() {}});
 const seen = {};
 open(); choices[0].focus(); listeners.keydown({key: 'Escape'});
@@ -642,7 +642,7 @@ open(); choices[1].focus(); choices[1].handlers.click();
 seen.choice = menu.hidden && document.activeElement === button;
 seen.language = S.i18n.current();
 process.stdout.write(JSON.stringify(seen));
-""" % json.dumps(str(ROOT / "assets/statso-i18n.js"))
+""" % json.dumps(str(ROOT / "assets/ostat-i18n.js"))
         seen = json.loads(subprocess.run(
             ["node", "-e", script], check=True, capture_output=True, text=True, encoding="utf-8"
         ).stdout)
@@ -685,7 +685,7 @@ els['contact-email'].value = 'person@example.test';
 els['contact-email'].validity.typeMismatch = false;
 const missingMessage = submit();
 process.stdout.write(JSON.stringify({empty, corrected, missingEmail, malformedEmail, missingMessage}));
-""" % json.dumps(str(ROOT / 'assets/statso-contact.js'))
+""" % json.dumps(str(ROOT / 'assets/ostat-contact.js'))
         seen = json.loads(subprocess.run(
             ['node', '-e', script], check=True, capture_output=True, text=True, encoding='utf-8'
         ).stdout)
@@ -746,7 +746,7 @@ async function run(fail) {
 }
 process.stdout.write(JSON.stringify({success: await run(false), failure: await run(true)}));
 })().catch(error => { console.error(error); process.exit(1); });
-""" % json.dumps(str(ROOT / "assets/statso-contact.js"))
+""" % json.dumps(str(ROOT / "assets/ostat-contact.js"))
         seen = json.loads(subprocess.run(
             ["node", "-e", script], check=True, capture_output=True, text=True, encoding="utf-8"
         ).stdout)
@@ -763,7 +763,7 @@ process.stdout.write(JSON.stringify({success: await run(false), failure: await r
         self.assertTrue(seen['failure']['disabledRemoved'])
         self.assertEqual(seen['failure']['restored'], 'שלח')
         self.assertIn('.contact-submit[aria-disabled="true"]', self.css)
-        self.assertNotIn('button.disabled', (ROOT / 'assets/statso-contact.js').read_text(encoding='utf-8'))
+        self.assertNotIn('button.disabled', (ROOT / 'assets/ostat-contact.js').read_text(encoding='utf-8'))
 
     def test_current_page_is_marked_without_color_in_forced_colors(self):
         block = re.search(r'@media \(forced-colors: active\) \{(.*?)\}\s*\}', self.css, re.DOTALL).group(1)
@@ -771,7 +771,7 @@ process.stdout.write(JSON.stringify({success: await run(false), failure: await r
         self.assertIn('border-block-end: 3px solid CanvasText', block)
 
     def test_month_inputs_show_their_format(self):
-        rent = (ROOT / 'assets/statso-rent.js').read_text(encoding='utf-8')
+        rent = (ROOT / 'assets/ostat-rent.js').read_text(encoding='utf-8')
         for source, count in [(self.html, 4), (rent, 2)]:
             self.assertNotIn('type="month"', source)
             tags = re.findall(r'<input[^>]*(?:id="tr-(?:base-start|base-end|export-from|export-to)"|class="tr-opt-(?:start|end)")[^>]*>', source)
@@ -788,9 +788,9 @@ const translations = {'סיכום הנתונים בטווח שנבחר:': 'Data 
  'ציר שמאלי': 'left axis', 'ציר ימני': 'right axis', 'ערך ראשון': 'first value', 'ערך אחרון': 'last value',
  'ערך נמוך ביותר': 'lowest value', 'ערך גבוה ביותר': 'highest value', 'אין נתונים בטווח שנבחר': 'no data in the selected range'};
 global.window = {setTimeout() { throw new Error('timer'); },
- Statso: {i18n: {onChange() {}, t: s => translations[s] || s}}};
+ OStat: {i18n: {onChange() {}, t: s => translations[s] || s}}};
 require(%s); require(%s);
-const C = window.Statso.chart;
+const C = window.OStat.chart;
 const rows = ['2019-01','2019-02','2019-03','2019-04','2019-05'].map(month => ({month}));
 const series = [{label: 'CPI', data: [40962585.6, 5, 3], axis: 'left', visible: true},
  {label: 'Build', data: [null, 8, 9], axis: 'right', visible: false}];
@@ -803,7 +803,7 @@ process.stdout.write(JSON.stringify({neutral: C.sliderState(rows.slice(0,3),seri
  nonfinite: C.seriesExtremes(rows,[Infinity,NaN]),
  summary: C.summaryText(rows.slice(0,3),series), emptySeries: C.summaryText(rows,[{label:'Empty',data:[],axis:'right'}]),
  noRows: C.summaryText([],series), noSeries: C.summaryText(rows,[])}));
-""" % (json.dumps(str(ROOT / 'assets/statso-core.js')), json.dumps(str(ROOT / 'assets/statso-chart.js')))
+""" % (json.dumps(str(ROOT / 'assets/ostat-core.js')), json.dumps(str(ROOT / 'assets/ostat-chart.js')))
         seen = json.loads(subprocess.run(['node', '-e', script], check=True, capture_output=True, text=True).stdout)
         self.assertEqual(seen['neutral'], dict(min=0, max=2, value=2, valuetext='none', disabled=False))
         self.assertEqual(seen['selected'], dict(min=0, max=2, value=1, valuetext=seen['announcement'], disabled=False))
@@ -825,8 +825,8 @@ process.stdout.write(JSON.stringify({neutral: C.sliderState(rows.slice(0,3),seri
     def test_chart_month_slider_stays_in_step_with_the_canvas(self):
         script = """
 let languageListener, language = 'he';
-global.window = {Statso: {i18n: {onChange(fn) { languageListener = fn; },
- t: s => ({'מדד המחירים לצרכן': 'CPI', 'מדד תשומות הבנייה למגורים': 'Build', 'קורונה': 'Covid'})[s] || (language === 'en' ? window.Statso.lang.en[s] : s) || s}}};
+global.window = {OStat: {i18n: {onChange(fn) { languageListener = fn; },
+ t: s => ({'מדד המחירים לצרכן': 'CPI', 'מדד תשומות הבנייה למגורים': 'Build', 'קורונה': 'Covid'})[s] || (language === 'en' ? window.OStat.lang.en[s] : s) || s}}};
 const timers = [];
 window.setTimeout = (fn, ms) => { timers.push({fn, ms, live: true}); return timers.length; };
 window.clearTimeout = id => { if (timers[id - 1]) { timers[id - 1].live = false; } };
@@ -855,7 +855,7 @@ window.Chart = class {
  destroy() { this.destroyed = true; }
 };
 require(%s); require(%s); require(%s);
-const S = window.Statso;
+const S = window.OStat;
 const rows = Array.from({length: 24}, (_, i) => ({year: 2019 + Math.floor(i / 12),
  month: String(2019 + Math.floor(i / 12)) + '-' + String(i %% 12 + 1).padStart(2, '0'), chained_1951_09: 100 + i}));
 const construction = rows.slice(12).map((row, i) => ({...row, chained_1950_07: 2000 + i}));
@@ -899,7 +899,7 @@ els['chart-start-year'].value = '2020';
 language = 'en'; languageListener(); seen.english = snapshot(); seen.invalidKeptChart = charts[charts.length-1] === chart;
 S.chart.render([],[]); seen.empty = snapshot();
 process.stdout.write(JSON.stringify(seen));
-""" % tuple(json.dumps(str(ROOT / ('assets/statso-' + name + '.js'))) for name in ('core','chart','lang-en'))
+""" % tuple(json.dumps(str(ROOT / ('assets/ostat-' + name + '.js'))) for name in ('core','chart','lang-en'))
         seen = json.loads(subprocess.run(['node', '-e', script], check=True, capture_output=True, text=True).stdout)
         initial = seen['initial']
         self.assertEqual((initial['min'], initial['max'], initial['value']), ('0', '23', '23'))
@@ -953,8 +953,8 @@ process.stdout.write(JSON.stringify(seen));
         self.assertIn('<div class="chart-month-track" dir="ltr">', self.html)
         self.assertIn('<input id="chart-month" type="range" min="0" max="0" step="1" value="0" disabled>', self.html)
         self.assertIn('<p class="sr-only" id="chart-alt-summary" hidden></p>', self.html)
-        chart = (ROOT / 'assets/statso-chart.js').read_text(encoding='utf-8')
-        language = (ROOT / 'assets/statso-lang-en.js').read_text(encoding='utf-8')
+        chart = (ROOT / 'assets/ostat-chart.js').read_text(encoding='utf-8')
+        language = (ROOT / 'assets/ostat-lang-en.js').read_text(encoding='utf-8')
         for literal in re.findall(r"'([^'\n]*)'", chart):
             if re.search(r'[֐-׿]', literal):
                 self.assertIn("'" + literal.strip() + "':", language)
@@ -1013,7 +1013,7 @@ process.stdout.write(JSON.stringify(seen));
         self.assertNotRegex(en, r'[֐-׿]')
         self.assertNotIn('data-lang', notice)
         self.assertIn('.noscript-notice', self.css)
-        self.assertIn('NOSCRIPT: true', (ROOT / 'assets/statso-i18n.js').read_text())
+        self.assertIn('NOSCRIPT: true', (ROOT / 'assets/ostat-i18n.js').read_text())
 
     def test_print_sheet_tables_have_captions_and_column_scope(self):
         script = """
@@ -1023,7 +1023,7 @@ const classes = new Set();
 global.document = {title: 'Original', getElementById: () => container,
  body: {classList: {add(s) { classes.add(s); }, remove(s) { classes.delete(s); }}}};
 require(%s); require(%s); require(%s);
-const S = window.Statso, seen = {prints: []};
+const S = window.OStat, seen = {prints: []};
 seen.table = S.exporter.tableHtml(['a','b'], [['x',1.5]], 'Cap & <b>');
 seen.noCaption = S.exporter.tableHtml(['a'], [['x']]);
 let lang = 'en';
@@ -1034,7 +1034,7 @@ S.exporter.printDocument('Doc', 'Content');
 seen.restored = {title:document.title,printing:classes.has('is-printing'),listener:window.afterprint};
 lang = 'he'; S.exporter.printDocument('Doc', 'Content');
 process.stdout.write(JSON.stringify(seen));
-""" % tuple(json.dumps(str(ROOT / ('assets/statso-' + name + '.js'))) for name in ('core', 'xlsx', 'export'))
+""" % tuple(json.dumps(str(ROOT / ('assets/ostat-' + name + '.js'))) for name in ('core', 'xlsx', 'export'))
         seen = json.loads(subprocess.run(['node', '-e', script], check=True, capture_output=True, text=True).stdout)
         self.assertEqual(seen['table'], '<table><caption class="sr-only">Cap &amp; &lt;b&gt;</caption><thead><tr>'
                          '<th scope="col">a</th><th scope="col">b</th></tr></thead><tbody><tr><td>x</td>'
@@ -1047,10 +1047,10 @@ process.stdout.write(JSON.stringify(seen));
 
     def test_chart_keyboard_helpers_are_pure(self):
         script = """
-global.window = {Statso: {i18n: {onChange() {}, t: s => ({'קורונה': 'Covid'})[s] || s}}};
+global.window = {OStat: {i18n: {onChange() {}, t: s => ({'קורונה': 'Covid'})[s] || s}}};
 global.document = {getElementById: () => null};
 require(%s); require(%s);
-const {nextIndex, announcementText} = window.Statso.chart;
+const {nextIndex, announcementText} = window.OStat.chart;
 // Calling the helpers must never need a document or schedule a timer.
 global.document = new Proxy({}, {get() { throw new Error('DOM access'); }});
 window.setTimeout = () => { throw new Error('timer'); };
@@ -1069,7 +1069,7 @@ process.stdout.write(JSON.stringify({indices: cases.map(c => nextIndex(...c)),
  noParts: text([{...cpi, visible: false}, {...build, data: [Infinity]}]),
  undefinedValue: text([{...build, data: []}]), nanValue: text([{...build, data: [NaN]}]),
  missing: announcementText(rows, [cpi, build], 10)}));
-""" % (json.dumps(str(ROOT / 'assets/statso-core.js')), json.dumps(str(ROOT / 'assets/statso-chart.js')))
+""" % (json.dumps(str(ROOT / 'assets/ostat-core.js')), json.dumps(str(ROOT / 'assets/ostat-chart.js')))
         seen = json.loads(subprocess.run(
             ["node", "-e", script], check=True, capture_output=True, text=True, encoding="utf-8"
         ).stdout)
@@ -1085,7 +1085,7 @@ process.stdout.write(JSON.stringify({indices: cases.map(c => nextIndex(...c)),
     def test_chart_keys_tooltip_announcement_and_series_toggle(self):
         script = """
 let languageListener;
-global.window = {Statso: {i18n: {onChange(fn) { languageListener = fn; },
+global.window = {OStat: {i18n: {onChange(fn) { languageListener = fn; },
  t: s => ({'מדד המחירים לצרכן': 'CPI', 'מדד תשומות הבנייה למגורים': 'Build', 'קורונה': 'Covid'})[s] || s}}};
 const timers = [];
 window.setTimeout = (fn, ms) => { timers.push({fn, ms, live: true}); return timers.length; };
@@ -1114,7 +1114,7 @@ window.Chart = class {
  destroy() { this.destroyed = true; }
 };
 require(%s); require(%s);
-const S = window.Statso;
+const S = window.OStat;
 const rows = Array.from({length: 24}, (_, i) => ({year: 2019 + Math.floor(i / 12),
  month: String(2019 + Math.floor(i / 12)) + '-' + String(i %% 12 + 1).padStart(2, '0'), chained_1951_09: 100 + i}));
 const construction = rows.slice(12).map((row, i) => ({...row, chained_1950_07: 2000 + i}));
@@ -1163,7 +1163,7 @@ seen.onlyCpi = !cpi.label.hidden && input.label.hidden;
 els['chart-end-year'].value = '2020'; S.chart.onRangeChange();
 seen.bothControls = !cpi.label.hidden && !input.label.hidden && !input.checked;
 process.stdout.write(JSON.stringify(seen));
-""" % (json.dumps(str(ROOT / 'assets/statso-core.js')), json.dumps(str(ROOT / 'assets/statso-chart.js')))
+""" % (json.dumps(str(ROOT / 'assets/ostat-core.js')), json.dumps(str(ROOT / 'assets/ostat-chart.js')))
         seen = json.loads(subprocess.run(
             ["node", "-e", script], check=True, capture_output=True, text=True, encoding="utf-8"
         ).stdout)
@@ -1203,7 +1203,7 @@ process.stdout.write(JSON.stringify(seen));
         script = """
 let language = 'he';
 const labels = {he: {a: 'CPI-he', b: 'Build-he'}, en: {a: 'CPI-en', b: 'Build-en'}};
-global.window = {Statso: {i18n: {onChange() {},
+global.window = {OStat: {i18n: {onChange() {},
  t: s => ({'מדד המחירים לצרכן': labels[language].a, 'מדד תשומות הבנייה למגורים': labels[language].b})[s] || s}}};
 const timers = [];
 window.setTimeout = (fn, ms) => { timers.push({fn, ms, live: true}); return timers.length; };
@@ -1231,7 +1231,7 @@ window.Chart = class {
  destroy() {}
 };
 require(%s); require(%s);
-const S = window.Statso;
+const S = window.OStat;
 const rows = Array.from({length: 24}, (_, i) => ({year: 2019 + Math.floor(i / 12),
  month: String(2019 + Math.floor(i / 12)) + '-' + String(i %% 12 + 1).padStart(2, '0'), chained_1951_09: 100 + i}));
 const construction = rows.slice(12).map((row, i) => ({...row, chained_1950_07: 2000 + i}));
@@ -1252,7 +1252,7 @@ chart.tooltip.setActiveElements([], {x: 0, y: 0}); chart.setActiveElements([]);
 seen.boundaryPrevented = key('End');
 seen.restored = chart.tooltip.active.length; seen.restoredQuiet = timers.filter(t => t.live).length === 0 && live.textContent === '';
 process.stdout.write(JSON.stringify(seen));
-""" % (json.dumps(str(ROOT / 'assets/statso-core.js')), json.dumps(str(ROOT / 'assets/statso-chart.js')))
+""" % (json.dumps(str(ROOT / 'assets/ostat-core.js')), json.dumps(str(ROOT / 'assets/ostat-chart.js')))
         seen = json.loads(subprocess.run(
             ["node", "-e", script], check=True, capture_output=True, text=True, encoding="utf-8"
         ).stdout)
@@ -1280,12 +1280,12 @@ global.window = {location: {search: '', href: 'https://x.test/'}, history: {repl
 global.document = {body, addEventListener() {}, getElementById: () => null, querySelector: () => null,
  querySelectorAll: () => [], documentElement: {setAttribute() {}}};
 require(%s); require(%s);
-const S = window.Statso, seen = {};
+const S = window.OStat, seen = {};
 S.i18n.init();
 S.i18n.set('en'); seen.english = attrs['aria-label']; seen.contentUntouched = text.nodeValue;
 S.i18n.set('he'); seen.hebrewAgain = attrs['aria-label'];
 process.stdout.write(JSON.stringify(seen));
-""" % (json.dumps(str(ROOT / "assets/statso-lang-en.js")), json.dumps(str(ROOT / "assets/statso-i18n.js")))
+""" % (json.dumps(str(ROOT / "assets/ostat-lang-en.js")), json.dumps(str(ROOT / "assets/ostat-i18n.js")))
         seen = json.loads(subprocess.run(
             ["node", "-e", script], check=True, capture_output=True, text=True, encoding="utf-8"
         ).stdout)
@@ -1295,11 +1295,11 @@ process.stdout.write(JSON.stringify(seen));
         script = """
 global.window = {};
 require(%s);
-const L = window.Statso.lang;
+const L = window.OStat.lang;
 const t = s => { for (const rule of L.enPatterns) { if (rule[0].test(s)) { return s.replace(rule[0], rule[1]); } } return s; };
 process.stdout.write(JSON.stringify([t('אין שער לדולר ארה״ב לפני 15/05/1948.'), t('אין נתוני שער עבור אירו.'),
  t('אין נתוני שער עבור XYZ.')]));
-""" % json.dumps(str(ROOT / "assets/statso-lang-en.js"))
+""" % json.dumps(str(ROOT / "assets/ostat-lang-en.js"))
         seen = json.loads(subprocess.run(
             ["node", "-e", script], check=True, capture_output=True, text=True, encoding="utf-8"
         ).stdout)
@@ -1308,19 +1308,19 @@ process.stdout.write(JSON.stringify([t('אין שער לדולר ארה״ב לפ
     def test_chart_event_labels_and_series_do_not_rely_on_low_contrast_or_color_alone(self):
         # The event chips are canvas text, which axe cannot see: white 11px labels on the chip colour
         # need 4.5:1, and the line in that colour needs 3:1. The second series is also dashed.
-        chart = (ROOT / "assets/statso-chart.js").read_text(encoding="utf-8")
+        chart = (ROOT / "assets/ostat-chart.js").read_text(encoding="utf-8")
         color = re.search(r"const EVENT_COLOR = '(#[0-9a-fA-F]{6})'", chart).group(1)
         self.assertGreaterEqual(self._contrast('#ffffff', color), 4.5, f"white on {color}")
         script = """
 global.window = {};
-window.Statso = {i18n: {onChange() {}, t: text => text}};
+window.OStat = {i18n: {onChange() {}, t: text => text}};
 global.document = {getElementById: () => null};
 require(%s); require(%s);
 const rows = [{year: 2020, month: '2020-01', chained_1951_09: 100}, {year: 2020, month: '2020-02', chained_1951_09: 101}];
 const construction = rows.map(row => ({...row, chained_1950_07: 2000}));
-const datasets = window.Statso.chart.buildConfig(rows, construction).data.datasets;
+const datasets = window.OStat.chart.buildConfig(rows, construction).data.datasets;
 process.stdout.write(JSON.stringify(datasets.map(d => ({dash: d.borderDash || null, color: d.borderColor}))));
-""" % (json.dumps(str(ROOT / "assets/statso-core.js")), json.dumps(str(ROOT / "assets/statso-chart.js")))
+""" % (json.dumps(str(ROOT / "assets/ostat-core.js")), json.dumps(str(ROOT / "assets/ostat-chart.js")))
         datasets = json.loads(subprocess.run(
             ["node", "-e", script], check=True, capture_output=True, text=True, encoding="utf-8"
         ).stdout)
@@ -1336,13 +1336,13 @@ global.window = {};
 require(%s);
 const target = {attrs: {}, textContent: '', setAttribute(name, value) { this.attrs[name] = value; this.order = (this.order || []).concat(name + (this.textContent === '' ? '@empty' : '@filled')); }};
 const section = {dataset: {}, querySelector: selector => selector === '.state-error' ? target : null};
-window.Statso.data.setState(section, 'ready');
+window.OStat.data.setState(section, 'ready');
 const before = {role: target.attrs.role || null, state: section.dataset.state};
-window.Statso.data.setState(section, 'error', 'message');
+window.OStat.data.setState(section, 'error', 'message');
 const after = {role: target.attrs.role, text: target.textContent, state: section.dataset.state, roleSetBeforeText: target.order[0] === 'role@empty'};
-window.Statso.data.setState(section, 'error');
+window.OStat.data.setState(section, 'error');
 process.stdout.write(JSON.stringify({before, after, fallback: target.textContent}));
-""" % json.dumps(str(ROOT / "assets/statso-data.js"))
+""" % json.dumps(str(ROOT / "assets/ostat-data.js"))
         seen = json.loads(subprocess.run(
             ["node", "-e", script], check=True, capture_output=True, text=True, encoding="utf-8"
         ).stdout)
@@ -1354,13 +1354,13 @@ process.stdout.write(JSON.stringify({before, after, fallback: target.textContent
         section = re.search(r'<section[^>]*id="chart-section".*?</section>', self.html, re.DOTALL).group(0)
         self.assertIn('<div class="sr-only" id="chart-live" role="status" aria-live="polite" aria-atomic="true"></div>', section)
         help_text = re.search(r'<p class="sr-only" id="chart-keys-help">([^<]+)</p>', section).group(1)
-        language = (ROOT / 'assets/statso-lang-en.js').read_text(encoding='utf-8')
+        language = (ROOT / 'assets/ostat-lang-en.js').read_text(encoding='utf-8')
         self.assertIn("'" + help_text + "':", language)
         self.assertIn("'סדרות בתרשים':", language)
         fieldset = re.search(r'<fieldset class="chart-series">.*?</fieldset>', section).group(0)
         for id_ in ('chart-series-cpi', 'chart-series-construction'):
             self.assertIn('<input id="' + id_ + '" type="checkbox" checked>', fieldset)
-        chart = (ROOT / 'assets/statso-chart.js').read_text(encoding='utf-8')
+        chart = (ROOT / 'assets/ostat-chart.js').read_text(encoding='utf-8')
         for text in ('preventDefault', 'metaKey', 'setActiveElements', 'setDatasetVisibility',
                      'onClick: onLegendClick', 'nextIndex: nextIndex', 'announcementText: announcementText'):
             self.assertIn(text, chart)
@@ -1386,7 +1386,7 @@ process.stdout.write(JSON.stringify({before, after, fallback: target.textContent
         self.assertIn('not a professional accessibility audit', en)
         self.assertNotIn('are not tagged for screen readers', en)   # not verified either way, so not claimed
         # the rules live in the README and the statement says so; the export checks that were really run are listed
-        # freeze + AutoFilter exist only on the three historical exports (statso-tools/ratehistory/fxhistory), so the claim names them
+        # freeze + AutoFilter exist only on the three historical exports (ostat-tools/ratehistory/fxhistory), so the claim names them
         self.assertIn('בקובצי הייצוא של נתוני המדד, הריבית ושערי החליפין ההיסטוריים', he)
         self.assertIn('in the historical index, interest-rate and exchange-rate exports', en)
         self.assertNotIn('שהם טבלה אחת', he)
@@ -1416,7 +1416,7 @@ process.stdout.write(JSON.stringify({before, after, fallback: target.textContent
         self.assertIn('A caption on each period table in the rental-agreement tool, and the table updating in place when a paid amount is edited or "paid" is ticked, so keyboard focus and scroll position are kept', en)
         self.assertIn('של טבלאות הנתונים ההיסטוריות וטבלת שערי המטבע, איורי המדריכים', he)
         self.assertIn('for the historical data tables, the exchange-rate table, guide illustrations', en)
-        # each period table now scrolls inside its own named region with a keyboard stop (statso-rent.js periodHtml,
+        # each period table now scrolls inside its own named region with a keyboard stop (ostat-rent.js periodHtml,
         # runtime-tested in tests/test_a11y_controls_source.py, checked in a browser at 320px),
         # so the limitation is gone and must not come back
         self.assertNotIn('אין עצירת מקלדת משלו', he)
@@ -1522,8 +1522,8 @@ process.stdout.write(JSON.stringify({before, after, fallback: target.textContent
             self.assertNotIn(old, page)
 
     def test_contact_hebrew_messages_have_english_entries(self):
-        contact = (ROOT / 'assets/statso-contact.js').read_text(encoding='utf-8')
-        language = (ROOT / 'assets/statso-lang-en.js').read_text(encoding='utf-8')
+        contact = (ROOT / 'assets/ostat-contact.js').read_text(encoding='utf-8')
+        language = (ROOT / 'assets/ostat-lang-en.js').read_text(encoding='utf-8')
         # The email subject is service metadata, not a message shown in the UI.
         contact = re.sub(r"payload\.set\('subject', '[^']*'\);", '', contact)
         messages = [text for text in re.findall(r"'([^'\n]*)'", contact) if re.search(r'[֐-׿]', text)]
@@ -1537,25 +1537,25 @@ process.stdout.write(JSON.stringify({before, after, fallback: target.textContent
         script = """
 global.window = {};
 require(%s);
-const escapeHtml = window.Statso.core.escapeHtml;
+const escapeHtml = window.OStat.core.escapeHtml;
 process.stdout.write(JSON.stringify(escapeHtml('<a "x" \\'y\\' & b>')));
-""" % json.dumps(str(ROOT / "assets/statso-core.js"))
+""" % json.dumps(str(ROOT / "assets/ostat-core.js"))
         out = json.loads(subprocess.run(
             ["node", "-e", script], check=True, capture_output=True, text=True, encoding="utf-8"
         ).stdout)
         self.assertEqual(out, "&lt;a &quot;x&quot; &#39;y&#39; &amp; b&gt;")
 
     def test_consumers_call_escape_html(self):
-        consumers = ["statso-fxtable.js", "statso-fxhistory.js", "statso-calculator.js", "statso-tools.js", "statso-rent.js"]
+        consumers = ["ostat-fxtable.js", "ostat-fxhistory.js", "ostat-calculator.js", "ostat-tools.js", "ostat-rent.js"]
         for name in consumers:
             text = (ROOT / "assets" / name).read_text(encoding="utf-8")
-            self.assertIn("Statso.core.escapeHtml(", text, f"{name} does not call escapeHtml")
+            self.assertIn("OStat.core.escapeHtml(", text, f"{name} does not call escapeHtml")
 
     def test_core_loads_before_its_escaping_consumers(self):
         scripts = re.findall(r'<script src="assets/([a-z0-9-]+\.js)"', self.html)
-        core_index = scripts.index("statso-core.js")
-        for name in ("statso-fxtable.js", "statso-fxhistory.js", "statso-calculator.js", "statso-tools.js"):
-            self.assertLess(core_index, scripts.index(name), f"statso-core.js must load before {name}")
+        core_index = scripts.index("ostat-core.js")
+        for name in ("ostat-fxtable.js", "ostat-fxhistory.js", "ostat-calculator.js", "ostat-tools.js"):
+            self.assertLess(core_index, scripts.index(name), f"ostat-core.js must load before {name}")
 
     # ---------- color contrast ---------------------------------------------------
     # axe-core found that --muted text, when the layout direction flips to ltr

@@ -120,7 +120,7 @@ def validate(records, total_items, previous=None):
             raise ValidationError(f"invalid CPI observation {record['month']}")
         fmt_number(record["value"]); fmt_number(record["chained_1951_09"])
     if (previous and len(records) < previous.get("count", 0)
-            and os.environ.get("STATSO_ALLOW_SHRINK") != "1"):
+            and os.environ.get("OSTAT_ALLOW_SHRINK") != "1"):
         raise ValidationError("CPI dataset would shrink")
 
 

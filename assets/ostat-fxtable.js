@@ -1,6 +1,6 @@
 (function (root) {
   'use strict';
-  const Statso = root.Statso = root.Statso || {};
+  const OStat = root.OStat = root.OStat || {};
 
   function sharedYearEndDate(rates, position) {
     const dates = rates.map(function (row) {
@@ -14,20 +14,20 @@
   function headerLabels(doc) {
     return (doc.years || []).map(function (year, position) {
       const shared = sharedYearEndDate(doc.rates || [], position);
-      return {end: shared ? 'שער ל־' + Statso.core.formatIsoDateHe(shared) : 'שער סוף ' + year,
+      return {end: shared ? 'שער ל־' + OStat.core.formatIsoDateHe(shared) : 'שער סוף ' + year,
         average: 'ממוצע ' + year};
     });
   }
 
   function cell(value, groupStart) {
     const groupClass = groupStart ? ' class="col-group-start"' : '';
-    return '<td dir="ltr"' + groupClass + '>' + (value === null ? '—' : Statso.core.formatRate(value)) + '</td>';
+    return '<td dir="ltr"' + groupClass + '>' + (value === null ? '—' : OStat.core.formatRate(value)) + '</td>';
   }
 
   function buildRow(row, yearCount) {
-    const name = Statso.core.escapeHtml(Statso.core.CURRENCY_NAMES[row.code] || row.code);
-    const unit = row.unit && row.unit !== 1 ? ' <span class="currency-code">×' + Statso.core.escapeHtml(row.unit) + '</span>' : '';
-    let html = '<tr><th scope="row">' + name + ' <span class="currency-code">' + Statso.core.escapeHtml(row.code) + '</span>' + unit + '</th>';
+    const name = OStat.core.escapeHtml(OStat.core.CURRENCY_NAMES[row.code] || row.code);
+    const unit = row.unit && row.unit !== 1 ? ' <span class="currency-code">×' + OStat.core.escapeHtml(row.unit) + '</span>' : '';
+    let html = '<tr><th scope="row">' + name + ' <span class="currency-code">' + OStat.core.escapeHtml(row.code) + '</span>' + unit + '</th>';
     html += cell(row.latest ? row.latest.rate : null);
     for (let position = 0; position < yearCount; position += 1) {
       const entry = row.years && row.years[position];
@@ -48,7 +48,7 @@
     });
     document.getElementById('fx-table-head').innerHTML = heads.map(function (head) {
       const groupClass = head.groupStart ? ' class="col-group-start"' : '';
-      return '<th scope="col"' + groupClass + '>' + Statso.core.escapeHtml(head.text) + '</th>';
+      return '<th scope="col"' + groupClass + '>' + OStat.core.escapeHtml(head.text) + '</th>';
     }).join('');
     document.getElementById('fx-table-body').innerHTML = rates.map(function (row) {
       return buildRow(row, labels.length);
@@ -59,9 +59,9 @@
 
   function init(doc) {
     render(doc);
-    Statso.data.setState(document.getElementById('fx-table-section'), 'ready');
+    OStat.data.setState(document.getElementById('fx-table-section'), 'ready');
   }
 
-  Statso.fxtable = {sharedYearEndDate: sharedYearEndDate, headerLabels: headerLabels, buildRow: buildRow,
+  OStat.fxtable = {sharedYearEndDate: sharedYearEndDate, headerLabels: headerLabels, buildRow: buildRow,
     render: render, init: init};
 })(window);

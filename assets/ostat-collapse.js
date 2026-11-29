@@ -1,7 +1,7 @@
 (function (root) {
   'use strict';
-  const Statso = root.Statso = root.Statso || {};
-  const PREFIX = 'statso:collapsed:';
+  const OStat = root.OStat = root.OStat || {};
+  const PREFIX = 'ostat:collapsed:';
 
   function readStored(sectionId) {
     try {
@@ -38,5 +38,5 @@
     return {isCollapsed: function () { return collapsed; }};
   }
 
-  Statso.collapse = {attach: attach, readStored: readStored, PREFIX: PREFIX};
+  OStat.collapse = {attach: attach, readStored: readStored, PREFIX: PREFIX};
 })(window);

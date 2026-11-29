@@ -15,8 +15,8 @@ from tests.test_i18n import dictionary_keys
 
 ROOT = Path(__file__).resolve().parent.parent
 HTML = (ROOT / "index.html").read_text(encoding="utf-8")
-CSS = (ROOT / "assets/statso.css").read_text(encoding="utf-8")
-ASSETS = sorted((ROOT / "assets").glob("statso-*.js"))
+CSS = (ROOT / "assets/ostat.css").read_text(encoding="utf-8")
+ASSETS = sorted((ROOT / "assets").glob("ostat-*.js"))
 
 # arrows, geometric shapes, dingbats (check marks, crosses), misc symbols, bullets
 SYMBOLS = "←-⇿⌀-⏿■-➿⬀-⯿•\u00d7"
@@ -108,7 +108,7 @@ class DecorativeSymbolTests(unittest.TestCase):
         hidden = re.compile(r"<(\w+)\b[^>]*aria-hidden=\"true\"[^>]*>.*?</\1>", re.S)
         offenders = []
         for path in ASSETS:
-            if path.name in ("statso-lang-en.js", "statso-guide-art.js"):
+            if path.name in ("ostat-lang-en.js", "ostat-guide-art.js"):
                 continue
             source = path.read_text(encoding="utf-8")
             for match in re.finditer(r"<(a|button)\b([^>]*)>(.*?)</\1>", source, re.S):
@@ -151,11 +151,11 @@ function element() {
     set textContent(v) { this._text = v; this.kids = []; }};
 }
 global.document = {getElementById: () => live, createElement: element};
-""" + module("statso-export.js") + r"""
+""" + module("ostat-export.js") + r"""
 const withTick = element(); withTick._text = 'copy';
-window.Statso.exporter.flash(withTick, 'Copied ✓');
+window.OStat.exporter.flash(withTick, 'Copied ✓');
 const plain = element(); plain._text = 'copy';
-window.Statso.exporter.flash(plain, 'Copy failed');
+window.OStat.exporter.flash(plain, 'Copy failed');
 process.stdout.write(JSON.stringify({
   name: withTick._text, kids: withTick.kids.map(k => [k.attrs['aria-hidden'], k.textContent]), live: live.textContent,
   plain: plain._text, plainKids: plain.kids.length}));
@@ -201,7 +201,7 @@ class ContrastAndScrollTests(unittest.TestCase):
         rule = dict(css_rules())[".guide-card-soon"]
         self.assertNotIn("opacity", rule)
         self.assertIn("dashed", rule)
-        source = (ROOT / "assets/statso-guides.js").read_text(encoding="utf-8")
+        source = (ROOT / "assets/ostat-guides.js").read_text(encoding="utf-8")
         card = re.search(r"guide\.soon\) \{ return '(<div[^']*)'", source).group(1)
         self.assertNotIn("aria-disabled", card)
 
@@ -252,14 +252,14 @@ const gone = {status: 'rejected', reason: no};
 const here = value => ({status: 'fulfilled', value});
 const fx = {rates: [{code: 'USD', latest: {rate: 3.3, date: '2026-10-01'}}, {code: 'EUR', latest: {rate: 3.9, date: '2026-10-01'}}]};
 const results = %s;
-window.Statso = {data: {loadAll: () => Promise.resolve(results), loadVersion: () => Promise.reject(no), setState() {}},
+window.OStat = {data: {loadAll: () => Promise.resolve(results), loadVersion: () => Promise.reject(no), setState() {}},
   collapse: {attach() {}}, i18n: {onChange() {}}, chart: {init() {}, showUnavailable() {}, activate() {}},
   calculator: {init() {}, initFx() {}}, fxtable: {init() {}},
   core: {buildIndexMap: () => new Map(), latestObservation: () => ({}), yearOverYear: () => ({ok: true, percent: 1}),
     monthOverMonth: () => ({ok: true, percent: 1}), formatPercent: v => String(v), shiftMonth: m => m, formatMonthHe: m => m,
     formatIsoDateHe: d => d, nextCpiPublicationDate: () => '2026-10-15', primeRate: v => v + 1.5, formatRate: v => String(v)}};
-""" % ("fn()" if not deferred else "timers.push(fn)", results) + module("statso-app.js") + r"""
-window.Statso.app.init();
+""" % ("fn()" if not deferred else "timers.push(fn)", results) + module("ostat-app.js") + r"""
+window.OStat.app.init();
 setTimeout(() => {
   const wrap = els['data-problem-wrap'], box = els['data-problem'];
   const text = n => n.textContent + n.kids.map(text).join('|');
@@ -333,8 +333,8 @@ const inside = (page, inForm = true) => ({closest: selector => selector === '.re
 """ 
 
     def announced(self, page, in_form=True):
-        return node(self.NAV + module("statso-nav.js") + r"""
-window.Statso.nav.init();
+        return node(self.NAV + module("ostat-nav.js") + r"""
+window.OStat.nav.init();
 listeners.change({target: inside(%s, %s)});
 timers.filter(t => t.live).forEach(t => { t.live = false; t.fn(); });
 process.stdout.write(JSON.stringify(live.textContent));
@@ -345,9 +345,9 @@ process.stdout.write(JSON.stringify(live.textContent));
 
     def test_a_hidden_rent_output_says_nothing(self):
         # an invalid or half-filled period hides the output; its totals are stale and must not be read out after the pause
-        seen = node(self.NAV + module("statso-nav.js") + r"""
+        seen = node(self.NAV + module("ostat-nav.js") + r"""
 const output = {hidden: true}; els['tr-output'] = output;
-window.Statso.nav.init();
+window.OStat.nav.init();
 const run = () => timers.filter(t => t.live).forEach(t => { t.live = false; t.fn(); });
 const seen = {};
 listeners.input({target: inside('tool-rent-page')}); listeners.change({target: inside('tool-rent-page')});
@@ -359,9 +359,9 @@ process.stdout.write(JSON.stringify(seen));
         self.assertEqual(seen, {"queued": 0, "hidden": "", "shown": "סה״כ נומינלי 60,000.00 ₪", "hiddenDuringPause": ""})
 
     def test_the_rent_vat_rate_leaves_the_region_to_the_rent_tool(self):
-        seen = node(self.NAV + module("statso-nav.js") + r"""
+        seen = node(self.NAV + module("ostat-nav.js") + r"""
 const vat = {closest: s => s === '#tool-rent-page .rent-form' ? {id: 'tool-rent-page'} : s === '#tr-vat' ? {id: 'tr-vat'} : null};
-window.Statso.nav.init();
+window.OStat.nav.init();
 listeners.input({target: vat}); listeners.change({target: vat});
 process.stdout.write(JSON.stringify({queued: timers.filter(t => t.live).length, text: live.textContent}));
 """)
@@ -377,8 +377,8 @@ process.stdout.write(JSON.stringify({queued: timers.filter(t => t.live).length, 
         self.assertEqual(self.announced("tool-rate-history-page"), "הטבלה עודכנה: 8 שינויים בטווח שנבחר.")
 
     def test_a_table_rewritten_with_the_same_row_count_still_says_so(self):
-        seen = node(self.NAV + module("statso-nav.js") + r"""
-window.Statso.nav.init();
+        seen = node(self.NAV + module("ostat-nav.js") + r"""
+window.OStat.nav.init();
 const run = () => timers.filter(t => t.live && t.ms < 1000).forEach(t => { t.live = false; t.fn(); });   // the pause, not the 5 s clearing timer
 const log = [];
 Object.defineProperty(live, 'textContent', {get() { return this._t || ''; }, set(v) { this._t = v; log.push(v); }});
@@ -406,10 +406,10 @@ global.document = {addEventListener(type, fn) { if (type === 'DOMContentLoaded')
   querySelector() { return radio; }, querySelectorAll(selector) { return selector === '#mcode-view input' ? inputs :
     selector === 'input[name="mc-series"]:checked' ? [radio] : []; },
   createElement: () => element('x'), querySelectorAllFlag: null};
-""" + module("statso-core.js") + module("statso-guide-art.js") + module("statso-guides.js") + module("statso-mcode.js") + r"""
+""" + module("ostat-core.js") + module("ostat-guide-art.js") + module("ostat-guides.js") + module("ostat-mcode.js") + r"""
 const spoken = [];
-window.Statso.exporter = {announce: text => spoken.push(text)};
-window.Statso.i18n = {t: text => 'EN:' + text};
+window.OStat.exporter = {announce: text => spoken.push(text)};
+window.OStat.i18n = {t: text => 'EN:' + text};
 element('mc-from').value = '2024-01-01'; element('mc-to').value = '2025-01-01';
 boot();
 radio.listeners.change.forEach(fn => fn());
@@ -436,20 +436,20 @@ process.stdout.write(JSON.stringify(spoken));
         self.assertEqual(offenders, [])
 
     def test_the_other_silent_choices_now_announce_themselves(self):
-        chart = (ROOT / "assets/statso-chart.js").read_text(encoding="utf-8")
+        chart = (ROOT / "assets/ostat-chart.js").read_text(encoding="utf-8")
         self.assertIn("addEventListener('change', onRangePicked)", chart)
         self.assertRegex(chart, r"function onRangePicked\(\) \{\s*onRangeChange\(\);")
-        self.assertIn("Statso.i18n.t('טווח התרשים עודכן')", chart)
-        mcode = (ROOT / "assets/statso-mcode.js").read_text(encoding="utf-8")
+        self.assertIn("OStat.i18n.t('טווח התרשים עודכן')", chart)
+        mcode = (ROOT / "assets/ostat-mcode.js").read_text(encoding="utf-8")
         self.assertRegex(mcode, r"addEventListener\('change', function \(\) \{\s*if \(!el\('mc-error'\)\.textContent[^\n]*announce\(say\('הקוד עודכן'\)\)")
-        guides = (ROOT / "assets/statso-guides.js").read_text(encoding="utf-8")
+        guides = (ROOT / "assets/ostat-guides.js").read_text(encoding="utf-8")
         self.assertIn("renderSteps(); announceSteps(); }", guides)
         keys = dictionary_keys()
         for text in ("טווח התרשים עודכן", "הקוד עודכן", "הטבלה עודכנה", "השלבים עודכנו לפי הבחירה"):
             self.assertIn(text, keys)
 
     def test_the_whole_period_box_shows_a_mixed_state_when_only_some_months_are_settled(self):
-        rent = (ROOT / "assets/statso-rent.js").read_text(encoding="utf-8")
+        rent = (ROOT / "assets/ostat-rent.js").read_text(encoding="utf-8")
         self.assertIn("box.indeterminate = !box.checked && somePaid(period);", rent)
         # both ways the tables get written (first build and in-place patch) set it
         self.assertEqual(rent.count("syncMarkAll("), 3)   # the definition and its two uses
@@ -461,12 +461,12 @@ process.stdout.write(JSON.stringify(spoken));
 class StatusAndTooltipTests(unittest.TestCase):
     def test_escape_dismisses_a_hover_tooltip_unless_the_canvas_already_used_it_for_a_selection(self):
         seen = node(r"""
-global.window = {Statso: {i18n: {onChange() {}, t: text => text}}}; global.document = {addEventListener() {}};
-""" + module("statso-core.js") + module("statso-chart.js") + r"""
+global.window = {OStat: {i18n: {onChange() {}, t: text => text}}}; global.document = {addEventListener() {}};
+""" + module("ostat-core.js") + module("ostat-chart.js") + r"""
 const calls = [];
 const chart = (active) => ({tooltip: {getActiveElements: () => active, setActiveElements: (a) => calls.push(['tooltip', a.length])},
   setActiveElements: (a) => calls.push(['chart', a.length]), update: mode => calls.push(['update', mode])});
-const dismiss = window.Statso.chart.dismissHoverTooltip;
+const dismiss = window.OStat.chart.dismissHoverTooltip;
 const out = {};
 out.hovered = dismiss(chart([{}]), {key: 'Escape', defaultPrevented: false}); out.hoveredCalls = calls.splice(0);
 out.noTooltip = dismiss(chart([]), {key: 'Escape', defaultPrevented: false}); out.noTooltipCalls = calls.splice(0);
@@ -484,7 +484,7 @@ process.stdout.write(JSON.stringify(out));
         self.assertFalse(seen["noChart"])
 
     def test_the_escape_listener_is_registered_when_the_chart_starts(self):
-        chart = (ROOT / "assets/statso-chart.js").read_text(encoding="utf-8")
+        chart = (ROOT / "assets/ostat-chart.js").read_text(encoding="utf-8")
         start = chart[chart.index("function start() {"):]
         self.assertIn("document.addEventListener('keydown', onEscapeDismissesTooltip)", start[:400])
 
@@ -501,8 +501,8 @@ const body = {nodeType: 1, tagName: 'BODY', hasAttribute: () => false, firstChil
 global.document = {documentElement: html, body, addEventListener() {}, createTextNode: () => ({}),
   getElementById: id => id === 'result-live' ? live : id === 'lang-toggle' ? button : id === 'lang-menu' ? menu : id === 'lang-picker' ? {contains: () => false} : null,
   querySelector: () => null, querySelectorAll: selector => selector === '.lang-choice' ? choices : []};
-""" + module("statso-i18n.js") + r"""
-window.Statso.i18n.init();
+""" + module("ostat-i18n.js") + r"""
+window.OStat.i18n.init();
 const log = [];
 log.push(live.textContent);   // loading the page announces nothing
 handlers.en(); log.push(live.textContent); live.textContent = '';
@@ -529,10 +529,10 @@ global.window = {
 global.document = {title: 'page', getElementById: id => id === 'print-root' ? container : null,
  body: {classList: {add: name => classes.add(name), remove: name => classes.delete(name),
                    contains: name => classes.has(name)}}};
-""" + module("statso-export.js") + r"""
-window.Statso.i18n = {current: () => 'he', t: text => text, apply() {}};
+""" + module("ostat-export.js") + r"""
+window.OStat.i18n = {current: () => 'he', t: text => text, apply() {}};
 const listeners = handlers.beforeprint.length;
-window.Statso.exporter.printDocument('Doc', '<p>export</p>');
+window.OStat.exporter.printDocument('Doc', '<p>export</p>');
 const after = container.innerHTML;
 handlers.beforeprint.forEach(fn => fn());
 process.stdout.write(JSON.stringify({listeners, during: seen.during, after, plain: container.innerHTML,
@@ -540,7 +540,7 @@ process.stdout.write(JSON.stringify({listeners, during: seen.during, after, plai
 """)
         self.assertEqual(seen, {'listeners': 1, 'during': '<p>export</p>', 'after': '<p>export</p>',
                                 'plain': '', 'listenersAfter': 1})
-        exporter = (ROOT / "assets/statso-export.js").read_text(encoding="utf-8")
+        exporter = (ROOT / "assets/ostat-export.js").read_text(encoding="utf-8")
         self.assertEqual(exporter.count("addEventListener('beforeprint'"), 1)
         self.assertIn("classList.contains('is-printing')", exporter)
 
@@ -550,12 +550,12 @@ global.window = {print() { seen.title = document.title; }, addEventListener() {}
 const seen = {};
 const container = {innerHTML: '', setAttribute() {}};
 global.document = {title: 'page', getElementById: () => container, body: {classList: {add() {}, remove() {}}}};
-""" + module("statso-export.js") + r"""
-window.Statso.i18n = {current: () => 'en', t: text => text === 'הפרשי הצמדה — הסכם שכירות' ? 'Linkage differences — rental agreement' : text, apply() {}};
-window.Statso.exporter.printDocument('הפרשי הצמדה — הסכם שכירות', '<p>x</p>');
+""" + module("ostat-export.js") + r"""
+window.OStat.i18n = {current: () => 'en', t: text => text === 'הפרשי הצמדה — הסכם שכירות' ? 'Linkage differences — rental agreement' : text, apply() {}};
+window.OStat.exporter.printDocument('הפרשי הצמדה — הסכם שכירות', '<p>x</p>');
 const english = seen.title; const restored = document.title;
-window.Statso.i18n = {current: () => 'he', t: text => text, apply() {}};
-window.Statso.exporter.printDocument('הפרשי הצמדה — הסכם שכירות', '<p>x</p>');
+window.OStat.i18n = {current: () => 'he', t: text => text, apply() {}};
+window.OStat.exporter.printDocument('הפרשי הצמדה — הסכם שכירות', '<p>x</p>');
 process.stdout.write(JSON.stringify({english, restored, hebrew: seen.title}));
 """)
         self.assertEqual(seen, {"english": "Linkage differences — rental agreement", "restored": "page",
@@ -566,7 +566,7 @@ process.stdout.write(JSON.stringify({english, restored, hebrew: seen.title}));
         named = {}
         for name, number, language_direction in (("he", '"עמוד " counter(page) " מתוך " counter(pages)', "rtl"),
                                                  ("en", '"Page " counter(page) " of " counter(pages)', "ltr")):
-            match = re.search(r"@page statso-export-" + name + r"\s*\{(.*?)\}\s*\}", plain, re.S)
+            match = re.search(r"@page ostat-export-" + name + r"\s*\{(.*?)\}\s*\}", plain, re.S)
             self.assertIsNotNone(match, "no named page for the " + name + " export")
             named[name] = match.group(0)
             body = match.group(0)
@@ -576,19 +576,19 @@ process.stdout.write(JSON.stringify({english, restored, hebrew: seen.title}));
             self.assertIn("content: " + number + ";", bottom.group(1))
             self.assertIn("direction: " + language_direction + ";", bottom.group(1))
             self.assertNotIn(" / ", bottom.group(1))
-        self.assertIn("body.is-printing #print-root { page: statso-export-he; }", plain)
-        self.assertIn('body.is-printing #print-root[lang="en"] { page: statso-export-en; }', plain)
+        self.assertIn("body.is-printing #print-root { page: ostat-export-he; }", plain)
+        self.assertIn('body.is-printing #print-root[lang="en"] { page: ostat-export-en; }', plain)
         self.assertIn("@page { margin: 14mm; }", plain)
         outside = plain
         for block in named.values():
             outside = outside.replace(block, "")
         self.assertNotRegex(outside, r"@(top|bottom)-")
-        exporter = (ROOT / "assets/statso-export.js").read_text(encoding="utf-8")
+        exporter = (ROOT / "assets/ostat-export.js").read_text(encoding="utf-8")
         self.assertIn("container.setAttribute('lang', lang)", exporter)
 
     def test_the_rent_print_sheet_translates_its_period_headings_and_note(self):
-        rent = (ROOT / "assets/statso-rent.js").read_text(encoding="utf-8")
-        self.assertIn("Statso.xlsx.escapeXml(say(period.label))", rent)
+        rent = (ROOT / "assets/ostat-rent.js").read_text(encoding="utf-8")
+        self.assertIn("OStat.xlsx.escapeXml(say(period.label))", rent)
         note = rent[rent.index("print-note"):rent.index("print-note") + 400]
         self.assertEqual(note.count("say('"), 2)
 
@@ -606,16 +606,16 @@ class RuntimeSentenceTranslationTests(unittest.TestCase):
 
     SETUP = r"""
 global.window = {}; global.document = {addEventListener() {}};
-const translate = text => { const t = text.trim(); const S = window.Statso; if (S.lang.en[t] !== undefined) { return S.lang.en[t]; }
+const translate = text => { const t = text.trim(); const S = window.OStat; if (S.lang.en[t] !== undefined) { return S.lang.en[t]; }
   for (const rule of S.lang.enPatterns) { if (rule[0].test(t)) { return t.replace(rule[0], rule[1]); } } return null; };
 """
 
     def test_every_step_of_the_excel_guide_translates_in_every_platform_and_method(self):
-        missing = node(self.SETUP + module("statso-core.js") + module("statso-guide-art.js") + module("statso-guides.js")
-                       + module("statso-lang-en.js") + r"""
+        missing = node(self.SETUP + module("ostat-core.js") + module("ostat-guide-art.js") + module("ostat-guides.js")
+                       + module("ostat-lang-en.js") + r"""
 const missing = []; let checked = 0;
 for (const platform of ['win', 'mac']) for (const method of ['power', 'manual', 'webservice']) {
-  for (const step of window.Statso.guides.getSteps(platform, method)) {
+  for (const step of window.OStat.guides.getSteps(platform, method)) {
     for (const key of ['text', 'textAfterLink']) {
       if (!step[key]) { continue; }
       checked += 1;
@@ -632,20 +632,20 @@ process.stdout.write(JSON.stringify({missing, checked}));
     def test_every_hebrew_literal_handed_to_a_translate_helper_has_an_english_entry(self):
         literals = []
         for path in ASSETS:
-            if path.name == "statso-lang-en.js":
+            if path.name == "ostat-lang-en.js":
                 continue
             source = path.read_text(encoding="utf-8")
-            for match in re.finditer(r"(?<![\w.])(?:say|t|Statso\.i18n\.t|root\.Statso\.i18n\.t)\(\s*'((?:[^'\\]|\\.)*)'\s*\)", source):
+            for match in re.finditer(r"(?<![\w.])(?:say|t|OStat\.i18n\.t|root\.OStat\.i18n\.t)\(\s*'((?:[^'\\]|\\.)*)'\s*\)", source):
                 text = match.group(1).replace("\\'", "'")
                 if re.search("[\u0590-\u05ff]", text):
                     literals.append(text)
         self.assertGreater(len(literals), 30)
-        missing = node(self.SETUP + module("statso-lang-en.js") + "const literals = " + json.dumps(literals) + r""";
+        missing = node(self.SETUP + module("ostat-lang-en.js") + "const literals = " + json.dumps(literals) + r""";
 process.stdout.write(JSON.stringify(literals.filter(text => translate(text) === null)));""")
         self.assertEqual(missing, [])
 
     def test_the_conversion_detail_translates_with_and_without_a_publication_date(self):
-        seen = node(self.SETUP + module("statso-lang-en.js") + r"""
+        seen = node(self.SETUP + module("ostat-lang-en.js") + r"""
 process.stdout.write(JSON.stringify(['שער 1.00', 'שער 3.2750 · לפי השער שפורסם ל־09/10/2026'].map(translate)));
 """)
         self.assertEqual(seen, ["Rate 1.00", "Rate 3.2750 \u00b7 using the rate published for 09/10/2026"])

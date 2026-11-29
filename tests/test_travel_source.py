@@ -20,8 +20,8 @@ from tests.test_a11y_round5_source import module, node
 
 ROOT = Path(__file__).resolve().parent.parent
 HTML = (ROOT / "index.html").read_text(encoding="utf-8")
-TRAVEL = (ROOT / "assets/statso-travel.js").read_text(encoding="utf-8")
-DOCX = (ROOT / "assets/statso-docx.js").read_text(encoding="utf-8")
+TRAVEL = (ROOT / "assets/ostat-travel.js").read_text(encoding="utf-8")
+DOCX = (ROOT / "assets/ostat-docx.js").read_text(encoding="utf-8")
 HEBREW = re.compile(r"[֐-׿]")
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 KEYS = ["flight", "insurance", "lodging7", "lodging90", "perDiem", "car", "transport", "phone", "gifts", "hosting", "other"]
@@ -54,14 +54,14 @@ SHORT_EN = ("Not tax advice. Verify the data, caps and results with a licensed a
             "completing this report.")
 
 TRANSLATE = r"""
-const translate = text => { const t = String(text).trim(); const S = window.Statso; if (S.lang.en[t] !== undefined) { return S.lang.en[t]; }
+const translate = text => { const t = String(text).trim(); const S = window.OStat; if (S.lang.en[t] !== undefined) { return S.lang.en[t]; }
   for (const rule of S.lang.enPatterns) { if (rule[0].test(t)) { return t.replace(rule[0], rule[1]); } } return null; };
 """
 
 CALC = r"""
 global.window = {}; global.document = {addEventListener() {}};
-""" + module("statso-core.js") + module("statso-xlsx.js") + module("statso-lang-en.js") + module("statso-travel.js") + TRANSLATE + r"""
-const S = window.Statso, T = S.travel;
+""" + module("ostat-core.js") + module("ostat-xlsx.js") + module("ostat-lang-en.js") + module("ostat-travel.js") + TRANSLATE + r"""
+const S = window.OStat, T = S.travel;
 const KEYS = %s;
 const FX = {USD: {unit: 1, dates: ['2026-01-01', '2026-03-05'], rates: [3.6, 3.5]},
   EUR: {unit: 1, dates: ['2026-03-05'], rates: [4.0]}, JPY: {unit: 100, dates: ['2026-03-05'], rates: [2.4]}};
@@ -711,7 +711,7 @@ process.stdout.write(JSON.stringify(strings.map(translate)));
 UI = r"""
 const fs = require('fs'), os = require('os');
 const LANG = %(lang)s, OUT = %(out)s;
-global.window = {location: {hash: '#/accounting/travel'}, setTimeout() { return 0; }, clearTimeout() {}, Statso: {}};
+global.window = {location: {hash: '#/accounting/travel'}, setTimeout() { return 0; }, clearTimeout() {}, OStat: {}};
 const windowHandlers = {};
 window.addEventListener = (type, fn) => { (windowHandlers[type] = windowHandlers[type] || []).push(fn); };
 const state = {focus: null};
@@ -765,9 +765,9 @@ els['result-live'] = mkEl('result-live');
 global.document = {title: 't', addEventListener() {}, getElementById(id) { return els[id] || (els[id] = mkEl(id)); },
   querySelectorAll(selector) { const m = /data-error-flag="([^"]+)"/.exec(selector);
     return m ? Object.values(els).filter(e => e.attrs['data-error-flag'] === m[1]) : []; }};
-""" + module("statso-core.js") + module("statso-xlsx.js") + module("statso-export.js") + module("statso-docx.js") \
-    + module("statso-lang-en.js") + TRANSLATE + r"""
-const S = window.Statso;
+""" + module("ostat-core.js") + module("ostat-xlsx.js") + module("ostat-export.js") + module("ostat-docx.js") \
+    + module("ostat-lang-en.js") + TRANSLATE + r"""
+const S = window.OStat;
 const KEYS = %(keys)s, ALL = %(allkeys)s;
 const FX = {USD: {unit: 1, dates: ['2026-01-01', '2026-03-05'], rates: [3.6, 3.5]},
   EUR: {unit: 1, dates: ['2026-03-05'], rates: [4.0]}, JPY: {unit: 100, dates: ['2026-03-05'], rates: [2.4]}};
@@ -826,7 +826,7 @@ EDUCATION_MODE_HE = re.search(r'id="tt-education-mode" role="status">(.*?)</p>',
 def ui(lang, out, steps):
     return node(UI % {"lang": json.dumps(lang), "out": json.dumps(str(out)), "keys": json.dumps(KEYS), "allkeys": json.dumps(ALL_KEYS),
                       "educationMode": json.dumps(EDUCATION_MODE_HE),
-                      "travel": json.dumps(str(ROOT / "assets/statso-travel.js")), "steps": steps})
+                      "travel": json.dumps(str(ROOT / "assets/ostat-travel.js")), "steps": steps})
 
 
 TYPING_FLOW = r"""
@@ -1286,7 +1286,7 @@ class CountryOrderTests(unittest.TestCase):
     def setUpClass(cls):
         with tempfile.TemporaryDirectory() as directory:
             cls.seen = {lang: ui(lang, directory, COUNTRY_FLOW) for lang in ("he", "en")}
-        english = node("global.window = {};\n" + module("statso-lang-en.js") + "process.stdout.write(JSON.stringify(window.Statso.lang.en));")
+        english = node("global.window = {};\n" + module("ostat-lang-en.js") + "process.stdout.write(JSON.stringify(window.OStat.lang.en));")
         cls.hebrew_order = ["other"] + [str(i) for i in range(len(COUNTRIES))]
         names = [english[name] for name in COUNTRIES]
         cls.english_order = ["other"] + [str(i) for i in sorted(range(len(COUNTRIES)), key=lambda i: names[i].casefold())]
@@ -1562,7 +1562,7 @@ class ExportNameTests(unittest.TestCase):
 
     def test_all_exports_share_the_name_builder_without_the_old_prefix_or_stamp(self):
         self.assertIn('exportName(model.form)', TRAVEL)
-        self.assertNotIn("'statso-' + say('דו״ח נסיעה לחו״ל')", TRAVEL)
+        self.assertNotIn("'ostat-' + say('דו״ח נסיעה לחו״ל')", TRAVEL)
         self.assertNotIn('exporter.stamp()', TRAVEL)
         self.assertIn('exporter.printDocument(filename,', TRAVEL)
 
@@ -1812,7 +1812,7 @@ class FormBehaviourTests(unittest.TestCase):
         self.assertEqual(self.en["error"]["error"], "Business days must be an integer from 1 to 5.")
 
 
-TRANSLATE_SETUP = "global.window = {}; global.document = {addEventListener() {}};\n" + module("statso-lang-en.js") + TRANSLATE
+TRANSLATE_SETUP = "global.window = {}; global.document = {addEventListener() {}};\n" + module("ostat-lang-en.js") + TRANSLATE
 
 
 class ExportFileTests(unittest.TestCase):
@@ -2029,7 +2029,7 @@ class ExportFileTests(unittest.TestCase):
 DOCX_DRIVER = r"""
 global.window = {};
 require(%s); require(%s);
-const S = window.Statso;
+const S = window.OStat;
 const bytes = S.docx.build(%s);
 require('fs').writeFileSync(%s, Buffer.from(bytes));
 """
@@ -2039,7 +2039,7 @@ class DocxWriterTests(unittest.TestCase):
     def build(self, options):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "out.docx"
-            script = DOCX_DRIVER % (json.dumps(str(ROOT / "assets/statso-xlsx.js")), json.dumps(str(ROOT / "assets/statso-docx.js")),
+            script = DOCX_DRIVER % (json.dumps(str(ROOT / "assets/ostat-xlsx.js")), json.dumps(str(ROOT / "assets/ostat-docx.js")),
                                     json.dumps(options), json.dumps(str(path)))
             subprocess.run(["node", "-e", script], check=True, capture_output=True, text=True, cwd=ROOT)
             with zipfile.ZipFile(path) as archive:
@@ -2085,7 +2085,7 @@ class SourceTests(unittest.TestCase):
         # one helper writes every error line of the form, and it flags the fields of each line through flagFields
         body = re.search(r"function showErrors\(errors\) \{.*?\n  \}", TRAVEL, re.S).group(0)
         self.assertIn("setText(line, ", body)
-        self.assertIn("Statso.core.flagFields(line, ", body)
+        self.assertIn("OStat.core.flagFields(line, ", body)
         self.assertEqual(TRAVEL.count("setText('tt-error'"), 0)
 
     def test_the_two_new_scripts_are_registered_guarded_and_safe_to_inline(self):
@@ -2093,12 +2093,12 @@ class SourceTests(unittest.TestCase):
         required = re.findall(r"'([A-Za-z]+)'", re.search(r"var REQUIRED = \[(.*?)\]", guard, re.S).group(1))
         self.assertIn("travel", required)
         self.assertIn("docx", required)
-        self.assertRegex(TRAVEL, r"(?m)^\s*Statso\.travel = \{")
-        self.assertRegex(DOCX, r"(?m)^\s*Statso\.docx = \{")
+        self.assertRegex(TRAVEL, r"(?m)^\s*OStat\.travel = \{")
+        self.assertRegex(DOCX, r"(?m)^\s*OStat\.docx = \{")
         for name, source in (("travel", TRAVEL), ("docx", DOCX)):
             for forbidden in ("</script", "<!--", "-->", "merges", "mergeCell"):
                 self.assertNotIn(forbidden, source, name)
-        order = [HTML.index('src="assets/statso-%s.js"' % name) for name in ("export", "docx", "tools", "rent", "travel", "nav")]
+        order = [HTML.index('src="assets/ostat-%s.js"' % name) for name in ("export", "docx", "tools", "rent", "travel", "nav")]
         self.assertEqual(order, sorted(order))
 
     def test_the_source_disclaimers_equal_the_ones_on_the_page_and_in_the_dictionary(self):
@@ -2106,7 +2106,7 @@ class SourceTests(unittest.TestCase):
         self.assertEqual(page, FULL_HE)
         self.assertIn('const DISCLAIMER = "%s";' % FULL_HE, TRAVEL)
         self.assertIn('const SHORT = "%s";' % SHORT_HE, TRAVEL)
-        language = (ROOT / "assets/statso-lang-en.js").read_text(encoding="utf-8")
+        language = (ROOT / "assets/ostat-lang-en.js").read_text(encoding="utf-8")
         self.assertIn("'%s': '%s'" % (FULL_HE, FULL_EN), language)
         self.assertIn("'%s': '%s'" % (SHORT_HE, SHORT_EN), language)
         page = travel_page()
@@ -2312,7 +2312,7 @@ global.document = {title: 't', addEventListener(type, fn) { listeners[type] = fn
   return {hidden: false, addEventListener() {}, querySelectorAll() { return []; }}; },
  querySelector() { return null; }, querySelectorAll() { return []; }};
 require(%s);
-window.Statso.nav.init();
+window.OStat.nav.init();
 const run = () => timers.filter(t => t.live).forEach(t => { t.live = false; t.fn(); });
 const seen = {};
 listeners.input({target: reportDetail}); run(); seen.detail = live.textContent;
@@ -2321,7 +2321,7 @@ live.textContent = ''; listeners.input({target: freeText}); listeners.change({ta
 live.textContent = ''; output.hidden = true;
 listeners.input({target: calculating}); run(); seen.hidden = live.textContent;
 process.stdout.write(JSON.stringify(seen));
-""" % json.dumps(str(ROOT / "assets/statso-nav.js")))
+""" % json.dumps(str(ROOT / "assets/ostat-nav.js")))
         self.assertEqual(seen["detail"], "")
         self.assertEqual(seen["before"], "")
         self.assertEqual(seen["after"], "Total paid (ILS) 14,000.00 \u20aa Total deductible expense 12,775.00 \u20aa")
@@ -2331,13 +2331,13 @@ process.stdout.write(JSON.stringify(seen));
 
 class StylesheetTests(unittest.TestCase):
     def test_the_expense_grid_and_the_explanation_column(self):
-        css = (ROOT / "assets/statso.css").read_text(encoding="utf-8")
+        css = (ROOT / "assets/ostat.css").read_text(encoding="utf-8")
         self.assertIn(".travel-expense { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));", css)
         self.assertIn(".travel-table td.travel-explain { white-space: normal; min-width: 18rem; }", css)
         self.assertIn('.rent-form select[aria-invalid="true"]', css)
 
     def test_the_back_link_sits_at_the_inline_start_edge_above_the_heading(self):
-        css = (ROOT / "assets/statso.css").read_text(encoding="utf-8")
+        css = (ROOT / "assets/ostat.css").read_text(encoding="utf-8")
         match = re.search(r'(?m)^#tool-travel-page > \.tool-back \{([^}]*)\}', css)
         self.assertIsNotNone(match)
         for declaration in ("display: flex", "width: fit-content", "max-width: 100%", "margin-block-end: 12px"):
@@ -2952,7 +2952,7 @@ FLIGHT_SENTENCE = "שימו לב: במחלקה ראשונה מוכר רק עד �
 
 class InfoTipMarkupTests(unittest.TestCase):
     def test_description_glyph_is_css_decoration_with_an_empty_spoken_alternative(self):
-        css = (ROOT / "assets/statso.css").read_text(encoding="utf-8")
+        css = (ROOT / "assets/ostat.css").read_text(encoding="utf-8")
         rule = '.info-tip-text::before { content: "! "; content: "! " / ""; }'
         self.assertIn(rule, css)
         self.assertLess(css.index(rule), css.index("@media (forced-colors: active)"))
@@ -2975,8 +2975,8 @@ class InfoTipMarkupTests(unittest.TestCase):
         self.assertIn('aria-describedby="tt-flight-cap"', self.page)                      # the amount field has the cap, not the sentence
         self.assertNotIn("! שימו לב", TRAVEL)
         self.assertNotIn("! שימו לב", HTML)
-        self.assertNotIn("! שימו לב", (ROOT / "assets/statso-lang-en.js").read_text(encoding="utf-8"))
-        self.assertIn("'%s'" % FLIGHT_SENTENCE, (ROOT / "assets/statso-lang-en.js").read_text(encoding="utf-8"))
+        self.assertNotIn("! שימו לב", (ROOT / "assets/ostat-lang-en.js").read_text(encoding="utf-8"))
+        self.assertIn("'%s'" % FLIGHT_SENTENCE, (ROOT / "assets/ostat-lang-en.js").read_text(encoding="utf-8"))
 
     def test_the_method_pages_keep_the_documentary_sentence_in_both_languages(self):
         # the method page documents the first-class limit in prose, once per language; the button holds the form's sentence
@@ -2988,8 +2988,8 @@ INFO_TIP = r"""
 global.window = {}; const docHandlers = {};
 global.document = {addEventListener(type, fn) { (docHandlers[type] = docHandlers[type] || []).push(fn); }, querySelectorAll: () => tips,
   activeElement: 'the-button'};
-""" + module("statso-core.js") + r"""
-const core = window.Statso.core;
+""" + module("ostat-core.js") + r"""
+const core = window.OStat.core;
 function mkTip(name) {
   const attrs = {}, tip = {name, attrs, handlers: {}, hovered: false, focused: false};
   tip.getAttribute = n => n in attrs ? attrs[n] : null;
@@ -3234,7 +3234,7 @@ class ModeSwitchTests(unittest.TestCase):
 
 
 class StylesheetInfoTipTests(unittest.TestCase):
-    css = (ROOT / "assets/statso.css").read_text(encoding="utf-8")
+    css = (ROOT / "assets/ostat.css").read_text(encoding="utf-8")
 
     def declarations(self, selector):
         match = re.search(r"(?m)^" + re.escape(selector) + r" \{([^{}]*)\}", self.css)

@@ -133,7 +133,7 @@ class FxRatesTests(unittest.TestCase):
                 fx_rates.prepare_update(fetch=lambda _: missing_raw, data_dir=target)
         with self.assertRaisesRegex(ValidationError, "shrink"):
             fx_rates.validate(series, {"USD": len(series["USD"]) + 1}, require_minimum=False)
-        with mock.patch.dict(os.environ, {"STATSO_ALLOW_SHRINK": "1"}):
+        with mock.patch.dict(os.environ, {"OSTAT_ALLOW_SHRINK": "1"}):
             fx_rates.validate(series, {"USD": len(series["USD"]) + 1}, require_minimum=False)
 
     def test_summary_year_end_and_average(self):

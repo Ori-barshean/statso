@@ -1,19 +1,19 @@
 (function (root) {
   'use strict';
-  const Statso = root.Statso = root.Statso || {};
-  const S = function () { return Statso.xlsx.STYLE; };
+  const OStat = root.OStat = root.OStat || {};
+  const S = function () { return OStat.xlsx.STYLE; };
   let doc = null;
   let rows = [];
   let selected = [];
 
   const SERIES = [
     {key: 'boi', label: 'ריבית בנק ישראל', value: function (rate) { return rate; }},
-    {key: 'prime', label: 'ריבית פריים', value: function (rate) { return Statso.core.primeRate(rate); }}
+    {key: 'prime', label: 'ריבית פריים', value: function (rate) { return OStat.core.primeRate(rate); }}
   ];
 
   function el(id) { return document.getElementById(id); }
   function on(id, event, handler) { const node = el(id); if (node) { node.addEventListener(event, handler); } }
-  function t(text) { return Statso.i18n ? Statso.i18n.t(text) : text; }
+  function t(text) { return OStat.i18n ? OStat.i18n.t(text) : text; }
   function seriesByKey(key) { return SERIES.filter(function (s) { return s.key === key; })[0]; }
 
   // ---------- rate lookup ----------------------------------------------------
@@ -55,7 +55,7 @@
   // The fields an error is about are marked invalid and point at the message, so they say so when focused.
   function showError(message, fields) {
     el('trh-error').textContent = message;
-    Statso.core.flagFields('trh-error', fields || []);
+    OStat.core.flagFields('trh-error', fields || []);
   }
 
   function fail(message, fields) {
@@ -78,7 +78,7 @@
     if (mode === 'points') {
       rows = doc.changes.filter(function (change) { return change.date >= from && change.date <= to; })
         .map(function (change) {
-          return {label: Statso.core.formatIsoDateHe(change.date), changed: false,
+          return {label: OStat.core.formatIsoDateHe(change.date), changed: false,
             values: selected.map(function (key) { return seriesByKey(key).value(change.rate); })};
         });
       if (!rows.length) { fail('אין שינויי ריבית בטווח שנבחר.', range); return; }
@@ -88,11 +88,11 @@
       let cursor = fromMonth;
       while (cursor <= toMonth) {
         months.push(cursor);
-        cursor = Statso.core.shiftMonth(cursor, 1);
+        cursor = OStat.core.shiftMonth(cursor, 1);
       }
       rows = months.map(function (month) {
         const perSeries = selected.map(function (key) { return monthlyRate(month, key); });
-        return {label: Statso.core.formatMonthHe(month), changed: perSeries.some(function (r) { return r.changed; }),
+        return {label: OStat.core.formatMonthHe(month), changed: perSeries.some(function (r) { return r.changed; }),
           values: perSeries.map(function (r) { return r.rate; })};
       }).filter(function (row) { return row.values.some(function (v) { return v !== null; }); });
       if (!rows.length) { fail('אין נתוני ריבית בטווח שנבחר.', range); return; }
@@ -109,7 +109,7 @@
     el('trh-body').innerHTML = rows.map(function (row) {
       return '<tr><th scope="row" dir="ltr">' + row.label + (row.changed ? ' <abbr title="' + t(CHANGED_MONTH_TITLE) + '">*</abbr>' : '') + '</th>'
         + row.values.map(function (value) {
-          return '<td dir="ltr">' + (value === null ? '—' : Statso.core.formatPercent(value)) + '</td>';
+          return '<td dir="ltr">' + (value === null ? '—' : OStat.core.formatPercent(value)) + '</td>';
         }).join('') + '</tr>';
     }).join('');
     const base = rows.length + ' ' + t(mode === 'points' ? 'שינויים בטווח שנבחר.' : 'חודשים בטווח שנבחר.');
@@ -136,7 +136,7 @@
   }
 
   function subtitle() {
-    return Statso.core.formatIsoDateHe(el('trh-from').value) + '–' + Statso.core.formatIsoDateHe(el('trh-to').value);
+    return OStat.core.formatIsoDateHe(el('trh-from').value) + '–' + OStat.core.formatIsoDateHe(el('trh-to').value);
   }
 
   function exportNotes(mode) {
@@ -153,7 +153,7 @@
     const columns = [{width: 16}].concat(selected.map(function () { return {width: 15}; }));
     if (kind === 'xlsx') {
       const sheet = {name: 'ריבית היסטורית', columns: columns,
-        freezeRows: 3, autoFilter: 'A3:' + Statso.xlsx.columnName(selected.length) + (3 + rows.length),
+        freezeRows: 3, autoFilter: 'A3:' + OStat.xlsx.columnName(selected.length) + (3 + rows.length),
         rows: [[{v: t('ריבית היסטורית') + ' — ' + subtitle(), s: S().title}], [],
           head(mode).map(function (text) { return {v: text, s: S().header}; })]};
       matrix().forEach(function (row) {
@@ -164,22 +164,22 @@
         sheet.rows.push([]);
         notes.forEach(function (note) { sheet.rows.push([{v: note, s: S().muted}]); });
       }
-      Statso.exporter.downloadWorkbook('statso-' + t('ריבית היסטורית') + '-' + Statso.exporter.stamp() + '.xlsx', [sheet], {title: t('ריבית היסטורית') + ' — ' + subtitle()});
+      OStat.exporter.downloadWorkbook('ostat-' + t('ריבית היסטורית') + '-' + OStat.exporter.stamp() + '.xlsx', [sheet], {title: t('ריבית היסטורית') + ' — ' + subtitle()});
       return;
     }
-    const blocks = [Statso.exporter.tableHtml(head(mode), matrix(), t('ריבית היסטורית') + ' — ' + subtitle())];
-    notes.forEach(function (note) { blocks.push('<p class="print-note">' + Statso.xlsx.escapeXml(note) + '</p>'); });
-    Statso.exporter.printDocument(t('ריבית היסטורית') + ' — ' + subtitle(),
-      Statso.exporter.documentHtml('ריבית היסטורית', subtitle(), blocks));
+    const blocks = [OStat.exporter.tableHtml(head(mode), matrix(), t('ריבית היסטורית') + ' — ' + subtitle())];
+    notes.forEach(function (note) { blocks.push('<p class="print-note">' + OStat.xlsx.escapeXml(note) + '</p>'); });
+    OStat.exporter.printDocument(t('ריבית היסטורית') + ' — ' + subtitle(),
+      OStat.exporter.documentHtml('ריבית היסטורית', subtitle(), blocks));
   }
 
   function copyRateHistory() {
     if (!rows.length) { return; }
     const button = el('trh-copy');
     const mode = el('trh-mode').value;
-    Statso.exporter.copyText(Statso.exporter.toTsv([head(mode)].concat(matrix())))
-      .then(function () { Statso.exporter.flash(button, t('הועתק ✓')); })
-      .catch(function () { Statso.exporter.flash(button, t('ההעתקה נכשלה')); });
+    OStat.exporter.copyText(OStat.exporter.toTsv([head(mode)].concat(matrix())))
+      .then(function () { OStat.exporter.flash(button, t('הועתק ✓')); })
+      .catch(function () { OStat.exporter.flash(button, t('ההעתקה נכשלה')); });
   }
 
   // ---------- wiring ------------------------------------------------------------
@@ -195,11 +195,11 @@
     on('trh-copy', 'click', copyRateHistory);
     on('trh-xlsx', 'click', function () { exportRateHistory('xlsx'); });
     on('trh-pdf', 'click', function () { exportRateHistory('pdf'); });
-    if (Statso.i18n) { Statso.i18n.onChange(function () { if (rows.length) { render(el('trh-mode').value); } }); }
+    if (OStat.i18n) { OStat.i18n.onChange(function () { if (rows.length) { render(el('trh-mode').value); } }); }
     build();
   }
 
-  Statso.ratehistory = {init: init, build: build, rateAt: rateAt, monthlyRate: monthlyRate,
+  OStat.ratehistory = {init: init, build: build, rateAt: rateAt, monthlyRate: monthlyRate,
     matrix: matrix, head: head, PRIME_NOTE: PRIME_NOTE, MONTHLY_NOTE: MONTHLY_NOTE,
     state: function () { return {rows: rows, selected: selected}; }};
 })(window);

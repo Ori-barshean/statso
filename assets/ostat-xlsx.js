@@ -1,6 +1,6 @@
 (function (root) {
   'use strict';
-  const Statso = root.Statso = root.Statso || {};
+  const OStat = root.OStat = root.OStat || {};
 
   // Styles the sheet builder can reference by name. Index order must match cellXfs below.
   const STYLE = {plain: 0, header: 1, title: 2, money: 3, moneyBold: 4, percent: 5, boxed: 6, muted: 7, ratio: 8, rate: 9, rateBold: 10};
@@ -86,7 +86,7 @@
   // Cell values bypass the DOM, so they need the translator applied directly for
   // exports to follow the site language.
   function say(text) {
-    return Statso.i18n ? Statso.i18n.t(text) : text;
+    return OStat.i18n ? OStat.i18n.t(text) : text;
   }
 
   function sheetName(sheet, i) { return say(sheet.name || ('גיליון' + (i + 1))).slice(0, 31); }
@@ -100,11 +100,11 @@
 
   function coreXml(options, firstSheet) {
     const stamp = isoSeconds(options.created);
-    const language = options.language || (Statso.i18n && Statso.i18n.locale ? Statso.i18n.locale() : 'he-IL');
+    const language = options.language || (OStat.i18n && OStat.i18n.locale ? OStat.i18n.locale() : 'he-IL');
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
       + '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">'
       + '<dc:title>' + escapeXml(say(options.title || sheetName(firstSheet, 0))) + '</dc:title>'
-      + '<dc:creator>statso</dc:creator><cp:lastModifiedBy>statso</cp:lastModifiedBy>'
+      + '<dc:creator>oStat</dc:creator><cp:lastModifiedBy>oStat</cp:lastModifiedBy>'
       + '<dc:language>' + escapeXml(language) + '</dc:language>'
       + '<dcterms:created xsi:type="dcterms:W3CDTF">' + stamp + '</dcterms:created>'
       + '<dcterms:modified xsi:type="dcterms:W3CDTF">' + stamp + '</dcterms:modified></cp:coreProperties>';
@@ -248,5 +248,5 @@
     return zip(files);
   }
 
-  Statso.xlsx = {build: build, STYLE: STYLE, columnName: columnName, escapeXml: escapeXml, crc32: crc32, zip: zip, utf8: utf8};
+  OStat.xlsx = {build: build, STYLE: STYLE, columnName: columnName, escapeXml: escapeXml, crc32: crc32, zip: zip, utf8: utf8};
 })(window);

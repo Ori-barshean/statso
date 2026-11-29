@@ -11,20 +11,20 @@ import time
 import urllib.error
 import urllib.request
 
-USER_AGENT = "statso-data-pipeline/1.0 (+https://github.com/Ori-barshean/statso)"
+USER_AGENT = "ostat-data-pipeline/1.0 (+https://github.com/Ori-barshean/ostat)"
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATA_DIR = REPO_ROOT / "data"
 
 
-class StatsoError(Exception):
+class OStatError(Exception):
     pass
 
 
-class SourceError(StatsoError):
+class SourceError(OStatError):
     pass
 
 
-class ParseError(StatsoError):
+class ParseError(OStatError):
     pass
 
 
@@ -32,7 +32,7 @@ class ChainedBaseNotFound(ParseError):
     pass
 
 
-class ValidationError(StatsoError):
+class ValidationError(OStatError):
     pass
 
 

@@ -39,7 +39,7 @@ const heading = {get textContent() { return headingText; },
 const links = ['#/', '#/guides', '#/tools', '#/mcode'].map(href => ({href, attrs: {},
  getAttribute() { return href; }, setAttribute(k, v) { this.attrs[k] = v; },
  removeAttribute(k) { delete this.attrs[k]; }}));
-global.document = {title: 'statso', addEventListener() {},
+global.document = {title: 'oStat', addEventListener() {},
  getElementById(id) { if (id === 'tools-trigger') { return null; }
   return els[id] || (els[id] = {hidden: false, querySelectorAll() { return []; }}); },
  querySelector() { return {querySelector() { return heading; }}; },
@@ -47,24 +47,24 @@ global.document = {title: 'statso', addEventListener() {},
 window.location = {hash: '#/guides'};
 window.scrollTo = () => {};
 window.requestAnimationFrame = fn => fn();
-window.Statso = {guides: {
+window.OStat = {guides: {
  guides: [{id: 'excel'}, {id: 'cpi-terms'}, {id: 'live-pull'}, {id: 'future-guide', soon: true}],
  showIndex(fromRoute) { calls.push(['index', fromRoute]); headingText = 'Guides'; },
  showGuide(id, fromRoute) { calls.push(['guide', id, fromRoute]);
   if (id !== 'excel') { return false; } headingText = 'Excel'; return true; }
 }};
-''', ['statso-nav.js'], '''
+''', ['ostat-nav.js'], '''
 const views = [];
 for (const hash of ['#/guides', '#/guides/excel', '#/guides', '#/guides/nope', '#/guides/future-guide']) {
- window.location.hash = hash; window.Statso.nav.route();
+ window.location.hash = hash; window.OStat.nav.route();
  views.push({dashboardHidden: els['dashboard-view'].hidden, guidesHidden: els['guides-view'].hidden,
   infoHidden: els['info-view'].hidden,
   active: links.filter(l => l.attrs['aria-current']).map(l => l.href), focuses, title: document.title});
 }
-delete window.Statso.guides;
-window.location.hash = '#/guides/excel'; window.Statso.nav.route();
+delete window.OStat.guides;
+window.location.hash = '#/guides/excel'; window.OStat.nav.route();
 const missingModule = els['dashboard-view'].hidden && !els['guides-view'].hidden && els['info-view'].hidden;
-window.location.hash = '#/unknown'; window.Statso.nav.route();
+window.location.hash = '#/unknown'; window.OStat.nav.route();
 process.stdout.write(JSON.stringify({calls, views, missingModule,
  fallback: els['dashboard-view'].hidden && els['guides-view'].hidden && !els['info-view'].hidden}));
 ''')
@@ -76,7 +76,7 @@ process.stdout.write(JSON.stringify({calls, views, missingModule,
             self.assertEqual(view['active'], ['#/guides'] if i < 3 else [])
             self.assertEqual(view['focuses'], i)
             if i < 3:
-                self.assertEqual(view['title'], ('Excel' if i == 1 else 'Guides') + ' — statso')
+                self.assertEqual(view['title'], ('Excel' if i == 1 else 'Guides') + ' — oStat')
         self.assertTrue(seen['missingModule'])
         self.assertTrue(seen['fallback'])
 
@@ -89,10 +89,10 @@ global.document = {addEventListener(event, fn) { callbacks.push(fn); },
  querySelector(selector) { return selector === '.guide-steps-host' ?
   (els.steps || (els.steps = element())) : null; }, querySelectorAll() { return []; }};
 window.scrollTo = () => { scrolls++; };
-''', ['statso-core.js', 'statso-guide-art.js', 'statso-guides.js'], '''
-const G = window.Statso.guides;
+''', ['ostat-core.js', 'ostat-guide-art.js', 'ostat-guides.js'], '''
+const G = window.OStat.guides;
 G.guides.push({id: 'future-guide', soon: true, title: 'מדריך עתידי — בקרוב', description: 'בהכנה.'});
-window.Statso.nav = {focusView() { focuses++; }};
+window.OStat.nav = {focusView() { focuses++; }};
 callbacks[0]();
 document.getElementById('guides-index').hidden = false;
 document.getElementById('guide-detail').hidden = true;
@@ -135,13 +135,13 @@ global.document = {addEventListener(event, fn) { callbacks.push(fn); },
  querySelector(selector) { return selector === '.guide-steps-host' ?
   (els.steps || (els.steps = element())) : null; }, querySelectorAll() { return []; }};
 window.scrollTo = () => { scrolls++; };
-''', ['statso-core.js', 'statso-guide-art.js', 'statso-guides.js'], '''
-const G = window.Statso.guides, calls = [];
+''', ['ostat-core.js', 'ostat-guide-art.js', 'ostat-guides.js'], '''
+const G = window.OStat.guides, calls = [];
 G.guides.push({id: 'future-guide', soon: true});
-window.Statso.i18n = {current: () => 'en', onChange() {}, apply(target) {
+window.OStat.i18n = {current: () => 'en', onChange() {}, apply(target) {
   calls.push(['apply', target === els['guide-detail'], !target.hidden,
     els['guide-content'].innerHTML.indexOf('-guide-title"') > 0]); }};
-window.Statso.nav = {focusView() { calls.push(['focus']); }};
+window.OStat.nav = {focusView() { calls.push(['focus']); }};
 G.showGuide('excel'); G.showGuide('cpi-terms', true); G.showGuide('live-pull'); G.showGuide('future-guide');
 process.stdout.write(JSON.stringify(calls));
 ''')

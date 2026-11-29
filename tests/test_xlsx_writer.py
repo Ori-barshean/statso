@@ -10,13 +10,13 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).parent.parent
-WRITER = ROOT / "assets/statso-xlsx.js"
+WRITER = ROOT / "assets/ostat-xlsx.js"
 NODE = shutil.which("node")
 
 DRIVER = """
 global.window = {};
 require(process.argv[2]);
-const X = global.window.Statso.xlsx, S = X.STYLE;
+const X = global.window.OStat.xlsx, S = X.STYLE;
 const sheets = [
   {name: 'גיליון ראשון', freezeRows: 3, autoFilter: 'A3:B5', columns: [{width: 18}, {width: 12}], rows: [
     [{v: 'כותרת עם "מרכאות" & <תו>', s: S.title}],
@@ -32,10 +32,10 @@ const options = {title: 'כותרת החוברת', created: '2026-10-10T08:00:00
 const write = (suffix, meta) => require('fs').writeFileSync(process.argv[3] + suffix, Buffer.from(X.build(sheets, meta)));
 require('fs').writeFileSync(process.argv[3] + '.style.json', JSON.stringify(S));
 write('', options); write('.again', options); write('.now', {title: options.title});
-window.Statso.i18n = {t: s => s, locale: () => 'en-GB'};
+window.OStat.i18n = {t: s => s, locale: () => 'en-GB'};
 write('.en', options);
 // Text the visitor typed is flagged raw and must survive a translating engine untouched; everything else is translated.
-window.Statso.i18n = {t: s => 'EN:' + s, locale: () => 'en-GB'};
+window.OStat.i18n = {t: s => 'EN:' + s, locale: () => 'en-GB'};
 const rawSheets = [{name: 'שם', rows: [[{v: 'שם שהוקלד <&>', raw: true}, 'טקסט מערכת', {v: 'טקסט מותאם', s: S.boxed}, {v: 'ערך משתמש', raw: true, s: S.boxed}]]}];
 require('fs').writeFileSync(process.argv[3] + '.raw', Buffer.from(X.build(rawSheets, {title: 'כותרת'})));
 require('fs').writeFileSync(process.argv[3] + '.exports.json', JSON.stringify({zip: typeof X.zip, utf8: typeof X.utf8}));
@@ -48,7 +48,7 @@ EXPECTED_PARTS = {"docProps/core.xml", "[Content_Types].xml", "_rels/.rels", "xl
 
 class XlsxSourceTests(unittest.TestCase):
     def test_site_scripts_have_no_merge_support(self):
-        scripts = sorted((ROOT / 'assets').glob('statso-*.js'))
+        scripts = sorted((ROOT / 'assets').glob('ostat-*.js'))
         self.assertTrue(scripts)
         for path in scripts:
             with self.subTest(file=path.name):
@@ -176,8 +176,8 @@ class XlsxWriterTests(unittest.TestCase):
         cp = '{http://schemas.openxmlformats.org/package/2006/metadata/core-properties}'
         dt = '{http://purl.org/dc/terms/}'
         self.assertEqual(core.find(dc + 'title').text, 'כותרת החוברת')
-        self.assertEqual(core.find(dc + 'creator').text, 'statso')
-        self.assertEqual(core.find(cp + 'lastModifiedBy').text, 'statso')
+        self.assertEqual(core.find(dc + 'creator').text, 'oStat')
+        self.assertEqual(core.find(cp + 'lastModifiedBy').text, 'oStat')
         self.assertEqual(core.find(dc + 'language').text, 'he-IL')
         for tag in ('created', 'modified'):
             node = core.find(dt + tag)
@@ -239,7 +239,7 @@ class XlsxWriterTests(unittest.TestCase):
             self.skipTest("openpyxl is not installed")
         book = openpyxl.load_workbook(self.path)
         self.assertEqual(book.properties.title, 'כותרת החוברת')
-        self.assertEqual(book.properties.creator, 'statso')
+        self.assertEqual(book.properties.creator, 'oStat')
         self.assertEqual(book.properties.language, 'he-IL')
         self.assertEqual(book.properties.created, datetime(2026, 10, 10, 8, 0))
         self.assertEqual(book['גיליון ראשון'].freeze_panes, 'A4')

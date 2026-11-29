@@ -7,13 +7,13 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).parent.parent
-MODULES = ['statso-core.js', 'statso-guide-art.js', 'statso-guides.js', 'statso-mcode.js']
+MODULES = ['ostat-core.js', 'ostat-guide-art.js', 'ostat-guides.js', 'ostat-mcode.js']
 
 
 def node(body, setup='global.document = {addEventListener() {}};', modules=MODULES):
     script = 'global.window = {};\n' + setup + '\n'
     script += '\n'.join('require(' + json.dumps(str(ROOT / 'assets' / name)) + ');' for name in modules)
-    script += '\nconst S = window.Statso;\n' + body
+    script += '\nconst S = window.OStat;\n' + body
     return json.loads(subprocess.run(['node', '-e', script], check=True, capture_output=True, text=True).stdout)
 
 
@@ -32,7 +32,7 @@ for (const series of ['boi', 'cpi', 'construction', 'fx']) {
 }
 process.stdout.write(JSON.stringify(out));
 ''')
-        cls.source = (ROOT / 'assets/statso-mcode.js').read_text()
+        cls.source = (ROOT / 'assets/ostat-mcode.js').read_text()
 
     def test_boi_carries_forward_change_before_start(self):
         code = self.samples['boi/0/false']
@@ -210,7 +210,7 @@ const links = ['#/', '#/guides', '#/tools', '#/mcode'].map(href => ({href, attrs
 global.document = {addEventListener() {},
  getElementById(id) { if (id === 'tools-trigger') { return null; } return els[id] || (els[id] = {hidden: false, querySelectorAll() { return []; }}); },
  querySelector() { return {querySelector() { return heading; }}; }, querySelectorAll() { return links; }};
-''', modules=['statso-nav.js'])
+''', modules=['ostat-nav.js'])
         self.assertEqual(out['mcode'], {'visible': True, 'dashboardHidden': True, 'active': ['#/mcode'],
                                        'renders': 1, 'resizes': 1, 'focuses': 1})
         self.assertTrue(out['fallback'])
@@ -293,7 +293,7 @@ out.series = S.mcode.SERIES;
 process.stdout.write(JSON.stringify(out));
 ''')
         cls.samples = cls.out['combined']
-        cls.source = (ROOT / 'assets/statso-mcode.js').read_text()
+        cls.source = (ROOT / 'assets/ostat-mcode.js').read_text()
 
     def code(self, series, count=0, average=False):
         return self.samples[f'{series}/{count}/{str(average).lower()}']
@@ -308,18 +308,18 @@ process.stdout.write(JSON.stringify(out));
 
     def test_single_series_byte_identity(self):
         hashes = {
-            'boi/0/false': '619dbf3dbd306a60e7309b25a89517be4bd0638793bef69ad302a9bb16166342',
-            'boi/0/true': 'b04daa44a7d3e842e423ac557ad9becad4c6e45a901d51ec46a057f56f5db693',
-            'cpi/0/false': '9eeceeffb291c520ff48a399cd4016775fb59a58f85ae72514e2308d22cf86ba',
-            'cpi/0/true': '4837da03e9bb6728200d666a57dee0210989f843ac9e759e68171d452fc8919e',
-            'construction/0/false': '3b52e9dc84439849dcb9ce330b8040e0546138d4aa9f6b6ce2cc8fe677e471e4',
-            'construction/0/true': 'b725e227a0e2c7a84d1f832240d30fd57cb61c8ecd815696cf1447e1ae1aec9b',
-            'fx/1/false': 'e89361467e4f23718c52b4bfe3cfbea877cd2eba21e3527f74091b11d7155da9',
-            'fx/1/true': 'c9b77d7ab60f5e5b60d3419cb77f3ed4ed9f24b8c5ce599226f2a245a713aaf8',
-            'fx/2/false': '89118f59724c0925f134c5b00f08bfc670f71537056926bf95fb0020ae1ca42e',
-            'fx/2/true': '670abaf6c027b635a6c5b2c01e8c302038fcdd5486e591e064b7345b90656205',
-            'fx/10/false': 'c41d20ce23d01b3eaf24ae317668c005bbd12b6ed34f714328b454dc6fcef58a',
-            'fx/10/true': 'b5d571663c78e950ccccca8abb8157b03c15b7362adf09f3dca218dcd2d66523',
+            'boi/0/false': 'c9cd9e53cb516a4f740c1532878635134d1cdfbd5d884beb6d8b17c275a322d6',
+            'boi/0/true': 'b1d9813da5fbd2431cbabe7b0e241756a140c4c4a215c20c5dcf3bb62ed5ea40',
+            'cpi/0/false': 'daa0ae2df70e553ccae1b9104a27fbf650680a47d8ee7587715a1fee8ef25d08',
+            'cpi/0/true': '80dad782c4bdde70e1a1b7956aea31a6aaa680946c1601746f8863df45009ddc',
+            'construction/0/false': '55fc72e83e19c4cfb8cfac994e706e205e74be60bb9696dd13769961e7cf6351',
+            'construction/0/true': '288cf2f33a109b0c72ace3dc5eb26d220df2d09bc3b3cf6303f8be288de512ae',
+            'fx/1/false': '208428fc34ec35775330d3e40173aaecd3e7e5ee07e43d39eecb60d4b41a670b',
+            'fx/1/true': 'b2b4b93ed2cf7458fcc0658b93d9e9f34708da86cb8513b2a2b388f50966afba',
+            'fx/2/false': '113b7946de05c1dbf7f30968a58458ce84dc36feb88b45044214731ef011a81e',
+            'fx/2/true': 'd5e096fb1d1e9005fe0227e265e551998aea12506e32daaab020c661b7e0cb3d',
+            'fx/10/false': '6ff589dcf5045f9e914160ffbb4eb6a324c37f1e4d42034913bc207b01632d2c',
+            'fx/10/true': 'a1206e5fc37de2cf29af52bff4d0dc1605b4032781a37b515e7d9e113caba9b3',
         }
         for name, expected in hashes.items():
             for array in ('false', 'true'):
@@ -329,7 +329,7 @@ process.stdout.write(JSON.stringify(out));
 
     def test_monthly_key_carry_forward_and_step_order(self):
         code = self.code('boi+cpi+fx', 2, True)
-        self.assertEqual(self.digest(code), 'cf0c7f4b3ddbdcb0af006073e65044c46aefdeb85628c77f30edf43d8a1e5d99')
+        self.assertEqual(self.digest(code), 'adac56f19ef1c39ac0ebce0c0f392cc6d5ac1c6c1ae53510e4080972bbf88d37')
         self.assertNotIn('#date(', code)
         self.assertIn('FromMonth = "2022-12"', code)
         self.assertIn('ToMonth = "2025-12"', code)
@@ -372,7 +372,7 @@ process.stdout.write(JSON.stringify(out));
 
     def test_construction_and_fx_before_index_history(self):
         code = self.out['early']
-        self.assertEqual(self.digest(code), '14be09624720289166568ae9270f219ef09c8d6fe2b0a60c2a40ac5bb24d2bac')
+        self.assertEqual(self.digest(code), 'd582ced7d7c8a67122754226e1bd5b78c0e73aece6fa6015d3e2e716ac48a8cd')
         self.assertIn('FromMonth = "1995-01"', code)
         self.assertIn('ToMonth = "2001-12"', code)
         self.assertIn('List.Distinct(Construction[month] & Usd[month])', code)
@@ -394,7 +394,7 @@ process.stdout.write(JSON.stringify(out));
 
     def test_two_indexes_need_neither_boi_nor_fx(self):
         code = self.code('cpi+construction')
-        self.assertEqual(self.digest(code), '426c0e0e6e749e2e774809da4abb3194d5416cdf67fd439e224fcc09a0cded84')
+        self.assertEqual(self.digest(code), '4ee88c4a5c13cade27a999c94b099113ae18a17f6f1df243a7c411033988a9bb')
         self.assertIn('List.Distinct(Cpi[month] & Construction[month])', code)
         for token in ('Boi', 'Table.Group', 'fx/'):
             self.assertNotIn(token, code)
@@ -403,7 +403,7 @@ process.stdout.write(JSON.stringify(out));
 
     def test_daily_reuses_existing_fx_blocks_and_spine(self):
         code = self.code('boi+fx', 2)
-        self.assertEqual(self.digest(code), '09b789e32e8762b1127d01647d0d6a3c64d814deeceb2ab64fe6713e26476dd6')
+        self.assertEqual(self.digest(code), 'fdd472cb3d7a93bed4229f5e3e7eaaa807995f59d13409c3a19d2373157e611b')
         legacy = self.out['single']['fx/2/false/false']
         for step in ('Usd', 'Eur', 'Spine'):
             self.assertEqual(self.block(code, step), self.block(legacy, step))
@@ -419,7 +419,7 @@ process.stdout.write(JSON.stringify(out));
 
     def test_combined_average_row(self):
         self.assertEqual(self.digest(self.code('boi+fx', 1, True)),
-                         '4ab6965ade1d0ed34b92828e695374a3da4ed7be899c1d0a17ee9e2003f62901')
+                         'f7dfa178e83e6ebeef1732dea32172e1cdf3dc1127e34656ca198c65e505fc1a')
         for name, code in self.samples.items():
             if name.endswith('/false'):
                 self.assertNotIn('Table.InsertRows', code)

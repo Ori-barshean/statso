@@ -1,6 +1,6 @@
 (function (root) {
   'use strict';
-  const Statso = root.Statso = root.Statso || {};
+  const OStat = root.OStat = root.OStat || {};
   const CHIP_HEIGHT = 17;
   const SLIDER_ID = 'chart-month';
   const NO_MONTH = 'לא נבחר חודש.';
@@ -29,9 +29,9 @@
   }
 
   const eventPlugin = {
-    id: 'statsoEvents',
+    id: 'ostatEvents',
     afterDatasetsDraw: function (chart) {
-      const rows = chart.$statsoRows || [];
+      const rows = chart.$ostatRows || [];
       const area = chart.chartArea;
       const scale = chart.scales.x;
       const yScale = chart.scales.y;
@@ -52,7 +52,7 @@
         ctx.beginPath(); ctx.moveTo(x, area.top); ctx.lineTo(x, area.bottom); ctx.stroke();
         ctx.setLineDash([]);
         ctx.font = '600 11px -apple-system, Segoe UI, Roboto, sans-serif';
-        const label = Statso.i18n.t(event.label);
+        const label = OStat.i18n.t(event.label);
         const width = ctx.measureText(label).width + 12;
         // The line sits high here, so drop the chip to the floor of the plot, and the other way round.
         const valueY = yScale ? yScale.getPixelForValue(values[index]) : NaN;
@@ -105,12 +105,12 @@
     series.forEach(function (one) {
       const value = one.data[index];
       if (!one.visible || value === null || value === undefined || !Number.isFinite(value)) { return; }
-      parts.push(one.label + ' ' + Statso.core.formatNumber(value, 1));
+      parts.push(one.label + ' ' + OStat.core.formatNumber(value, 1));
     });
-    let text = Statso.core.formatMonthHe(row.month);
+    let text = OStat.core.formatMonthHe(row.month);
     if (parts.length) { text += ': ' + parts.join('; '); }
     const event = EVENTS.find(function (one) { return one.month === row.month; });
-    if (event) { text += ' — ' + Statso.i18n.t(event.label); }
+    if (event) { text += ' — ' + OStat.i18n.t(event.label); }
     return text;
   }
 
@@ -144,14 +144,14 @@
 
   function summaryText(rows, series) {
     if (!rows.length || !series.length) { return ''; }
-    const t = Statso.i18n.t;
+    const t = OStat.i18n.t;
     const axes = series.map(function (s) { return t(s.axis === 'right' ? SUMMARY.right : SUMMARY.left) + ' — ' + s.label; }).join('; ');
     const parts = series.map(function (s) {
       const extremes = seriesExtremes(rows, s.data);
       if (!extremes) { return s.label + ': ' + t(SUMMARY.empty) + '.'; }
       return s.label + ': ' + ['first', 'last', 'min', 'max'].map(function (key) {
         const p = extremes[key];
-        return t(SUMMARY[key]) + ' ' + Statso.core.formatNumber(p.value, 1) + ' (' + Statso.core.formatMonthHe(p.month) + ')';
+        return t(SUMMARY[key]) + ' ' + OStat.core.formatNumber(p.value, 1) + ' (' + OStat.core.formatMonthHe(p.month) + ')';
       }).join('; ') + '.';
     });
     return t(SUMMARY.intro) + ' ' + axes + '. ' + parts.join(' ');
@@ -162,15 +162,15 @@
   const SERIES_LABELS = ['מדד המחירים לצרכן', 'מדד תשומות הבנייה למגורים'];
   function seriesOf(chart) {
     return chart.data.datasets.map(function (d, i) {
-      return {label: SERIES_LABELS[i] ? Statso.i18n.t(SERIES_LABELS[i]) : d.label, data: d.data, visible: chart.isDatasetVisible(i), axis: d.yAxisID === 'y1' ? 'right' : 'left'};
+      return {label: SERIES_LABELS[i] ? OStat.i18n.t(SERIES_LABELS[i]) : d.label, data: d.data, visible: chart.isDatasetVisible(i), axis: d.yAxisID === 'y1' ? 'right' : 'left'};
     });
   }
 
   function syncSlider() {
     const slider = document.getElementById(SLIDER_ID);
     if (!slider) { return; }
-    const rows = chartInstance ? chartInstance.$statsoRows || [] : [];
-    const state = sliderState(rows, chartInstance ? seriesOf(chartInstance) : [], selectedIndex, Statso.i18n.t(NO_MONTH));
+    const rows = chartInstance ? chartInstance.$ostatRows || [] : [];
+    const state = sliderState(rows, chartInstance ? seriesOf(chartInstance) : [], selectedIndex, OStat.i18n.t(NO_MONTH));
     slider.min = String(state.min);
     slider.max = String(state.max);
     slider.value = String(state.value);
@@ -182,7 +182,7 @@
 
   function selectFromSlider() {
     const slider = document.getElementById(SLIDER_ID);
-    const rows = chartInstance && chartInstance.$statsoRows;
+    const rows = chartInstance && chartInstance.$ostatRows;
     if (!slider || !rows || !rows.length) { return; }
     const index = Math.min(rows.length - 1, Math.max(0, Math.round(Number(slider.value))));
     root.clearTimeout(announceTimer);
@@ -207,7 +207,7 @@
   function describeData() {
     const holder = document.getElementById('chart-alt-summary');
     if (!holder) { return; }
-    const rows = chartInstance ? chartInstance.$statsoRows || [] : [];
+    const rows = chartInstance ? chartInstance.$ostatRows || [] : [];
     const text = rows.length ? summaryText(rows, seriesOf(chartInstance)) : '';
     holder.textContent = text;
     holder.hidden = !text;
@@ -240,7 +240,7 @@
     chart.tooltip.setActiveElements(active, anchor ? {x: anchor.x, y: anchor.y} : {x: 0, y: 0});
     chart.update('none');
     syncSlider();
-    if (announce) { scheduleAnnouncement(announcementText(chart.$statsoRows || [], seriesOf(chart), index)); }
+    if (announce) { scheduleAnnouncement(announcementText(chart.$ostatRows || [], seriesOf(chart), index)); }
   }
 
   function resetSelection() {
@@ -262,7 +262,7 @@
 
   function onChartKey(event) {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) { return; }
-    const rows = chartInstance && chartInstance.$statsoRows;
+    const rows = chartInstance && chartInstance.$ostatRows;
     if (!rows) { return; }
     const next = nextIndex(selectedIndex, event.key, rows.length);
     if (next === undefined) { return; }
@@ -328,11 +328,11 @@
   function buildConfig(cpiRows, constructionRows) {
     const hasConstruction = !!(constructionRows && constructionRows.length);
     const constructionByMonth = new Map((constructionRows || []).map(function (r) { return [r.month, r.chained_1950_07]; }));
-    const datasets = [{label: Statso.i18n.t('מדד המחירים לצרכן'), data: cpiRows.map(function (r) { return r.chained_1951_09; }), borderColor: '#0071e3', backgroundColor: 'rgba(0,113,227,.1)', borderWidth: 2, pointRadius: 0, tension: 0, fill: true, yAxisID: 'y', hidden: !seriesVisible[0]}];
+    const datasets = [{label: OStat.i18n.t('מדד המחירים לצרכן'), data: cpiRows.map(function (r) { return r.chained_1951_09; }), borderColor: '#0071e3', backgroundColor: 'rgba(0,113,227,.1)', borderWidth: 2, pointRadius: 0, tension: 0, fill: true, yAxisID: 'y', hidden: !seriesVisible[0]}];
     if (hasConstruction) {
-      datasets.push({label: Statso.i18n.t('מדד תשומות הבנייה למגורים'), data: cpiRows.map(function (r) { return constructionByMonth.has(r.month) ? constructionByMonth.get(r.month) : null; }), borderColor: '#16a34a', borderDash: [7, 4], backgroundColor: 'rgba(22,163,74,.1)', borderWidth: 2, pointRadius: 0, tension: 0, fill: false, spanGaps: false, yAxisID: 'y1', hidden: !seriesVisible[1]});
+      datasets.push({label: OStat.i18n.t('מדד תשומות הבנייה למגורים'), data: cpiRows.map(function (r) { return constructionByMonth.has(r.month) ? constructionByMonth.get(r.month) : null; }), borderColor: '#16a34a', borderDash: [7, 4], backgroundColor: 'rgba(22,163,74,.1)', borderWidth: 2, pointRadius: 0, tension: 0, fill: false, spanGaps: false, yAxisID: 'y1', hidden: !seriesVisible[1]});
     }
-    const config = {type: 'line', plugins: [eventPlugin], data: {labels: cpiRows.map(function (r) { return Statso.core.formatMonthHe(r.month); }), datasets: datasets}, options: {responsive: true, maintainAspectRatio: false, animation: {duration: 200}, locale: 'he-IL', interaction: {intersect: false, mode: 'index'}, scales: {x: {type: 'category', ticks: {autoSkip: true, maxTicksLimit: 12}}, y: {type: 'linear', display: 'auto', position: 'left', beginAtZero: false, ticks: {callback: function (v) { return Statso.core.formatNumber(v, 0); }}}, y1: {type: 'linear', position: 'right', beginAtZero: false, display: hasConstruction ? 'auto' : false, grid: {drawOnChartArea: false}, ticks: {callback: function (v) { return Statso.core.formatNumber(v, 0); }}}}, plugins: {legend: {rtl: true, display: true, onClick: onLegendClick}, tooltip: {rtl: true, textDirection: 'rtl'}}}};
+    const config = {type: 'line', plugins: [eventPlugin], data: {labels: cpiRows.map(function (r) { return OStat.core.formatMonthHe(r.month); }), datasets: datasets}, options: {responsive: true, maintainAspectRatio: false, animation: {duration: 200}, locale: 'he-IL', interaction: {intersect: false, mode: 'index'}, scales: {x: {type: 'category', ticks: {autoSkip: true, maxTicksLimit: 12}}, y: {type: 'linear', display: 'auto', position: 'left', beginAtZero: false, ticks: {callback: function (v) { return OStat.core.formatNumber(v, 0); }}}, y1: {type: 'linear', position: 'right', beginAtZero: false, display: hasConstruction ? 'auto' : false, grid: {drawOnChartArea: false}, ticks: {callback: function (v) { return OStat.core.formatNumber(v, 0); }}}}, plugins: {legend: {rtl: true, display: true, onClick: onLegendClick}, tooltip: {rtl: true, textDirection: 'rtl'}}}};
     // Chart.js draws the lines in over a second by default; here it takes 200ms, and a visitor who asked their OS for less motion gets the finished chart at once.
     if (root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches) { config.options.animation = false; }
     return config;
@@ -353,7 +353,7 @@
       if (i) { holder.appendChild(document.createTextNode('; ')); }
       const date = document.createElement('span');
       date.setAttribute('dir', 'ltr');
-      date.textContent = Statso.core.formatMonthHe(event.month);
+      date.textContent = OStat.core.formatMonthHe(event.month);
       holder.appendChild(date);
       holder.appendChild(document.createTextNode(' \u2014 '));
       holder.appendChild(document.createTextNode(event.label));
@@ -367,7 +367,7 @@
     if (chartInstance) { chartInstance.destroy(); }
     const config = buildConfig(cpiRows, constructionRows);
     chartInstance = new root.Chart(document.getElementById('cpi-chart').getContext('2d'), config);
-    chartInstance.$statsoRows = cpiRows;
+    chartInstance.$ostatRows = cpiRows;
     syncSeriesControls(config.data.datasets.length);
     describeData();
     syncSlider();
@@ -381,10 +381,10 @@
     // The years the message is about say so when focused: invalid, and pointing at the message.
     if (start > end) {
       error.textContent = 'שנת ההתחלה חייבת להיות מוקדמת משנת הסיום.';
-      Statso.core.flagFields('chart-range-error', ['chart-start-year', 'chart-end-year']);
+      OStat.core.flagFields('chart-range-error', ['chart-start-year', 'chart-end-year']);
       return;
     }
-    error.textContent = ''; Statso.core.flagFields('chart-range-error', []); render(sliceByYears(observations, start, end), sliceByYears(constructionObservations, start, end));
+    error.textContent = ''; OStat.core.flagFields('chart-range-error', []); render(sliceByYears(observations, start, end), sliceByYears(constructionObservations, start, end));
   }
 
   // Picking a year redraws the chart and rewrites its text summary somewhere the screen reader's cursor is not, so
@@ -393,8 +393,8 @@
     onRangeChange();
     const error = document.getElementById('chart-range-error');
     if (error && error.textContent) { return; }
-    if (Statso.exporter && Statso.exporter.announce) {
-      Statso.exporter.announce(Statso.i18n.t('טווח התרשים עודכן') + ': ' + document.getElementById('chart-start-year').value
+    if (OStat.exporter && OStat.exporter.announce) {
+      OStat.exporter.announce(OStat.i18n.t('טווח התרשים עודכן') + ': ' + document.getElementById('chart-start-year').value
         + '\u2013' + document.getElementById('chart-end-year').value);
     }
   }
@@ -430,13 +430,13 @@
   function init(rows, constructionRows) { observations = rows; constructionObservations = constructionRows || []; hasData = true; start(); }
   function activate() { opened = true; start(); }
 
-  function showUnavailable() { Statso.data.setState(document.getElementById('chart-section'), 'error', 'ספריית התרשים אינה זמינה. יתר הכלים ממשיכים לפעול.'); }
+  function showUnavailable() { OStat.data.setState(document.getElementById('chart-section'), 'error', 'ספריית התרשים אינה זמינה. יתר הכלים ממשיכים לפעול.'); }
   function resize() { if (chartInstance) { chartInstance.resize(); } }
-  Statso.i18n.onChange(function () {
+  OStat.i18n.onChange(function () {
     if (!chartInstance || !document.getElementById('chart-start-year') || !document.getElementById('chart-end-year') || !document.getElementById('chart-range-error') || !document.getElementById('cpi-chart')) { return; }
     onRangeChange();
     describeData();
     syncSlider();
   });
-  Statso.chart = {dismissHoverTooltip: dismissHoverTooltip, EVENTS: EVENTS, eventIndex: eventIndex, populateYearSelects: populateYearSelects, sliceByYears: sliceByYears, buildConfig: buildConfig, describeEvents: describeEvents, render: render, onRangeChange: onRangeChange, init: init, activate: activate, showUnavailable: showUnavailable, resize: resize, nextIndex: nextIndex, announcementText: announcementText, sliderState: sliderState, sliderKeyIsInert: sliderKeyIsInert, seriesExtremes: seriesExtremes, summaryText: summaryText};
+  OStat.chart = {dismissHoverTooltip: dismissHoverTooltip, EVENTS: EVENTS, eventIndex: eventIndex, populateYearSelects: populateYearSelects, sliceByYears: sliceByYears, buildConfig: buildConfig, describeEvents: describeEvents, render: render, onRangeChange: onRangeChange, init: init, activate: activate, showUnavailable: showUnavailable, resize: resize, nextIndex: nextIndex, announcementText: announcementText, sliderState: sliderState, sliderKeyIsInert: sliderKeyIsInert, seriesExtremes: seriesExtremes, summaryText: summaryText};
 })(window);

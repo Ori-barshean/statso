@@ -1,6 +1,6 @@
 (function (root) {
   'use strict';
-  const Statso = root.Statso = root.Statso || {};
+  const OStat = root.OStat = root.OStat || {};
   const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
   const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
@@ -22,7 +22,7 @@
   }
 
   function downloadWorkbook(filename, sheets, meta) {
-    downloadBytes(filename, Statso.xlsx.build(sheets, meta), XLSX_MIME);
+    downloadBytes(filename, OStat.xlsx.build(sheets, meta), XLSX_MIME);
   }
 
   function toTsv(rows) {
@@ -65,15 +65,15 @@
     if (!container) { return false; }
     const previous = document.title;
     container.innerHTML = html;
-    const lang = Statso.i18n && Statso.i18n.current ? Statso.i18n.current() : 'he';
+    const lang = OStat.i18n && OStat.i18n.current ? OStat.i18n.current() : 'he';
     container.setAttribute('lang', lang);
     container.setAttribute('dir', lang === 'he' ? 'rtl' : 'ltr');
     // The mutation observer runs on a microtask, but print() is called
     // synchronously below, so translate the document before it goes out.
-    if (Statso.i18n) { Statso.i18n.apply(container); }
+    if (OStat.i18n) { OStat.i18n.apply(container); }
     document.body.classList.add('is-printing');
     // the title becomes the saved PDF's title, which the body translation above does not reach
-    document.title = Statso.i18n && Statso.i18n.t ? Statso.i18n.t(title) : title;
+    document.title = OStat.i18n && OStat.i18n.t ? OStat.i18n.t(title) : title;
     let restored = false;
     function restore() {
       if (restored) { return; }
@@ -98,17 +98,17 @@
   if (typeof root.addEventListener === 'function') { root.addEventListener('beforeprint', clearStalePrint); }
 
   function formatCell(value, kind) {
-    if (kind === 'ratio') { return Statso.core.formatNumber(value, 4); }
-    if (kind === 'rate') { return Statso.core.formatRate(value); }
-    if (kind === 'rateSmart') { return Statso.core.formatRateSmart(value); }
-    return Statso.core.formatNumber(value, 2);
+    if (kind === 'ratio') { return OStat.core.formatNumber(value, 4); }
+    if (kind === 'rate') { return OStat.core.formatRate(value); }
+    if (kind === 'rateSmart') { return OStat.core.formatRateSmart(value); }
+    return OStat.core.formatNumber(value, 2);
   }
 
   function tableHtml(head, rows, caption) {
     let html = '<table>';
-    if (caption) { html += '<caption class="sr-only">' + Statso.xlsx.escapeXml(caption) + '</caption>'; }
+    if (caption) { html += '<caption class="sr-only">' + OStat.xlsx.escapeXml(caption) + '</caption>'; }
     html += '<thead><tr>';
-    head.forEach(function (cell) { html += '<th scope="col">' + Statso.xlsx.escapeXml(cell) + '</th>'; });
+    head.forEach(function (cell) { html += '<th scope="col">' + OStat.xlsx.escapeXml(cell) + '</th>'; });
     html += '</tr></thead><tbody>';
     rows.forEach(function (row) {
       html += '<tr>';
@@ -118,7 +118,7 @@
         const numeric = typeof value === 'number';
         const shown = cell && typeof cell === 'object' && typeof cell.p === 'number' ? cell.p : value;
         html += '<td' + (cell && cell.raw ? ' dir="auto" data-i18n-skip' : numeric ? ' dir="ltr"' : '') + '>'
-          + Statso.xlsx.escapeXml(numeric ? formatCell(shown, kind) : value) + '</td>';
+          + OStat.xlsx.escapeXml(numeric ? formatCell(shown, kind) : value) + '</td>';
       });
       html += '</tr>';
     });
@@ -126,12 +126,12 @@
   }
 
   function documentHtml(title, subtitle, blocks, sourceNote) {
-    let html = '<header class="print-head"><div class="print-brand">statso</div>'
-      + '<h1>' + Statso.xlsx.escapeXml(title) + '</h1>';
-    if (subtitle) { html += '<p class="print-subtitle">' + Statso.xlsx.escapeXml(subtitle) + '</p>'; }
+    let html = '<header class="print-head"><div class="print-brand">oStat</div>'
+      + '<h1>' + OStat.xlsx.escapeXml(title) + '</h1>';
+    if (subtitle) { html += '<p class="print-subtitle">' + OStat.xlsx.escapeXml(subtitle) + '</p>'; }
     html += '</header>' + blocks.join('');
-    return html + '<footer class="print-foot">הופק ב־' + Statso.core.formatIsoDateHe(new Date().toISOString().slice(0, 10))
-      + ' · ' + (sourceNote === undefined ? 'נתוני מקור: הלשכה המרכזית לסטטיסטיקה ובנק ישראל' : Statso.xlsx.escapeXml(sourceNote)) + ' · statso</footer>';
+    return html + '<footer class="print-foot">הופק ב־' + OStat.core.formatIsoDateHe(new Date().toISOString().slice(0, 10))
+      + ' · ' + (sourceNote === undefined ? 'נתוני מקור: הלשכה המרכזית לסטטיסטיקה ובנק ישראל' : OStat.xlsx.escapeXml(sourceNote)) + ' · oStat</footer>';
   }
 
   // A copy or export button changing its own label is silent to a screen
@@ -166,7 +166,7 @@
     root.setTimeout(function () { button.textContent = previous; button.removeAttribute('data-flashing'); }, 1600);
   }
 
-  Statso.exporter = {downloadBytes: downloadBytes, downloadWorkbook: downloadWorkbook, toTsv: toTsv,
+  OStat.exporter = {downloadBytes: downloadBytes, downloadWorkbook: downloadWorkbook, toTsv: toTsv,
     copyText: copyText, printDocument: printDocument, tableHtml: tableHtml, documentHtml: documentHtml,
     flash: flash, announce: announce, stamp: stamp, XLSX_MIME: XLSX_MIME, DOCX_MIME: DOCX_MIME};
 })(window);

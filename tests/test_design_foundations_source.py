@@ -7,7 +7,7 @@ from tests.test_design_apple_source import rules, parts, values
 
 
 ROOT = Path(__file__).resolve().parent.parent
-CSS = (ROOT / "assets/statso.css").read_text(encoding="utf-8")
+CSS = (ROOT / "assets/ostat.css").read_text(encoding="utf-8")
 HOVER = ("@media (hover: hover) and (pointer: fine)",)
 FORCED = ("@media (forced-colors: active)",)
 FOCUS = ':is(a, button, summary, input, select, textarea, [tabindex]:not([tabindex="-1"])):focus-visible'
@@ -154,7 +154,7 @@ class DesignFoundationsSourceTests(unittest.TestCase):
         self.assertEqual({selector for selector, body, _, _ in rules(CSS) if "scaleX(-1)" in body},
                          {'html[dir="ltr"] .guide-card b', 'html[dir="rtl"] .back-arrow'})
         self.assertEqual(values(rule(".guide-card b"), "position"), ["absolute"])
-        guides = (ROOT / "assets/statso-guides.js").read_text(encoding="utf-8")
+        guides = (ROOT / "assets/ostat-guides.js").read_text(encoding="utf-8")
         self.assertIn('<b aria-hidden="true">←</b>', guides)
 
     def test_the_logo_card_is_hidden_only_on_phones(self):
@@ -162,9 +162,11 @@ class DesignFoundationsSourceTests(unittest.TestCase):
         self.assertEqual(values(rule("#brand-kpi", phone), "display"), ["none"])
         self.assertEqual([context for selector, body, context, _ in rules(CSS) if "#brand-kpi" in selector], [phone])
 
-    def test_the_brand_glyph_is_generated_content_with_an_empty_spoken_alternative(self):
-        # not DOM text: axe counts an aria-hidden "s" in the visible text of the logo link and finds it missing from its name
-        self.assertEqual(values(rule(".brand-mark::before"), "content"), ['"s"', '"s" / ""'])
+    def test_the_brand_mark_is_a_background_image_with_no_generated_text(self):
+        # not DOM text and not generated content: axe counts an aria-hidden letter in the visible text of the logo link and finds it missing from its name
+        self.assertEqual([selector for selector, _, _, _ in rules(CSS) if ".brand-mark::" in selector], [])
+        self.assertEqual(values(rule(".brand-mark"), "content"), [])
+        self.assertTrue(values(rule(".brand-mark"), "background")[0].startswith('url("data:image/svg+xml,'))
 
     def test_tool_card_marks_are_large_text_with_three_to_one_on_both_gradient_stops(self):
         body = rule(".tool-card-mark")
@@ -215,7 +217,7 @@ class DesignFoundationsSourceTests(unittest.TestCase):
                 with self.subTest(selector=selector):
                     self.assertIsNone(re.search(denied, body, re.I))
         self.assertNotRegex(CSS.lower(), r"rgba\(\s*(?:37\s*,\s*99\s*,\s*235|30\s*,\s*50\s*,\s*80)|radial-gradient")
-        chart = (ROOT / "assets/statso-chart.js").read_text(encoding="utf-8")
+        chart = (ROOT / "assets/ostat-chart.js").read_text(encoding="utf-8")
         self.assertNotRegex(chart.lower(), r"#2563eb|rgba\(\s*37\s*,\s*99\s*,\s*235")
 
     def test_blue_is_never_a_text_colour(self):
@@ -363,7 +365,7 @@ class DesignFoundationsSourceTests(unittest.TestCase):
         self.assertEqual(values(body, "z-index"), ["1"])
 
     def test_chart_cpi_uses_the_new_blue(self):
-        chart = (ROOT / "assets/statso-chart.js").read_text(encoding="utf-8")
+        chart = (ROOT / "assets/ostat-chart.js").read_text(encoding="utf-8")
         dataset = re.search(r"const datasets = \[\{(.*?)\}\];", chart, re.S)[1]
         border = re.search(r"borderColor: '([^']+)'", dataset)[1]
         fill = re.search(r"backgroundColor: '([^']+)'", dataset)[1]

@@ -1,4 +1,4 @@
-"""Run one group of the statso unit tests from the repository root.
+"""Run one group of the oStat unit tests from the repository root.
 
 Every tests/test*.py file belongs to exactly one group; tests/test_tooling.py
 fails otherwise. The nightly refresh blocks on the data group only; the site
@@ -38,6 +38,7 @@ SITE_TESTS = (
     "test_a11y_round8_source.py",    # script guard, 404, statement guard; uses build_offline
     "test_a11y_round9_source.py",    # nav Escape on hover, language of parts (markup + guides via node)
     "test_a11y_source.py",           # main accessibility source checks + node
+    "test_brand_source.py",          # oStat name guard, tile logo mark, favicons, export names
     "test_build_offline.py",         # offline single-file build (embeds data/*.json, index.html)
     "test_design_apple_source.py",    # hover gating, 16px touch text fields, backdrop-filter twins, theme-color, home h1
     "test_design_foundations_source.py",  # palette, link-for-text rule, contrast pairs, radius/shadow tokens, Hebrew tracking, footer, nav bar
@@ -48,7 +49,7 @@ SITE_TESTS = (
     "test_tools_source.py",          # tools pages/JS source checks
     "test_travel_source.py",         # foreign travel report: calculation, DOM mock, docx/xlsx files, translations (node)
     "test_ui_source.py",             # UI/CSS source checks, README tool table
-    "test_xlsx_writer.py",           # assets/statso-xlsx.js via node
+    "test_xlsx_writer.py",           # assets/ostat-xlsx.js via node
 )
 
 GROUPS = {"data": DATA_TESTS, "site": SITE_TESTS, "all": DATA_TESTS + SITE_TESTS}
@@ -78,7 +79,7 @@ def run_suite(suite, stream=None, verbosity=2):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Run one group of the statso tests from the repository root")
+    parser = argparse.ArgumentParser(description="Run one group of the oStat tests from the repository root")
     parser.add_argument("--group", required=True, choices=sorted(GROUPS))
     args = parser.parse_args(argv)
     names = GROUPS[args.group]

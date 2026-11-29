@@ -12,7 +12,7 @@ ROOT = Path(__file__).parent.parent
 
 APPROVED_REFRESH_TEXT = [
     ('מעבר ל-Power Query', 'Switch to Power Query'),
-    ('שאיבת נתונים מ-statso לתוך Excel', 'Pulling statso data into Excel'),
+    ('שאיבת נתונים מ-oStat לתוך Excel', 'Pulling oStat data into Excel'),
     ('קודים לייצוא (Power Query)', 'Export code (Power Query)'),
     ('למה Power Query?',
      'Why Power Query?'),
@@ -119,8 +119,8 @@ class GuidesSourceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.html = (ROOT / "index.html").read_text(encoding="utf-8")
-        cls.guides = (ROOT / "assets/statso-guides.js").read_text(encoding="utf-8")
-        cls.art = (ROOT / "assets/statso-guide-art.js").read_text(encoding="utf-8")
+        cls.guides = (ROOT / "assets/ostat-guides.js").read_text(encoding="utf-8")
+        cls.art = (ROOT / "assets/ostat-guide-art.js").read_text(encoding="utf-8")
 
     def test_routes_and_accessible_selectors(self):
         self.assertIn('href="#/"', self.html)
@@ -130,13 +130,13 @@ class GuidesSourceTests(unittest.TestCase):
         self.assertIn('type="radio"', self.guides)
 
     def test_exact_dataset_urls(self):
-        found = set(re.findall(r"https://raw\.githubusercontent\.com/Ori-barshean/statso/main/data/[a-z0-9_]+\.(?:csv|json)", self.guides))
+        found = set(re.findall(r"https://raw\.githubusercontent\.com/Ori-barshean/ostat/main/data/[a-z0-9_]+\.(?:csv|json)", self.guides))
         self.assertEqual(found, {
-            "https://raw.githubusercontent.com/Ori-barshean/statso/main/data/boi_interest_rate.csv",
-            "https://raw.githubusercontent.com/Ori-barshean/statso/main/data/boi_interest_rate.json",
-            "https://raw.githubusercontent.com/Ori-barshean/statso/main/data/cpi.csv",
-            "https://raw.githubusercontent.com/Ori-barshean/statso/main/data/cpi.json",
-            "https://raw.githubusercontent.com/Ori-barshean/statso/main/data/boi_next_decision.json",
+            "https://raw.githubusercontent.com/Ori-barshean/ostat/main/data/boi_interest_rate.csv",
+            "https://raw.githubusercontent.com/Ori-barshean/ostat/main/data/boi_interest_rate.json",
+            "https://raw.githubusercontent.com/Ori-barshean/ostat/main/data/cpi.csv",
+            "https://raw.githubusercontent.com/Ori-barshean/ostat/main/data/cpi.json",
+            "https://raw.githubusercontent.com/Ori-barshean/ostat/main/data/boi_next_decision.json",
         })
 
     def test_mac_webservice_has_no_steps(self):
@@ -162,7 +162,7 @@ require(%s);
 require(%s);
 require(%s);
 require(%s);
-const S = window.Statso, out = {variants: {}};
+const S = window.OStat, out = {variants: {}};
 for (const site of ['he', 'en']) {
   S.i18n = {current: () => site, onChange() {}};
   for (const platform of ['mac', 'win']) {
@@ -189,7 +189,7 @@ S.guides.renderExcelGuide();
 out.manual = host.innerHTML;
 process.stdout.write(JSON.stringify(out));
 """ % tuple(json.dumps(str(ROOT / "assets" / name)) for name in
-            ("statso-core.js", "statso-guide-art.js", "statso-guides.js", "statso-mcode.js"))
+            ("ostat-core.js", "ostat-guide-art.js", "ostat-guides.js", "ostat-mcode.js"))
         out = json.loads(subprocess.run(
             ["node", "-e", script], check=True, capture_output=True, text=True, encoding="utf-8"
         ).stdout)
@@ -334,7 +334,7 @@ process.stdout.write(JSON.stringify(out));
                                  {'platform', 'method'})
                 self.assertNotIn('guide-dataset', rendered['header'])
                 self.assertIn('בחרו את סביבת העבודה ושיטת הייבוא, והשלבים יתעדכנו מיד.', rendered['header'])
-                urls = set(re.findall(r'https://raw\.githubusercontent\.com/Ori-barshean/statso/main/data/[^\s<"&]+',
+                urls = set(re.findall(r'https://raw\.githubusercontent\.com/Ori-barshean/ostat/main/data/[^\s<"&]+',
                                       rendered['steps']))
                 self.assertFalse(any('cpi.csv' in url or 'cpi.json' in url for url in urls))
                 self.assertTrue(all(url.rsplit('/', 1)[1] in
@@ -374,7 +374,7 @@ require(%s);
 require(%s);
 require(%s);
 require(%s);
-const S = window.Statso, out = {pages: {}};
+const S = window.OStat, out = {pages: {}};
 for (const site of ['he', 'en']) {
   S.i18n = {current: () => site, onChange() {}};
   for (const platform of ['mac', 'win']) {
@@ -393,7 +393,7 @@ out.translations = ['אקסל בעברית — שלב 3', 'אקסל באנגלי
   'אקסל בעברית — שלב 5, תמונה 2', 'אקסל באנגלית — שלב 5, תמונה 1'].map(t);
 process.stdout.write(JSON.stringify(out));
 """ % tuple(json.dumps(str(ROOT / "assets" / name)) for name in
-            ("statso-core.js", "statso-guide-art.js", "statso-guides.js", "statso-mcode.js", "statso-lang-en.js"))
+            ("ostat-core.js", "ostat-guide-art.js", "ostat-guides.js", "ostat-mcode.js", "ostat-lang-en.js"))
         out = json.loads(subprocess.run(
             ["node", "-e", script], check=True, capture_output=True, text=True, encoding="utf-8"
         ).stdout)
@@ -425,7 +425,7 @@ process.stdout.write(JSON.stringify(out));
     def test_hebrew_site_uses_the_single_column_in_every_guide(self):
         self.assertNotIn('realShotGuide', self.guides)
         render = self.guides.split('function renderSteps() {')[1].split('\n  }')[0]
-        self.assertIn("const site = Statso.i18n ? Statso.i18n.current() : 'he';", render)
+        self.assertIn("const site = OStat.i18n ? OStat.i18n.current() : 'he';", render)
         self.assertIn("const artClass = site === 'en' ? 'step-art' : 'step-art step-art-single';", render)
 
     def test_each_site_language_shows_only_its_own_excel(self):
@@ -436,13 +436,13 @@ function element() { return {hidden: false, innerHTML: '', setAttribute() {}, ad
 const host = element(), stub = element();
 global.document = {addEventListener() {}, getElementById: id => els[id] || (els[id] = element()),
   querySelector: s => s === '.guide-steps-host' ? host : stub, querySelectorAll: () => []};
-window.Statso = {i18n: {current: () => site, onChange: fn => listeners.push(fn)}};
+window.OStat = {i18n: {current: () => site, onChange: fn => listeners.push(fn)}};
 require(%s);
 require(%s);
 require(%s);
 require(%s);
 require(%s);
-const S = window.Statso, out = {pages: {}, switches: {}};
+const S = window.OStat, out = {pages: {}, switches: {}};
 for (site of ['he', 'en']) for (const platform of ['mac', 'win']) for (const method of ['power', 'manual', 'webservice']) {
   Object.assign(S.guides.state, {platform, method});
   S.guides.renderExcelGuide();
@@ -458,7 +458,7 @@ for (const platform of ['mac', 'win']) for (const method of ['power', 'manual', 
 out.caption = S.lang.en['אקסל באנגלית'];
 process.stdout.write(JSON.stringify(out));
 """ % tuple(json.dumps(str(ROOT / "assets" / name)) for name in
-            ("statso-core.js", "statso-guide-art.js", "statso-mcode.js", "statso-guides.js", "statso-lang-en.js"))
+            ("ostat-core.js", "ostat-guide-art.js", "ostat-mcode.js", "ostat-guides.js", "ostat-lang-en.js"))
         out = json.loads(subprocess.run(
             ["node", "-e", script], check=True, capture_output=True, text=True, encoding="utf-8"
         ).stdout)
@@ -518,16 +518,16 @@ process.stdout.write(JSON.stringify(out));
         self.assertIn("guideId === 'cpi-terms'", self.guides)
         self.assertIn("href=\"#/guides/' + guide.id + '\"", self.guides)
         self.assertIn("data-cpi-live-example", self.guides)
-        self.assertIn("Statso.data.loadDataset(source)", self.guides)
+        self.assertIn("OStat.data.loadDataset(source)", self.guides)
         self.assertIn("לא ניתן להציג דוגמה מהנתונים כרגע", self.guides)
 
     def test_timeline_art_is_non_empty_and_not_double_escaped(self):
         script = """
 global.window = {};
 require(%s);
-const svg = window.Statso.guideArt.render('timeline-publication', {lang: 'he', platform: 'win'});
+const svg = window.OStat.guideArt.render('timeline-publication', {lang: 'he', platform: 'win'});
 process.stdout.write(svg);
-""" % json.dumps(str(ROOT / "assets/statso-guide-art.js"))
+""" % json.dumps(str(ROOT / "assets/ostat-guide-art.js"))
         svg = subprocess.run(
             ["node", "-e", script], check=True, capture_output=True, text=True
         ).stdout
@@ -540,12 +540,12 @@ process.stdout.write(svg);
         script = """
 global.window = {};
 require(%s);
-const svg = window.Statso.guideArt.render('cell-formula', {
+const svg = window.OStat.guideArt.render('cell-formula', {
   lang: 'en', platform: 'win', dataset: 'boi', step: 1,
   url: 'https://example.test/data.json'
 });
 process.stdout.write(svg);
-""" % json.dumps(str(ROOT / "assets/statso-guide-art.js"))
+""" % json.dumps(str(ROOT / "assets/ostat-guide-art.js"))
         svg = subprocess.run(
             ["node", "-e", script], check=True, capture_output=True, text=True
         ).stdout
@@ -596,7 +596,7 @@ class GuideTree(HTMLParser):
 class LivePullGuideTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.source = (ROOT / 'assets/statso-guides.js').read_text()
+        cls.source = (ROOT / 'assets/ostat-guides.js').read_text()
         script = r'''
 global.window = {scrollTo() {}};
 const els = {}, callbacks = [], listeners = [], clicks = [], order = [], spoken = []; let site = 'he';
@@ -611,14 +611,14 @@ global.document = {addEventListener(event, fn) { callbacks.push(fn); },
     s === '.choose-power' && host.innerHTML.includes('class="choose-power"') ? button :
     s === '.guide-steps-host h2' ? heading : null,
   querySelectorAll: () => []};
-window.Statso = {i18n: {current: () => site, onChange: fn => listeners.push(fn), apply: node => order.push(node === els['guide-detail'] ? 'apply' : 'apply-elsewhere')},
+window.OStat = {i18n: {current: () => site, onChange: fn => listeners.push(fn), apply: node => order.push(node === els['guide-detail'] ? 'apply' : 'apply-elsewhere')},
   exporter: {announce: text => { order.push('announce'); spoken.push(text); }}};
 '''
         script += '\n'.join('require(' + json.dumps(str(ROOT / 'assets' / name)) + ');' for name in
-                            ('statso-core.js', 'statso-guide-art.js', 'statso-mcode.js',
-                             'statso-guides.js', 'statso-lang-en.js'))
+                            ('ostat-core.js', 'ostat-guide-art.js', 'ostat-mcode.js',
+                             'ostat-guides.js', 'ostat-lang-en.js'))
         script += r'''
-const S = window.Statso, G = S.guides, out = {pages: {}, live: {}, clicks: {}, dictionary: S.lang.en};
+const S = window.OStat, G = S.guides, out = {pages: {}, live: {}, clicks: {}, dictionary: S.lang.en};
 callbacks[callbacks.length - 1](); out.cards = els['guide-cards'].innerHTML; out.guides = G.guides;
 for (site of ['he', 'en']) {
   for (const platform of ['mac', 'win']) for (const method of ['power', 'manual', 'webservice']) {
@@ -782,7 +782,7 @@ process.stdout.write(JSON.stringify(out));
         paragraphs = live.nodes('p')
         expected = [
             'A manual CSV download and the WEBSERVICE formula have no such setting. To set up automatic refresh: Automatic data refresh in Excel.',
-            'This continues the guide Pulling statso data into Excel. First pull the data with Power Query as described there, then set up refresh here. These settings do not apply to a manual CSV download or to the WEBSERVICE formula.',
+            'This continues the guide Pulling oStat data into Excel. First pull the data with Power Query as described there, then set up refresh here. These settings do not apply to a manual CSV download or to the WEBSERVICE formula.',
             'On the Export code (Power Query) page you choose an end date, and the code the page produces filters the data up to that date. The default is today, so a new reading whose date (for the index: its month) is later than the end date does not enter the table, even after a refresh.',
             'In the index code: the line ToMonth, for example ToMonth = "2099-12"',
             'In the interest-rate and exchange-rate code: the line To, for example To = #date(2099, 12, 31)',
@@ -812,7 +812,7 @@ process.stdout.write(JSON.stringify(out));
         self.assertEqual(self.out['switches'], [self.out['live'][site] for site in ('he', 'en', 'he')])
 
     def test_note_hint_and_list_css(self):
-        css = (ROOT / 'assets/statso.css').read_text()
+        css = (ROOT / 'assets/ostat.css').read_text()
         self.assertIn('.guide-notice button, .guide-note button, .copy-url {', css)
         before, forced = css.split('@media (forced-colors: active)')
         self.assertIn('.guide-note button', forced)

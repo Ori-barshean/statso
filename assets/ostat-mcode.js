@@ -1,6 +1,6 @@
 (function (root) {
   'use strict';
-  const Statso = root.Statso = root.Statso || {};
+  const OStat = root.OStat = root.OStat || {};
   const CURRENCIES = ['usd','eur','gbp','chf','jpy','cad','aud','dkk','nok','sek'];
 
   const SERIES = ['boi', 'cpi', 'construction', 'fx'];
@@ -17,13 +17,13 @@
   }
   function generateOne(selection) {
     // Resolve the shared URLs only when called, after the guides module has loaded.
-    const base = Statso.guides.URLS.boi.csv.replace(/[^/]+$/, '');
+    const base = OStat.guides.URLS.boi.csv.replace(/[^/]+$/, '');
     const from = selection.from; const to = selection.to;
     let header; let pairs; let columns; let key = 'date';
     const dates = [['From', dateLiteral(from)], ['To', dateLiteral(to)]];
     if (selection.series === 'boi') {
       const url = base + 'boi_interest_rate.csv';
-      header = '// statso - Bank of Israel interest rate\n// Source: ' + url + '\n' +
+      header = '// oStat - Bank of Israel interest rate\n// Source: ' + url + '\n' +
         '// The file records rate CHANGES only, not one row per day. To show the rate in\n' +
         '// force at the start of the range, the last change dated before ' + from + ' is\n' +
         '// carried forward into the result, on top of every change inside the range.';
@@ -37,7 +37,7 @@
         ['Renamed', 'Table.RenameColumns(Sorted, {{"rate", "boi_rate"}})']]);
     } else if (selection.series === 'cpi') {
       const url = base + 'cpi.csv'; key = 'month'; columns = ['cpi_chained'];
-      header = '// statso - Israeli consumer price index (CBS)\n// Source: ' + url + '\n' +
+      header = '// oStat - Israeli consumer price index (CBS)\n// Source: ' + url + '\n' +
         '// The exported column is chained_1951_09 - the CBS CHAINED index: one continuous\n' +
         '// series across every base change, chained back to the earliest CBS base, the\n' +
         '// September 1951 average. The plain "value" column holds each period\'s figure on\n' +
@@ -53,7 +53,7 @@
         ['Renamed', 'Table.RenameColumns(Sorted, {{"chained_1951_09", "cpi_chained"}})']];
     } else if (selection.series === 'construction') {
       const url = base + 'construction_inputs.csv'; key = 'month'; columns = ['construction_chained'];
-      header = '// statso - Israeli residential construction inputs price index (CBS series 200010)\n// Source: ' + url + '\n' +
+      header = '// oStat - Israeli residential construction inputs price index (CBS series 200010)\n// Source: ' + url + '\n' +
         '// The exported column is chained_1950_07 - the CBS CHAINED index: one continuous\n' +
         '// series across every base change, chained back to the earliest CBS base for this\n' +
         '// series, the July 1950 average. The plain "value" column holds each period\'s\n' +
@@ -73,7 +73,7 @@
       if (!currencies.length) { throw new Error('Choose at least one supported currency.'); }
       const urls = currencies.map(function (code) { return base + 'fx/' + code + '_ils.csv'; });
       columns = currencies.map(function (code) { return code + '_ils'; });
-      header = '// statso - Bank of Israel representative exchange rate - ' + currencies.map(function (code) { return code.toUpperCase() + '/ILS'; }).join(', ') + '\n' +
+      header = '// oStat - Bank of Israel representative exchange rate - ' + currencies.map(function (code) { return code.toUpperCase() + '/ILS'; }).join(', ') + '\n' +
         urls.map(function (url) { return '// Source: ' + url; }).join('\n') + '\n// Rates are published on business days only, so the series has gaps.';
       const filtered = ['Filtered', 'Table.SelectRows(Typed, each [date] >= From and [date] <= To)'];
       if (currencies.length === 1) {
@@ -121,7 +121,7 @@
       '\n        in\n            ' + tail;
   }
   function generateCombined(selection, series) {
-    const base = Statso.guides.URLS.boi.csv.replace(/[^/]+$/, '');
+    const base = OStat.guides.URLS.boi.csv.replace(/[^/]+$/, '');
     const has = function (name) { return series.indexOf(name) !== -1; };
     const monthly = has('cpi') || has('construction');
     const key = monthly ? 'month' : 'date';
@@ -169,7 +169,7 @@
       });
       if (monthly) { notes.push('// ' + currencies.map(function (code) { return code + '_ils'; }).join(', ') + ': simple arithmetic mean of the month\'s daily representative\n// rates (published on business days only). A month still in progress averages the\n// days published so far.'); }
     }
-    const header = '// statso - combined ' + (monthly ? 'monthly' : 'daily') + ' table: ' + titles.join(', ') + '\n' +
+    const header = '// oStat - combined ' + (monthly ? 'monthly' : 'daily') + ' table: ' + titles.join(', ') + '\n' +
       urls.map(function (url) { return '// Source: ' + url; }).join('\n') + '\n' +
       (monthly ? '// One row per month (YYYY-MM) from FromMonth to ToMonth that has a value in at least one\n// chosen index or exchange rate; boi_rate never adds a row of its own. A cell is empty\n// when its series has no value for that month.'
                : '// One row per date on which at least one chosen exchange rate was published (business days\n// only, so the dates have gaps).') +
@@ -192,7 +192,7 @@
   }
 
   function el(id) { return document.getElementById(id); }
-  function say(text) { return Statso.i18n ? Statso.i18n.t(text) : text; }
+  function say(text) { return OStat.i18n ? OStat.i18n.t(text) : text; }
   function read() {
     return {series: Array.from(document.querySelectorAll('input[name="mc-series"]:checked')).map(function (box) { return box.value; }),
       currencies: Array.from(document.querySelectorAll('#mc-currencies input:checked')).map(function (box) { return box.value; }),
@@ -213,7 +213,7 @@
       fields = Array.prototype.slice.call(document.querySelectorAll('#mc-currencies input'));
     }
     el('mc-error').textContent = error;
-    Statso.core.flagFields('mc-error', fields);
+    OStat.core.flagFields('mc-error', fields);
     el('mc-code').textContent = error ? '' : generate(selection);
     el('mc-copy').disabled = Boolean(error);
   }
@@ -222,9 +222,9 @@
     let ok = false; try { ok = document.execCommand('copy'); } catch (error) { ok = false; } document.body.removeChild(input); return ok;
   }
   function init() {
-    const escape = Statso.core.escapeHtml;
+    const escape = OStat.core.escapeHtml;
     el('mc-currencies').innerHTML = CURRENCIES.map(function (code) {
-      const label = Statso.core.CURRENCY_NAMES[code.toUpperCase()];
+      const label = OStat.core.CURRENCY_NAMES[code.toUpperCase()];
       return '<label class="fxh-currency"><input type="checkbox" value="' + escape(code) + '"' + (code === 'usd' ? ' checked' : '') + '> <span>' + escape(label) + '</span> <span class="currency-code">' + escape(code.toUpperCase()) + '</span></label>';
     }).join('');
     const today = new Date(); const month = String(today.getMonth() + 1).padStart(2, '0');
@@ -234,7 +234,7 @@
       input.addEventListener('change', render); input.addEventListener('input', render);
       // the code below the form is rewritten by a choice, away from the screen reader's cursor: say so once the choice is made
       input.addEventListener('change', function () {
-        if (!el('mc-error').textContent && Statso.exporter && Statso.exporter.announce) { Statso.exporter.announce(say('הקוד עודכן')); }
+        if (!el('mc-error').textContent && OStat.exporter && OStat.exporter.announce) { OStat.exporter.announce(say('הקוד עודכן')); }
       });
     });
     el('mc-copy').addEventListener('click', function () {
@@ -242,9 +242,9 @@
       if (!text) { return; }
       const done = function (ok) {
         if (!ok) { return; }
-        const t = function (label) { return Statso.i18n ? Statso.i18n.t(label) : label; };
+        const t = function (label) { return OStat.i18n ? OStat.i18n.t(label) : label; };
         button.textContent = t('הועתק'); root.setTimeout(function () { button.textContent = t('העתקת הקוד'); }, 1400);
-        if (Statso.exporter && Statso.exporter.announce) { Statso.exporter.announce(t('הועתק')); }
+        if (OStat.exporter && OStat.exporter.announce) { OStat.exporter.announce(t('הועתק')); }
       };
       if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(function () { done(true); }).catch(function () { done(legacyCopy(text)); }); }
       else { done(legacyCopy(text)); }
@@ -252,5 +252,5 @@
     render();
   }
   document.addEventListener('DOMContentLoaded', init);
-  Statso.mcode = {generate: generate, read: read, render: render, init: init, CURRENCIES: CURRENCIES, SERIES: SERIES};
+  OStat.mcode = {generate: generate, read: read, render: render, init: init, CURRENCIES: CURRENCIES, SERIES: SERIES};
 })(window);

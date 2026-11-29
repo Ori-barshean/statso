@@ -1,7 +1,7 @@
 import sys
 
 from . import boi_next_decision, boi_rate, construction_inputs, cpi, fx_rates
-from .common import DATA_DIR, StatsoError, http_get, read_published_json, write_atomic
+from .common import DATA_DIR, OStatError, http_get, read_published_json, write_atomic
 
 
 def update(*, fetch=http_get, data_dir=None):
@@ -39,7 +39,7 @@ def update(*, fetch=http_get, data_dir=None):
         if write_atomic(target / "boi_next_decision.json",
                         boi_next_decision.to_json_bytes(record)):
             changed.append("boi_next_decision.json")
-    except (StatsoError, OSError) as exc:
+    except (OStatError, OSError) as exc:
         print(f"warning: next BOI decision date unavailable: {exc}", file=sys.stderr)
     fx_count = sum(len(items) for items in fx_series.values())
     print(f"CPI: {len(cpi_records)} observations; "
@@ -52,12 +52,12 @@ def update(*, fetch=http_get, data_dir=None):
 
 def main():
     if sys.version_info < (3, 9):
-        print("statso requires Python 3.9 or newer", file=sys.stderr)
+        print("oStat requires Python 3.9 or newer", file=sys.stderr)
         return 1
     try:
         update()
-    except (StatsoError, OSError) as exc:
-        print(f"statso update failed: {exc}", file=sys.stderr)
+    except (OStatError, OSError) as exc:
+        print(f"oStat update failed: {exc}", file=sys.stderr)
         return 1
     return 0
 

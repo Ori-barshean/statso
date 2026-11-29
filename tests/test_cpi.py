@@ -61,7 +61,7 @@ class CpiTests(unittest.TestCase):
         with self.assertRaisesRegex(ValidationError, "shrink"):
             cpi.validate(self.records, len(self.records), {"count": len(self.records) + 1})
         # And the documented escape hatch must actually disarm it.
-        with mock.patch.dict(os.environ, {"STATSO_ALLOW_SHRINK": "1"}):
+        with mock.patch.dict(os.environ, {"OSTAT_ALLOW_SHRINK": "1"}):
             cpi.validate(self.records, len(self.records), {"count": len(self.records) + 1})
         # A genuinely short dataset still fails, via the minimum-count gate.
         with self.assertRaises(ValidationError):

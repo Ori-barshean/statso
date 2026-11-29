@@ -1,13 +1,13 @@
 (function (root) {
   'use strict';
-  const Statso = root.Statso = root.Statso || {};
+  const OStat = root.OStat = root.OStat || {};
   const URLS = {
-    boi: {csv: 'https://raw.githubusercontent.com/Ori-barshean/statso/main/data/boi_interest_rate.csv', json: 'https://raw.githubusercontent.com/Ori-barshean/statso/main/data/boi_interest_rate.json'},
-    cpi: {csv: 'https://raw.githubusercontent.com/Ori-barshean/statso/main/data/cpi.csv', json: 'https://raw.githubusercontent.com/Ori-barshean/statso/main/data/cpi.json'},
-    next: 'https://raw.githubusercontent.com/Ori-barshean/statso/main/data/boi_next_decision.json'
+    boi: {csv: 'https://raw.githubusercontent.com/Ori-barshean/ostat/main/data/boi_interest_rate.csv', json: 'https://raw.githubusercontent.com/Ori-barshean/ostat/main/data/boi_interest_rate.json'},
+    cpi: {csv: 'https://raw.githubusercontent.com/Ori-barshean/ostat/main/data/cpi.csv', json: 'https://raw.githubusercontent.com/Ori-barshean/ostat/main/data/cpi.json'},
+    next: 'https://raw.githubusercontent.com/Ori-barshean/ostat/main/data/boi_next_decision.json'
   };
   const guides = [
-    {id: 'excel', title: 'שאיבת נתונים מ-statso לתוך Excel', description: 'כך מייבאים ריבית או מדד לאקסל, עם הוראות מותאמות למחשב ולשיטת העבודה.'},
+    {id: 'excel', title: 'שאיבת נתונים מ-oStat לתוך Excel', description: 'כך מייבאים ריבית או מדד לאקסל, עם הוראות מותאמות למחשב ולשיטת העבודה.'},
     {id: 'cpi-terms', title: 'מדד בגין מול מדד ידוע — ומה המדד בכלל מודד', description: 'ההבדל בין שני המדדים, מתי הלמ״ס מפרסמת, ומה נכלל בסל.'},
     {id: 'live-pull', title: 'רענון אוטומטי של הנתונים ב-Excel', description: 'אחרי שאיבת הנתונים עם Power Query: כך מגדירים שהקובץ יתרענן בפתיחה או כל כמה דקות, וימשיך להוסיף ריבית ומדד חדשים.'}
   ];
@@ -33,7 +33,7 @@
            mcodeLink: true,
            textAfterLink: ', ולוחצים אישור/הבא.',
            mcodeCta: true,
-           code: Statso.mcode ? Statso.mcode.generate({series: 'boi', currencies: [], from: '2022-12-01', to: '2025-12-31', average: false}) : ''},
+           code: OStat.mcode ? OStat.mcode.generate({series: 'boi', currencies: [], from: '2022-12-01', to: '2025-12-31', average: false}) : ''},
           {text: 'אם מופיעה הודעה כתומה ״לא היתה אפשרות להעריך שאילתה זו עקב אישורים לא חוקיים או חסרים״ — לוחצים על ״קבע תצורה של חיבור״ (Configure connection), בוחרים ״אנונימי״ (Anonymous) ומתחברים.', art: 'dialog-credentials',
            shots: {he: {src: 'assets/images/excel-mac-credentials-he.png', alt: 'אקסל למק בעברית: הודעת האישורים והכפתור ״קבע תצורה של חיבור״.', width: 542, height: 184}}},
           {text: 'הטבלה מופיעה בתצוגה המקדימה של העורך. לוחצים על ״סגור וטען״ (Close & Load) כדי לטעון אותה לגיליון.', art: 'sheet-loaded',
@@ -66,7 +66,7 @@
          mcodeLink: true,
          textAfterLink: '. לאחר ההדבקה לוחצים על ״סיום״ (Done).',
          mcodeCta: true,
-         code: Statso.mcode ? Statso.mcode.generate({series: 'boi', currencies: [], from: '2022-12-01', to: '2025-12-31', average: false}) : '',
+         code: OStat.mcode ? OStat.mcode.generate({series: 'boi', currencies: [], from: '2022-12-01', to: '2025-12-31', average: false}) : '',
          shots: {he: {src: 'assets/images/excel-win-paste-code-he.png',
                       alt: 'אקסל בווינדוס בעברית: חלון ״עורך מתקדם״ עם תיבת הקוד וכפתור ״סיום״ (Done).',
                       width: 2012, height: 1034,
@@ -133,7 +133,7 @@
     return '<div class="url-block"><code dir="ltr">' + url + '</code><button class="copy-url" type="button" data-url="' + url + '"' + (name ? ' aria-label="' + name + '"' : '') + '>העתק</button></div>';
   }
   function codeBlock(code) {
-    return '<div class="code-block"><button class="copy-url guide-copy-pill" type="button">העתקת הקוד</button><pre dir="ltr" role="region" tabindex="0" aria-label="קוד לדוגמה" data-i18n-skip><code lang="en">' + Statso.core.escapeHtml(code) + '</code></pre></div>';
+    return '<div class="code-block"><button class="copy-url guide-copy-pill" type="button">העתקת הקוד</button><pre dir="ltr" role="region" tabindex="0" aria-label="קוד לדוגמה" data-i18n-skip><code lang="en">' + OStat.core.escapeHtml(code) + '</code></pre></div>';
   }
   function escAttr(value) { return String(value == null ? '' : value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   function round1(value) { return Math.round(value * 10) / 10; }
@@ -164,20 +164,20 @@
     if (Array.isArray(shot)) { return shot.map(function (s, i) { return oneArtSlot(shotMarkup(s), lang, place + ', תמונה ' + (i + 1)); }).join(''); }
     let visual;
     if (shot) { visual = shotMarkup(shot); }
-    else { visual = Statso.guideArt.render(source.art, {lang: lang, platform: state.platform, url: source.url || URLS.boi.csv, dataset: 'boi', step: stepNumber}); }
+    else { visual = OStat.guideArt.render(source.art, {lang: lang, platform: state.platform, url: source.url || URLS.boi.csv, dataset: 'boi', step: stepNumber}); }
     return oneArtSlot(visual, lang, place);
   }
   // Each site shows Excel in its own language only. The Hebrew site shows Hebrew Excel in every guide: the real
   // photos where a step has them (one figure per photo), otherwise the drawn Hebrew illustration. The English site
   // shows the English illustration.
   function artSlots(step, number) {
-    const site = Statso.i18n ? Statso.i18n.current() : 'he';
+    const site = OStat.i18n ? OStat.i18n.current() : 'he';
     if (site === 'en') { return artSlot(step, 'en', number); }
     return artSlot(step, 'he', number);
   }
   function stepHasArt(step) {
     if (step.art) { return true; }
-    const site = Statso.i18n ? Statso.i18n.current() : 'he';
+    const site = OStat.i18n ? OStat.i18n.current() : 'he';
     return !!(step.shots && step.shots[site]);
   }
   // English labels inside a Hebrew step carry their own language (WCAG 3.1.2). Only the Hebrew page gets the spans:
@@ -187,7 +187,7 @@
     return String(text).replace(LATIN_RUN, function (run) { return '<span lang="en" dir="ltr">' + run + '</span>'; });
   }
   function stepProse(text) {
-    const site = Statso.i18n ? Statso.i18n.current() : 'he';
+    const site = OStat.i18n ? OStat.i18n.current() : 'he';
     return site === 'he' ? markEnglish(text) : text;
   }
   function mcodeLink() { return '<a class="guide-pill" href="#/mcode">' + stepProse('קודים לייצוא (Power Query)') + '</a>'; }
@@ -204,7 +204,7 @@
     return parts.map(function (part, i) {
       let html;
       if (typeof part === 'string') { html = stepProse(part); }
-      else if (part.code) { html = '<code dir="ltr" lang="en">' + Statso.core.escapeHtml(part.code) + '</code>'; }
+      else if (part.code) { html = '<code dir="ltr" lang="en">' + OStat.core.escapeHtml(part.code) + '</code>'; }
       else if (part.mcode) { html = mcodeLink(); }
       else { html = '<a href="#/guides/' + part.guide + '">' + guideTitle(part.guide) + '</a>'; }
       const glued = i === 0 || (typeof part === 'string' && /^[.,]/.test(part));
@@ -231,7 +231,7 @@
       state.method = 'power'; renderGuide(currentGuide);
       // the engine's observer translates only after this task ends: translate the rebuilt steps now, so the heading that takes focus is read in the site's language
       const detail = document.getElementById('guide-detail');
-      if (detail && Statso.i18n && Statso.i18n.apply) { Statso.i18n.apply(detail); }
+      if (detail && OStat.i18n && OStat.i18n.apply) { OStat.i18n.apply(detail); }
       // the button that held focus is gone after the rebuild: hand focus to the first step
       const first = document.querySelector('.guide-steps-host h2');
       if (first) { first.setAttribute('tabindex', '-1'); first.focus({preventScroll: true}); }
@@ -249,7 +249,7 @@
     }
     const steps = getSteps(state.platform, state.method);
     // The Hebrew site shows one column of illustrations (Windows Power Query step 5 stacks two photos), so it uses the single 560px column; English keeps its grid.
-    const site = Statso.i18n ? Statso.i18n.current() : 'he';
+    const site = OStat.i18n ? OStat.i18n.current() : 'he';
     const artClass = site === 'en' ? 'step-art' : 'step-art step-art-single';
     target.innerHTML = powerHint() + '<ol class="guide-steps">' + steps.map(function (step, index) {
       const number = index + 1;
@@ -259,13 +259,13 @@
   }
   // The steps change below the choice the visitor just made, away from the screen reader's cursor.
   function announceSteps() {
-    if (!(root.Statso.exporter && root.Statso.exporter.announce)) { return; }
-    const say = root.Statso.i18n && root.Statso.i18n.t ? root.Statso.i18n.t : function (text) { return text; };
-    root.Statso.exporter.announce(say('השלבים עודכנו לפי הבחירה'));
+    if (!(root.OStat.exporter && root.OStat.exporter.announce)) { return; }
+    const say = root.OStat.i18n && root.OStat.i18n.t ? root.OStat.i18n.t : function (text) { return text; };
+    root.OStat.exporter.announce(say('השלבים עודכנו לפי הבחירה'));
   }
   function renderExcelGuide() {
     document.getElementById('guide-detail').setAttribute('aria-labelledby', 'excel-guide-title');
-    document.getElementById('guide-content').innerHTML = '<header class="guide-header"><p class="eyebrow">מדריך אינטראקטיבי</p><h1 id="excel-guide-title">שאיבת נתונים מ-statso לתוך Excel</h1><p>בחרו את סביבת העבודה ושיטת הייבוא, והשלבים יתעדכנו מיד.</p></header>' + powerNote() + '<form class="guide-selectors">' +
+    document.getElementById('guide-content').innerHTML = '<header class="guide-header"><p class="eyebrow">מדריך אינטראקטיבי</p><h1 id="excel-guide-title">שאיבת נתונים מ-oStat לתוך Excel</h1><p>בחרו את סביבת העבודה ושיטת הייבוא, והשלבים יתעדכנו מיד.</p></header>' + powerNote() + '<form class="guide-selectors">' +
       selector('platform', 'מערכת הפעלה', [['mac','מק (macOS)'],['win','ווינדוס (Windows)']]) +
       selector('method', 'שיטה', [['power','Power Query (מומלץ)'],['manual','הורדה ידנית של CSV'],['webservice','נוסחת WEBSERVICE']]) + '</form><div class="guide-steps-host"></div>';
     document.querySelectorAll('.guide-selectors input').forEach(function (radio) { radio.addEventListener('change', function () { state[radio.name.replace('guide-', '')] = radio.value; renderSteps(); announceSteps(); }); });
@@ -323,24 +323,24 @@
   function formatCpiExample(doc) {
     if (!doc || !Array.isArray(doc.observations) || doc.observations.length < 2) { throw new Error('missing observations'); }
     const latest = doc.observations.reduce(function (found, row) { return !found || row.month > found.month ? row : found; }, null);
-    const knownMonth = Statso.core.shiftMonth(latest.month, -1);
+    const knownMonth = OStat.core.shiftMonth(latest.month, -1);
     const known = doc.observations.find(function (row) { return row.month === knownMonth; });
     if (!known || !Number.isFinite(latest.value) || !Number.isFinite(known.value)) { throw new Error('missing values'); }
-    const publicationDate = Statso.core.shiftMonth(latest.month, 1) + '-15';
-    return 'בחודש ' + Statso.core.formatMonthHe(latest.month) + ', מדד בגין הוא מדד ' + Statso.core.formatMonthHe(latest.month) + ' — ' + Statso.core.formatNumber(latest.value, 1) + '. מדד ידוע באותו חודש הוא מדד ' + Statso.core.formatMonthHe(known.month) + ' — ' + Statso.core.formatNumber(known.value, 1) + '. מדד בגין החודש מתפרסם ב-' + Statso.core.formatIsoDateHe(publicationDate) + '.';
+    const publicationDate = OStat.core.shiftMonth(latest.month, 1) + '-15';
+    return 'בחודש ' + OStat.core.formatMonthHe(latest.month) + ', מדד בגין הוא מדד ' + OStat.core.formatMonthHe(latest.month) + ' — ' + OStat.core.formatNumber(latest.value, 1) + '. מדד ידוע באותו חודש הוא מדד ' + OStat.core.formatMonthHe(known.month) + ' — ' + OStat.core.formatNumber(known.value, 1) + '. מדד בגין החודש מתפרסם ב-' + OStat.core.formatIsoDateHe(publicationDate) + '.';
   }
   function fillCpiExample() {
     const target = document.querySelector('[data-cpi-live-example]');
     const source = document.getElementById('data-cpi');
-    if (!target || !source || !Statso.data || typeof Statso.data.loadDataset !== 'function') { return; }
-    Statso.data.loadDataset(source).then(function (doc) {
+    if (!target || !source || !OStat.data || typeof OStat.data.loadDataset !== 'function') { return; }
+    OStat.data.loadDataset(source).then(function (doc) {
       const current = document.querySelector('[data-cpi-live-example]');
       if (current) { current.textContent = formatCpiExample(doc); }
     }).catch(function () { /* The immediate fallback remains visible. */ });
   }
   function renderCpiGuide() {
     document.getElementById('guide-detail').setAttribute('aria-labelledby', 'cpi-guide-title');
-    const diagram = Statso.guideArt.render('timeline-publication', {lang: 'he', platform: 'win'});
+    const diagram = OStat.guideArt.render('timeline-publication', {lang: 'he', platform: 'win'});
     document.getElementById('guide-content').innerHTML = '<header class="guide-header"><p class="eyebrow">מושגים במדד המחירים לצרכן</p><h1 id="cpi-guide-title">מדד בגין מול מדד ידוע — ומה המדד בכלל מודד</h1><p>ההבדל בין שני המדדים, מועד הפרסום והרכב סל הצריכה.</p></header>' +
       '<div class="prose-guide">' +
       '<section><h2>1. שני שמות, אותו מדד</h2><p><strong>מדד בגין חודש X</strong> הוא המדד שמודד את המחירים בחודש X עצמו. הוא מתפרסם ב-15 בחודש X+1.</p><p><strong>מדד ידוע במועד מסוים</strong> הוא המדד האחרון שפורסם עד אותו מועד — כלומר המדד של החודש הקודם.</p><p>לכן, לתשלום שחל בחודש X: מדד ידוע = המדד של חודש X-1; מדד בגין = המדד של חודש X.</p><p>אלה אותם מספרים בדיוק; ההבדל הוא רק לאיזה חודש מצמידים אותם. הפער ביניהם הוא חודש אחד. <a href="#/">המחשבון בדף הבית</a> מיישם בדיוק את ההבחנה הזו.</p><aside class="guide-note live-example"><h3>דוגמה מהנתונים העדכניים</h3><p data-cpi-live-example>לא ניתן להציג דוגמה מהנתונים כרגע</p></aside></section>' +
@@ -360,17 +360,17 @@
     document.getElementById('guides-index').hidden = true; document.getElementById('guide-detail').hidden = false; renderGuide(guideId); root.scrollTo(0, 0);
     // The engine's observer translates only after this task ends, but the tab title and the focused heading are read
     // right below and by the router right after this returns, so translate the new markup now.
-    if (Statso.i18n && Statso.i18n.apply) { Statso.i18n.apply(document.getElementById('guide-detail')); }
-    if (!fromRoute && Statso.nav && Statso.nav.focusView) { Statso.nav.focusView(); }
+    if (OStat.i18n && OStat.i18n.apply) { OStat.i18n.apply(document.getElementById('guide-detail')); }
+    if (!fromRoute && OStat.nav && OStat.nav.focusView) { OStat.nav.focusView(); }
     return true;
   }
   function showIndex(fromRoute) {
     document.getElementById('guide-detail').hidden = true; document.getElementById('guides-index').hidden = false; root.scrollTo(0, 0);
-    if (!fromRoute && Statso.nav && Statso.nav.focusView) { Statso.nav.focusView(); }
+    if (!fromRoute && OStat.nav && OStat.nav.focusView) { OStat.nav.focusView(); }
   }
   function renderIndex() {
     document.getElementById('guide-cards').innerHTML = guides.map(function (guide) {
-      if (guide.soon) { return '<div class="guide-card guide-card-soon"><span>' + Statso.core.escapeHtml(guide.title) + '</span><small>' + Statso.core.escapeHtml(guide.description) + '</small></div>'; }
+      if (guide.soon) { return '<div class="guide-card guide-card-soon"><span>' + OStat.core.escapeHtml(guide.title) + '</span><small>' + OStat.core.escapeHtml(guide.description) + '</small></div>'; }
       return '<a class="guide-card" href="#/guides/' + guide.id + '"><span>' + guide.title + '</span><small>' + guide.description + '</small><b aria-hidden="true">←</b></a>'; }).join('');
   }
   function legacyCopy(text) {
@@ -392,7 +392,7 @@
       button.setAttribute('data-flashing', 'true');
       button.textContent = 'הועתק';
       root.setTimeout(function () { button.textContent = old; button.removeAttribute('data-flashing'); }, 1400);
-      if (root.Statso.exporter && root.Statso.exporter.announce) { root.Statso.exporter.announce('הועתק'); }
+      if (root.OStat.exporter && root.OStat.exporter.announce) { root.OStat.exporter.announce('הועתק'); }
     };
     if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(payload(button)).then(function () { done(true); }).catch(function () { done(legacyCopy(payload(button))); }); }
     else { done(legacyCopy(payload(button))); }
@@ -400,12 +400,12 @@
   function attachCopyButtons() { document.querySelectorAll('.copy-url').forEach(function (button) { button.addEventListener('click', function () { copy(button); }); }); }
   function init() { renderIndex(); }
   document.addEventListener('DOMContentLoaded', init);
-  if (root.Statso.i18n) {
-    root.Statso.i18n.onChange(function () {
+  if (root.OStat.i18n) {
+    root.OStat.i18n.onChange(function () {
       const detail = document.getElementById('guide-detail');
       if (detail && !detail.hidden && currentGuide) { renderGuide(currentGuide); }
     });
   }
 
-  Statso.guides = {URLS: URLS, guides: guides, state: state, getSteps: getSteps, renderGuide: renderGuide, renderExcelGuide: renderExcelGuide, renderCpiGuide: renderCpiGuide, renderLivePullGuide: renderLivePullGuide, showGuide: showGuide, showIndex: showIndex};
+  OStat.guides = {URLS: URLS, guides: guides, state: state, getSteps: getSteps, renderGuide: renderGuide, renderExcelGuide: renderExcelGuide, renderCpiGuide: renderCpiGuide, renderLivePullGuide: renderLivePullGuide, showGuide: showGuide, showIndex: showIndex};
 })(window);

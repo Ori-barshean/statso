@@ -24,7 +24,7 @@ jobs:
         id: guard
         env:
           GITHUB_EVENT_NAME: ${{ github.event_name }}
-          STATSO_SCHEDULE: ${{ github.event.schedule }}
+          OSTAT_SCHEDULE: ${{ github.event.schedule }}
         run: python3 scripts/schedule_guard.py >> "$GITHUB_OUTPUT"
 
       - name: Unit tests

@@ -77,7 +77,7 @@ class ConstructionInputsTests(unittest.TestCase):
         exported = ci.export_records(self.records)
         with self.assertRaisesRegex(ValidationError, "shrink"):
             ci.validate_export(exported, {"count": len(exported) + 1})
-        with mock.patch.dict(os.environ, {"STATSO_ALLOW_SHRINK": "1"}):
+        with mock.patch.dict(os.environ, {"OSTAT_ALLOW_SHRINK": "1"}):
             ci.validate_export(exported, {"count": len(exported) + 1})
         with self.assertRaises(ValidationError):
             ci.validate_export(exported[:-1], {"count": len(exported)})

@@ -1,13 +1,13 @@
 (function (root) {
   'use strict';
-  const Statso = root.Statso = root.Statso || {};
-  const S = function () { return Statso.xlsx.STYLE; };
+  const OStat = root.OStat = root.OStat || {};
+  const S = function () { return OStat.xlsx.STYLE; };
   let cpi = null, indexMap = null, firstMonth = null, lastMonth = null;
   let construction = null, constructionMap = null;
   let fxSummary = null, fxDaily = null, fxPending = false;
 
   function el(id) { return document.getElementById(id); }
-  function say(text) { return Statso.i18n ? Statso.i18n.t(text) : text; }
+  function say(text) { return OStat.i18n ? OStat.i18n.t(text) : text; }
   function on(id, event, handler) { const node = el(id); if (node) { node.addEventListener(event, handler); } }
   function options(from, to, pad) {
     let out = '';
@@ -20,8 +20,8 @@
     ids.forEach(function (pair) { el(pair.year).innerHTML = years; el(pair.month).innerHTML = months; });
   }
   function clampMonth(month, first, last) {
-    if (Statso.core.monthToOrdinal(month) < Statso.core.monthToOrdinal(first)) { return first; }
-    if (Statso.core.monthToOrdinal(month) > Statso.core.monthToOrdinal(last)) { return last; }
+    if (OStat.core.monthToOrdinal(month) < OStat.core.monthToOrdinal(first)) { return first; }
+    if (OStat.core.monthToOrdinal(month) > OStat.core.monthToOrdinal(last)) { return last; }
     return month;
   }
 
@@ -60,7 +60,7 @@
   // The fields an error is about are marked invalid and point at the message, so they say so when focused.
   function showError(errorId, message, fields) {
     el(errorId).textContent = message;
-    Statso.core.flagFields(errorId, fields || []);
+    OStat.core.flagFields(errorId, fields || []);
   }
 
   function indexFail(message, fields) {
@@ -76,31 +76,31 @@
     const doc = series.doc(); const map = series.map();
     if (!doc || !map) { return; }
     if (!Number.isFinite(input.amount) || input.amount < 0) { indexFail('יש להזין סכום תקין שאינו שלילי.', ['ti-amount']); return; }
-    const baseMonth = Statso.core.resolveIndexMonth(input.baseMonth, input.mode);
-    const targetMonth = Statso.core.resolveIndexMonth(input.targetMonth, input.mode);
-    const base = Statso.core.lookupChained(map, baseMonth, doc.first_month, doc.last_month, series.field);
-    const target = Statso.core.lookupChained(map, targetMonth, doc.first_month, doc.last_month, series.field);
+    const baseMonth = OStat.core.resolveIndexMonth(input.baseMonth, input.mode);
+    const targetMonth = OStat.core.resolveIndexMonth(input.targetMonth, input.mode);
+    const base = OStat.core.lookupChained(map, baseMonth, doc.first_month, doc.last_month, series.field);
+    const target = OStat.core.lookupChained(map, targetMonth, doc.first_month, doc.last_month, series.field);
     const missing = !base.ok ? baseMonth : (!target.ok ? targetMonth : null);
     if (missing) {
-      indexFail('המדד לחודש ' + Statso.core.formatMonthHe(missing) + ' אינו זמין. הטווח הוא '
-        + Statso.core.formatMonthHe(doc.first_month) + '–' + Statso.core.formatMonthHe(doc.last_month) + '.',
+      indexFail('המדד לחודש ' + OStat.core.formatMonthHe(missing) + ' אינו זמין. הטווח הוא '
+        + OStat.core.formatMonthHe(doc.first_month) + '–' + OStat.core.formatMonthHe(doc.last_month) + '.',
         !base.ok ? ['ti-base-year', 'ti-base-month'] : ['ti-target-year', 'ti-target-month']);
       return;
     }
-    const outcome = Statso.core.indexAmount(input.amount, base.value, target.value);
+    const outcome = OStat.core.indexAmount(input.amount, base.value, target.value);
     indexResult = {input: input, series: series, baseMonth: baseMonth, targetMonth: targetMonth,
       baseValue: base.value, targetValue: target.value,
       indexed: outcome.indexed, difference: outcome.difference,
       ratio: target.value / base.value};
     showError('ti-error', '');
     el('ti-result').hidden = false;
-    el('ti-indexed').textContent = Statso.core.formatNumber(outcome.indexed, 2);
-    el('ti-difference').textContent = Statso.core.formatNumber(outcome.difference, 2);
-    el('ti-detail').textContent = series.label + ' · מדד ' + Statso.core.formatMonthHe(baseMonth) + ' = '
-      + Statso.core.formatNumber(published(map, baseMonth), 1) + ' · מדד ' + Statso.core.formatMonthHe(targetMonth)
-      + ' = ' + Statso.core.formatNumber(Statso.core.readingInBase(map, baseMonth, targetMonth, series.field), 1)
+    el('ti-indexed').textContent = OStat.core.formatNumber(outcome.indexed, 2);
+    el('ti-difference').textContent = OStat.core.formatNumber(outcome.difference, 2);
+    el('ti-detail').textContent = series.label + ' · מדד ' + OStat.core.formatMonthHe(baseMonth) + ' = '
+      + OStat.core.formatNumber(published(map, baseMonth), 1) + ' · מדד ' + OStat.core.formatMonthHe(targetMonth)
+      + ' = ' + OStat.core.formatNumber(OStat.core.readingInBase(map, baseMonth, targetMonth, series.field), 1)
       + ' (באותו בסיס) · מקדם '
-      + Statso.core.formatNumber(target.value / base.value, 4);
+      + OStat.core.formatNumber(target.value / base.value, 4);
   }
 
   function round6(x) { return typeof x === 'number' && Number.isFinite(x) ? Number(x.toFixed(6)) : x; }
@@ -120,12 +120,12 @@
     const modeText = r.input.mode === 'known' ? 'מדד ידוע' : 'מדד בגין';
     return [['סוג המדד', r.series.label], ['בסיס החישוב', modeText],
       ['סכום מקורי (₪)', r.input.amount],
-      ['חודש בסיס', Statso.core.formatMonthHe(r.input.baseMonth)],
-      ['מדד הבסיס בפועל', Statso.core.formatMonthHe(r.baseMonth)],
+      ['חודש בסיס', OStat.core.formatMonthHe(r.input.baseMonth)],
+      ['מדד הבסיס בפועל', OStat.core.formatMonthHe(r.baseMonth)],
       ['ערך מדד הבסיס', published(r.series.map(), r.baseMonth)],
-      ['חודש יעד', Statso.core.formatMonthHe(r.input.targetMonth)],
-      ['מדד היעד בפועל', Statso.core.formatMonthHe(r.targetMonth)],
-      ['ערך מדד היעד (בבסיס מדד הבסיס)', tidyCell(Statso.core.readingInBase(r.series.map(), r.baseMonth, r.targetMonth, r.series.field))],
+      ['חודש יעד', OStat.core.formatMonthHe(r.input.targetMonth)],
+      ['מדד היעד בפועל', OStat.core.formatMonthHe(r.targetMonth)],
+      ['ערך מדד היעד (בבסיס מדד הבסיס)', tidyCell(OStat.core.readingInBase(r.series.map(), r.baseMonth, r.targetMonth, r.series.field))],
       ['מקדם הצמדה', {v: r.ratio, f: 'ratio'}],
       ['סכום מוצמד (₪)', r.indexed],
       ['הפרש (₪)', r.difference]];
@@ -141,13 +141,13 @@
       rows.forEach(function (row) {
         sheet.rows.push([{v: row[0], s: S().header}, valueCell(row[1])]);
       });
-      Statso.exporter.downloadWorkbook('statso-' + Statso.i18n.t(title) + '-' + Statso.exporter.stamp() + '.xlsx', [sheet], {title: say(title)});
+      OStat.exporter.downloadWorkbook('ostat-' + OStat.i18n.t(title) + '-' + OStat.exporter.stamp() + '.xlsx', [sheet], {title: say(title)});
       return;
     }
-    Statso.exporter.printDocument(title,
-      Statso.exporter.documentHtml(title,
-        Statso.core.formatMonthHe(indexResult.input.baseMonth) + ' → ' + Statso.core.formatMonthHe(indexResult.input.targetMonth),
-        [Statso.exporter.tableHtml(['פריט', 'ערך'], rows, 'פרטי החישוב')]));
+    OStat.exporter.printDocument(title,
+      OStat.exporter.documentHtml(title,
+        OStat.core.formatMonthHe(indexResult.input.baseMonth) + ' → ' + OStat.core.formatMonthHe(indexResult.input.targetMonth),
+        [OStat.exporter.tableHtml(['פריט', 'ערך'], rows, 'פרטי החישוב')]));
   }
 
   function switchIndexSeries() {
@@ -183,14 +183,14 @@
     if (code === 'ILS') { return {ok: true, rate: 1, unit: 1, date: null}; }
     const entry = fxDaily.currencies[code];
     if (!entry) { return {ok: false, code: code, first: null}; }
-    const found = Statso.core.lookupRateAt(entry.dates, entry.rates, isoDate);
+    const found = OStat.core.lookupRateAt(entry.dates, entry.rates, isoDate);
     if (!found.ok) { return {ok: false, code: code, first: entry.dates[0]}; }
     return {ok: true, rate: found.rate, unit: entry.unit, date: found.date};
   }
 
   function quoteFail(quoted, fields) {
-    const name = Statso.core.CURRENCY_NAMES[quoted.code] || quoted.code;
-    fxFail(quoted.first ? 'אין שער ל' + name + ' לפני ' + Statso.core.formatIsoDateHe(quoted.first) + '.'
+    const name = OStat.core.CURRENCY_NAMES[quoted.code] || quoted.code;
+    fxFail(quoted.first ? 'אין שער ל' + name + ' לפני ' + OStat.core.formatIsoDateHe(quoted.first) + '.'
       : 'אין נתוני שער עבור ' + name + '.', fields);
   }
 
@@ -214,23 +214,23 @@
         ratio: target.rate / base.rate, unit: '₪'};
       el('tf-result-label').textContent = 'סכום מוצמד';
       el('tf-unit').textContent = '₪';
-      el('tf-value').textContent = Statso.core.formatNumber(linked, 2);
-      el('tf-detail').textContent = 'שער ' + code + ' ב־' + Statso.core.formatIsoDateHe(base.date) + ' = '
-        + Statso.core.formatRate(base.rate) + ' · ב־' + Statso.core.formatIsoDateHe(target.date) + ' = '
-        + Statso.core.formatRate(target.rate) + ' · הפרש ' + Statso.core.formatNumber(linked - amount, 2) + ' ₪';
+      el('tf-value').textContent = OStat.core.formatNumber(linked, 2);
+      el('tf-detail').textContent = 'שער ' + code + ' ב־' + OStat.core.formatIsoDateHe(base.date) + ' = '
+        + OStat.core.formatRate(base.rate) + ' · ב־' + OStat.core.formatIsoDateHe(target.date) + ' = '
+        + OStat.core.formatRate(target.rate) + ' · הפרש ' + OStat.core.formatNumber(linked - amount, 2) + ' ₪';
     } else {
       const from = quote(el('tf-from').value, date); if (!from.ok) { quoteFail(from, ['tf-from', 'tf-date']); return; }
       const to = quote(el('tf-to').value, date); if (!to.ok) { quoteFail(to, ['tf-to', 'tf-date']); return; }
-      const outcome = Statso.core.convertAmount(amount, from, to);
+      const outcome = OStat.core.convertAmount(amount, from, to);
       const used = [from.date, to.date].filter(Boolean).sort();
       fxResult = {kind: 'convert', amount: amount, from: el('tf-from').value, to: el('tf-to').value,
         date: used.length ? used[used.length - 1] : date, rate: outcome.rate, value: outcome.amount,
         unit: el('tf-to').value === 'ILS' ? '₪' : el('tf-to').value};
       el('tf-result-label').textContent = 'סכום ממומר';
       el('tf-unit').textContent = fxResult.unit;
-      el('tf-value').textContent = Statso.core.formatNumber(outcome.amount, 2);
-      el('tf-detail').textContent = 'שער ' + Statso.core.formatRate(outcome.rate)
-        + (used.length ? ' · לפי השער שפורסם ל־' + Statso.core.formatIsoDateHe(used[used.length - 1]) : '');
+      el('tf-value').textContent = OStat.core.formatNumber(outcome.amount, 2);
+      el('tf-detail').textContent = 'שער ' + OStat.core.formatRate(outcome.rate)
+        + (used.length ? ' · לפי השער שפורסם ל־' + OStat.core.formatIsoDateHe(used[used.length - 1]) : '');
     }
     showError('tf-error', '');
     el('tf-result').hidden = false;
@@ -239,15 +239,15 @@
   function fxRows() {
     const r = fxResult;
     if (r.kind === 'link') {
-      return [['מטבע ההצמדה', (Statso.core.CURRENCY_NAMES[r.code] || r.code) + ' (' + r.code + ')'],
+      return [['מטבע ההצמדה', (OStat.core.CURRENCY_NAMES[r.code] || r.code) + ' (' + r.code + ')'],
         ['סכום מקורי (₪)', r.amount],
-        ['תאריך בסיס', Statso.core.formatIsoDateHe(r.baseDate)], ['שער בסיס', {v: r.baseRate, f: 'rate'}],
-        ['תאריך יעד', Statso.core.formatIsoDateHe(r.targetDate)], ['שער יעד', {v: r.targetRate, f: 'rate'}],
+        ['תאריך בסיס', OStat.core.formatIsoDateHe(r.baseDate)], ['שער בסיס', {v: r.baseRate, f: 'rate'}],
+        ['תאריך יעד', OStat.core.formatIsoDateHe(r.targetDate)], ['שער יעד', {v: r.targetRate, f: 'rate'}],
         ['מקדם הצמדה', {v: r.ratio, f: 'ratio'}], ['סכום מוצמד (₪)', r.value], ['הפרש (₪)', r.difference]];
     }
-    return [['ממטבע', (Statso.core.CURRENCY_NAMES[r.from] || r.from) + ' (' + r.from + ')'],
-      ['למטבע', (Statso.core.CURRENCY_NAMES[r.to] || r.to) + ' (' + r.to + ')'],
-      ['סכום מקורי', r.amount], ['תאריך השער', Statso.core.formatIsoDateHe(r.date)],
+    return [['ממטבע', (OStat.core.CURRENCY_NAMES[r.from] || r.from) + ' (' + r.from + ')'],
+      ['למטבע', (OStat.core.CURRENCY_NAMES[r.to] || r.to) + ' (' + r.to + ')'],
+      ['סכום מקורי', r.amount], ['תאריך השער', OStat.core.formatIsoDateHe(r.date)],
       ['שער', {v: r.rate, f: 'rate'}], ['סכום ממומר (' + r.unit + ')', r.value]];
   }
 
@@ -261,12 +261,12 @@
       rows.forEach(function (row) {
         sheet.rows.push([{v: row[0], s: S().header}, valueCell(row[1])]);
       });
-      Statso.exporter.downloadWorkbook('statso-' + Statso.i18n.t(title) + '-' + Statso.exporter.stamp() + '.xlsx', [sheet], {title: say(title) + ' — ' + say('שערים יציגים של בנק ישראל')});
+      OStat.exporter.downloadWorkbook('ostat-' + OStat.i18n.t(title) + '-' + OStat.exporter.stamp() + '.xlsx', [sheet], {title: say(title) + ' — ' + say('שערים יציגים של בנק ישראל')});
       return;
     }
-    Statso.exporter.printDocument(title,
-      Statso.exporter.documentHtml(title, 'שערים יציגים של בנק ישראל',
-        [Statso.exporter.tableHtml(['פריט', 'ערך'], rows, 'פרטי החישוב')]));
+    OStat.exporter.printDocument(title,
+      OStat.exporter.documentHtml(title, 'שערים יציגים של בנק ישראל',
+        [OStat.exporter.tableHtml(['פריט', 'ערך'], rows, 'פרטי החישוב')]));
   }
 
   function showFxKind() {
@@ -281,7 +281,7 @@
   function ensureFx() {
     if (fxDaily || fxPending) { return; }
     fxPending = true;
-    Statso.data.loadFxDaily().then(function (doc) {
+    OStat.data.loadFxDaily().then(function (doc) {
       fxDaily = doc; fxPending = false; computeFx();
     }).catch(function () { fxPending = false; fxFail('לא ניתן לטעון את שערי החליפין.'); });
   }
@@ -299,10 +299,10 @@
   ];
 
   const HISTORY_METRICS = [
-    {key: 'chained', label: 'מדד משורשר', decimals: 2, format: function (v) { return Statso.core.formatNumber(v, 2); }},
-    {key: 'value', label: 'מדד מקורי', decimals: null, format: function (v) { return Statso.core.formatNumber(v, 1); }},
-    {key: 'mom', label: 'שינוי חודשי %', decimals: 2, format: function (v) { return Statso.core.formatPercent(v); }},
-    {key: 'yoy', label: 'שינוי שנתי %', decimals: 2, format: function (v) { return Statso.core.formatPercent(v); }}
+    {key: 'chained', label: 'מדד משורשר', decimals: 2, format: function (v) { return OStat.core.formatNumber(v, 2); }},
+    {key: 'value', label: 'מדד מקורי', decimals: null, format: function (v) { return OStat.core.formatNumber(v, 1); }},
+    {key: 'mom', label: 'שינוי חודשי %', decimals: 2, format: function (v) { return OStat.core.formatPercent(v); }},
+    {key: 'yoy', label: 'שינוי שנתי %', decimals: 2, format: function (v) { return OStat.core.formatPercent(v); }}
   ];
 
   function selectedHistorySeries() {
@@ -317,9 +317,9 @@
   function monthSpine(from, to) {
     const months = [];
     let cursor = from;
-    while (Statso.core.monthToOrdinal(cursor) <= Statso.core.monthToOrdinal(to)) {
+    while (OStat.core.monthToOrdinal(cursor) <= OStat.core.monthToOrdinal(to)) {
       months.push(cursor);
-      cursor = Statso.core.shiftMonth(cursor, 1);
+      cursor = OStat.core.shiftMonth(cursor, 1);
     }
     return months;
   }
@@ -327,7 +327,7 @@
   function buildHistory() {
     if (!cpi) { return; }
     const range = historyRange();
-    if (Statso.core.monthToOrdinal(range.from) > Statso.core.monthToOrdinal(range.to)) {
+    if (OStat.core.monthToOrdinal(range.from) > OStat.core.monthToOrdinal(range.to)) {
       showError('th-error', 'חודש ההתחלה חייב להיות מוקדם מחודש הסיום.',
         ['th-start-year', 'th-start-month', 'th-end-year', 'th-end-month']);
       el('th-head').innerHTML = ''; el('th-body').innerHTML = ''; el('th-note').textContent = ''; historyRows = []; return;
@@ -343,8 +343,8 @@
       series.forEach(function (s) {
         const map = s.map();
         const row = map ? map.get(month) : null;
-        const mom = map ? Statso.core.monthOverMonth(map, month, s.field) : {ok: false, percent: null};
-        const yoy = map ? Statso.core.yearOverYear(map, month, s.field) : {ok: false, percent: null};
+        const mom = map ? OStat.core.monthOverMonth(map, month, s.field) : {ok: false, percent: null};
+        const yoy = map ? OStat.core.yearOverYear(map, month, s.field) : {ok: false, percent: null};
         cells[s.key] = {chained: row ? row[s.field] : null, value: row ? row.value : null,
           mom: mom.ok ? mom.percent : null, yoy: yoy.ok ? yoy.percent : null};
       });
@@ -361,7 +361,7 @@
       }).join('');
     }).join('');
     el('th-body').innerHTML = historyRows.map(function (row) {
-      return '<tr><th scope="row" dir="ltr">' + Statso.core.escapeHtml(Statso.core.formatMonthHe(row.month)) + '</th>'
+      return '<tr><th scope="row" dir="ltr">' + OStat.core.escapeHtml(OStat.core.formatMonthHe(row.month)) + '</th>'
         + series.map(function (s) {
           const cell = row.cells[s.key];
           return HISTORY_METRICS.map(function (m) {
@@ -387,7 +387,7 @@
   function historyMatrix() {
     const series = selectedHistorySeries();
     return historyRows.map(function (row) {
-      const out = [Statso.core.formatMonthHe(row.month)];
+      const out = [OStat.core.formatMonthHe(row.month)];
       series.forEach(function (s) {
         const cell = row.cells[s.key];
         HISTORY_METRICS.forEach(function (m) {
@@ -404,13 +404,13 @@
     const series = selectedHistorySeries();
     if (!series.length) { return; }
     const range = historyRange();
-    const subtitle = Statso.core.formatMonthHe(range.from) + '–' + Statso.core.formatMonthHe(range.to);
+    const subtitle = OStat.core.formatMonthHe(range.from) + '–' + OStat.core.formatMonthHe(range.to);
     const title = series.map(function (s) { return say(s.label); }).join(' / ');
     const head = historyHead();
     if (kind === 'xlsx') {
       const columns = head.map(function (_, i) { return {width: i === 0 ? 12 : 15}; });
       const sheet = {name: 'מדד היסטורי', columns: columns,
-        freezeRows: 3, autoFilter: 'A3:' + Statso.xlsx.columnName(head.length - 1) + (3 + historyRows.length),
+        freezeRows: 3, autoFilter: 'A3:' + OStat.xlsx.columnName(head.length - 1) + (3 + historyRows.length),
         rows: [[{v: title + ' — ' + subtitle, s: S().title}], [],
           head.map(function (text) { return {v: text, s: S().header}; })]};
       historyMatrix().forEach(function (row) {
@@ -418,27 +418,27 @@
           return v === '' ? '' : {v: v, s: S().money};
         })));
       });
-      Statso.exporter.downloadWorkbook('statso-' + say('מדד היסטורי') + '-' + Statso.exporter.stamp() + '.xlsx', [sheet], {title: title + ' — ' + subtitle});
+      OStat.exporter.downloadWorkbook('ostat-' + say('מדד היסטורי') + '-' + OStat.exporter.stamp() + '.xlsx', [sheet], {title: title + ' — ' + subtitle});
       return;
     }
-    Statso.exporter.printDocument(title + ' — ' + subtitle,
-      Statso.exporter.documentHtml(title, subtitle,
-        [Statso.exporter.tableHtml(head, historyMatrix(), title + ' — ' + subtitle)]));
+    OStat.exporter.printDocument(title + ' — ' + subtitle,
+      OStat.exporter.documentHtml(title, subtitle,
+        [OStat.exporter.tableHtml(head, historyMatrix(), title + ' — ' + subtitle)]));
   }
 
   function copyHistory() {
     if (!historyRows.length) { return; }
     const button = el('th-copy');
-    Statso.exporter.copyText(Statso.exporter.toTsv([historyHead()].concat(historyMatrix())))
-      .then(function () { Statso.exporter.flash(button, 'הועתק ✓'); })
-      .catch(function () { Statso.exporter.flash(button, 'ההעתקה נכשלה'); });
+    OStat.exporter.copyText(OStat.exporter.toTsv([historyHead()].concat(historyMatrix())))
+      .then(function () { OStat.exporter.flash(button, 'הועתק ✓'); })
+      .catch(function () { OStat.exporter.flash(button, 'ההעתקה נכשלה'); });
   }
 
   // ---------- wiring --------------------------------------------------------
   function init(cpiDoc, map, constructionDoc) {
     cpi = cpiDoc; indexMap = map; firstMonth = cpiDoc.first_month; lastMonth = cpiDoc.last_month;
     construction = constructionDoc || null;
-    constructionMap = construction ? Statso.core.buildIndexMap(construction.observations) : null;
+    constructionMap = construction ? OStat.core.buildIndexMap(construction.observations) : null;
 
     fillMonthSelects([{year: 'ti-base-year', month: 'ti-base-month'},
       {year: 'ti-target-year', month: 'ti-target-month'}], firstMonth, lastMonth);
@@ -446,9 +446,9 @@
     el('ti-base-year').value = String(Number(lastYear) - 1); el('ti-base-month').value = lastMonthPart;
     el('ti-target-year').value = lastYear; el('ti-target-month').value = lastMonthPart;
 
-    const unionFirst = construction && Statso.core.monthToOrdinal(construction.first_month) < Statso.core.monthToOrdinal(firstMonth)
+    const unionFirst = construction && OStat.core.monthToOrdinal(construction.first_month) < OStat.core.monthToOrdinal(firstMonth)
       ? construction.first_month : firstMonth;
-    const unionLast = construction && Statso.core.monthToOrdinal(construction.last_month) > Statso.core.monthToOrdinal(lastMonth)
+    const unionLast = construction && OStat.core.monthToOrdinal(construction.last_month) > OStat.core.monthToOrdinal(lastMonth)
       ? construction.last_month : lastMonth;
     fillMonthSelects([{year: 'th-start-year', month: 'th-start-month'},
       {year: 'th-end-year', month: 'th-end-month'}], unionFirst, unionLast);
@@ -476,11 +476,11 @@
     on('th-copy', 'click', copyHistory);
     on('th-xlsx', 'click', function () { exportHistory('xlsx'); });
     on('th-pdf', 'click', function () { exportHistory('pdf'); });
-    if (Statso.i18n) { Statso.i18n.onChange(function () { if (historyRows.length) { renderHistory(); } }); }
+    if (OStat.i18n) { OStat.i18n.onChange(function () { if (historyRows.length) { renderHistory(); } }); }
 
     computeIndex();
     buildHistory();
-    if (Statso.rent) { Statso.rent.init(cpiDoc, map); }
+    if (OStat.rent) { OStat.rent.init(cpiDoc, map); }
   }
 
   function initFx(summary) {
@@ -488,12 +488,12 @@
     const rows = summary.rates || [];
     const codes = ['ILS'].concat(rows.map(function (row) { return row.code; }));
     const html = codes.map(function (code) {
-      return '<option value="' + Statso.core.escapeHtml(code) + '">' + Statso.core.escapeHtml(Statso.core.CURRENCY_NAMES[code] || code) + ' (' + Statso.core.escapeHtml(code) + ')</option>';
+      return '<option value="' + OStat.core.escapeHtml(code) + '">' + OStat.core.escapeHtml(OStat.core.CURRENCY_NAMES[code] || code) + ' (' + OStat.core.escapeHtml(code) + ')</option>';
     }).join('');
     el('tf-from').innerHTML = html; el('tf-to').innerHTML = html;
     el('tf-from').value = 'ILS'; el('tf-to').value = 'USD';
     el('tf-currency').innerHTML = rows.map(function (row) {
-      return '<option value="' + Statso.core.escapeHtml(row.code) + '">' + Statso.core.escapeHtml(Statso.core.CURRENCY_NAMES[row.code] || row.code) + ' (' + Statso.core.escapeHtml(row.code) + ')</option>';
+      return '<option value="' + OStat.core.escapeHtml(row.code) + '">' + OStat.core.escapeHtml(OStat.core.CURRENCY_NAMES[row.code] || row.code) + ' (' + OStat.core.escapeHtml(row.code) + ')</option>';
     }).join('');
     el('tf-currency').value = 'USD';
     const latest = rows.map(function (row) { return row.latest.date; }).sort();
@@ -512,14 +512,14 @@
     on('tf-xlsx', 'click', function () { exportFx('xlsx'); });
     on('tf-pdf', 'click', function () { exportFx('pdf'); });
     showFxKind();
-    if (Statso.fxhistory) { Statso.fxhistory.init(summary); }
+    if (OStat.fxhistory) { OStat.fxhistory.init(summary); }
   }
 
   function initBoi(boiDoc) {
-    if (Statso.ratehistory) { Statso.ratehistory.init(boiDoc); }
+    if (OStat.ratehistory) { OStat.ratehistory.init(boiDoc); }
   }
 
-  Statso.tools = {init: init, initFx: initFx, initBoi: initBoi, computeIndex: computeIndex, computeFx: computeFx,
+  OStat.tools = {init: init, initFx: initFx, initBoi: initBoi, computeIndex: computeIndex, computeFx: computeFx,
     buildHistory: buildHistory, historyMatrix: historyMatrix, historyHead: historyHead, exportIndex: exportIndex,
     exportFx: exportFx, exportHistory: exportHistory};
 })(window);

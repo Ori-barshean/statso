@@ -1,7 +1,7 @@
 (function (root) {
   'use strict';
-  const Statso = root.Statso = root.Statso || {};
-  const S = function () { return Statso.xlsx.STYLE; };
+  const OStat = root.OStat = root.OStat || {};
+  const S = function () { return OStat.xlsx.STYLE; };
   let indexMap = null, firstMonth = null, lastMonth = null;
   let periods = [];
   let overrides = {};   // "periodIndex:month" -> amount actually received
@@ -10,12 +10,12 @@
   let rangeTouched = false;   // once the user picks an export range, stop widening it
 
   function el(id) { return document.getElementById(id); }
-  function say(text) { return Statso.i18n ? Statso.i18n.t(text) : text; }
+  function say(text) { return OStat.i18n ? OStat.i18n.t(text) : text; }
   function on(id, event, handler) { const node = el(id); if (node) { node.addEventListener(event, handler); } }
   function monthsBetween(start, end) {
     const out = [];
-    for (let n = Statso.core.monthToOrdinal(start); n <= Statso.core.monthToOrdinal(end); n += 1) {
-      out.push(Statso.core.ordinalToMonth(n));
+    for (let n = OStat.core.monthToOrdinal(start); n <= OStat.core.monthToOrdinal(end); n += 1) {
+      out.push(OStat.core.ordinalToMonth(n));
     }
     return out;
   }
@@ -47,12 +47,12 @@
   }
 
   function monthOf(input) {
-    const month = Statso.core.parseMonthInput(input.value);
+    const month = OStat.core.parseMonthInput(input.value);
     // Once the parse itself fails, this mechanism owns the flag, so flagFields never withdraws it.
     if (month === null) { input.setAttribute('aria-invalid', 'true'); input.removeAttribute('data-error-flag'); }
     else {
       input.removeAttribute('aria-invalid');
-      const shown = month ? Statso.core.formatMonthInput(month) : '';
+      const shown = month ? OStat.core.formatMonthInput(month) : '';
       if (shown !== input.value) { input.value = shown; }
     }
     if (input.dataset.monthHint) { describe(input); }
@@ -80,8 +80,8 @@
     const removeId = 'tr-opt-remove-' + optionSerial;
     return '<div class="rent-option" role="group" aria-labelledby="' + titleId + '" data-option="' + index + '">'
       + '<p class="rent-option-title sr-only" id="' + titleId + '">תקופה <span class="tr-opt-num">' + (index + 1) + '</span></p>'
-      + '<label>מחודש <input type="text" inputmode="numeric" dir="ltr" placeholder="M/YYYY" maxlength="7" autocomplete="off" spellcheck="false" class="tr-opt-start" value="' + (values.start ? Statso.core.formatMonthInput(values.start) : '') + '"></label>'
-      + '<label>עד חודש <input type="text" inputmode="numeric" dir="ltr" placeholder="M/YYYY" maxlength="7" autocomplete="off" spellcheck="false" class="tr-opt-end" value="' + (values.end ? Statso.core.formatMonthInput(values.end) : '') + '"></label>'
+      + '<label>מחודש <input type="text" inputmode="numeric" dir="ltr" placeholder="M/YYYY" maxlength="7" autocomplete="off" spellcheck="false" class="tr-opt-start" value="' + (values.start ? OStat.core.formatMonthInput(values.start) : '') + '"></label>'
+      + '<label>עד חודש <input type="text" inputmode="numeric" dir="ltr" placeholder="M/YYYY" maxlength="7" autocomplete="off" spellcheck="false" class="tr-opt-end" value="' + (values.end ? OStat.core.formatMonthInput(values.end) : '') + '"></label>'
       + '<label>דמי שכירות חודשיים (₪) <input type="number" min="0" step="any" class="tr-opt-rent" value="'
       + (values.rent || '') + '"></label>'
       + '<button type="button" class="btn-ghost tr-opt-remove" id="' + removeId + '" aria-labelledby="' + removeId + ' ' + titleId
@@ -151,8 +151,8 @@
     fields = fields || [];
     if (withheld(message, fields)) { return; }
     const target = message ? line || lineOf(fields[0]) : null;
-    errorLines().forEach(function (id) { if (id !== target) { setText(el(id), ''); Statso.core.flagFields(id, []); } });
-    if (target) { setText(el(target), message); Statso.core.flagFields(target, fields); }
+    errorLines().forEach(function (id) { if (id !== target) { setText(el(id), ''); OStat.core.flagFields(id, []); } });
+    if (target) { setText(el(target), message); OStat.core.flagFields(target, fields); }
   }
 
   function untouched(fields) { return fields.length > 0 && fields.every(function (input) { return input.value === '' && input.getAttribute('data-visited') !== 'true'; }); }
@@ -167,10 +167,10 @@
   // `value` is the chained reading the ratio is built from; `published` is the
   // index as the CBS published it, which is what the contract and the tenant see.
   function indexFor(month, baseIndexMonth) {
-    const resolved = Statso.core.resolveIndexMonth(month, 'known');
-    const found = Statso.core.lookupChained(indexMap, resolved, firstMonth, lastMonth);
+    const resolved = OStat.core.resolveIndexMonth(month, 'known');
+    const found = OStat.core.lookupChained(indexMap, resolved, firstMonth, lastMonth);
     return {month: resolved, ok: found.ok, value: found.ok ? found.value : null,
-      published: found.ok ? Statso.core.readingInBase(indexMap, baseIndexMonth, resolved) : null};
+      published: found.ok ? OStat.core.readingInBase(indexMap, baseIndexMonth, resolved) : null};
   }
 
   function compute() {
@@ -181,16 +181,16 @@
     if (!form.contractDate) { fail('יש לבחור את מועד הסכם השכירות.', ['tr-contract-date']); return; }
     if (form.baseStart === null || form.baseEnd === null) { fail('חודש לא תקין בתקופת השכירות הבסיסית — יש להזין חודש ושנה, למשל 7/2025.', baseMonths); return; }
     if (!form.baseStart || !form.baseEnd) { fail('יש לבחור את חודשי תחילת וסיום השכירות.', baseMonths.filter(function (id) { return !el(id).value; })); return; }
-    if (Statso.core.monthToOrdinal(form.baseStart) > Statso.core.monthToOrdinal(form.baseEnd)) {
+    if (OStat.core.monthToOrdinal(form.baseStart) > OStat.core.monthToOrdinal(form.baseEnd)) {
       fail('חודש סיום השכירות מוקדם מחודש ההתחלה.', baseMonths); return;
     }
     if (!Number.isFinite(form.baseRent) || form.baseRent <= 0) { fail('יש להזין דמי שכירות חודשיים תקינים.', ['tr-base-rent']); return; }
 
     const baseIndexMonth = form.customBase ? form.baseIndexMonth
-      : Statso.core.resolveIndexMonth(form.contractDate.slice(0, 7), 'known');
-    const baseIndex = Statso.core.lookupChained(indexMap, baseIndexMonth, firstMonth, lastMonth);
+      : OStat.core.resolveIndexMonth(form.contractDate.slice(0, 7), 'known');
+    const baseIndex = OStat.core.lookupChained(indexMap, baseIndexMonth, firstMonth, lastMonth);
     if (!baseIndex.ok) {
-      fail('מדד הבסיס לחודש ' + Statso.core.formatMonthHe(baseIndexMonth) + ' אינו זמין בסדרה.',
+      fail('מדד הבסיס לחודש ' + OStat.core.formatMonthHe(baseIndexMonth) + ' אינו זמין בסדרה.',
         form.customBase ? ['tr-base-index-year', 'tr-base-index-month'] : ['tr-contract-date']); return;
     }
 
@@ -203,7 +203,7 @@
       if (untouched(optionMonths.concat([rentField]))) { continue; }
       if (option.start === null || option.end === null) { fail('חודש לא תקין בתקופת אופציה ' + (i + 1) + ' — יש להזין חודש ושנה, למשל 7/2025.', optionMonths); return; }
       if (!option.start || !option.end) { const missing = optionMonths.filter(function (input) { return !input.value; }); if (untouched(missing)) { fail(''); return; } fail('יש להשלים את חודשי תקופת האופציה ' + (i + 1) + '.', missing); return; }
-      if (Statso.core.monthToOrdinal(option.start) > Statso.core.monthToOrdinal(option.end)) {
+      if (OStat.core.monthToOrdinal(option.start) > OStat.core.monthToOrdinal(option.end)) {
         fail('בתקופת אופציה ' + (i + 1) + ' חודש הסיום מוקדם מחודש ההתחלה.', optionMonths); return;
       }
       if (!Number.isFinite(option.rent) || option.rent <= 0) {
@@ -241,8 +241,8 @@
     model = {form: form, baseIndexMonth: baseIndexMonth, baseIndexValue: baseIndex.value, baseIndexPublished: baseIndexPublished, periods: periods};
     el('tr-output').hidden = false;
     el('tr-base-index-note').textContent = (form.customBase ? 'מדד בסיס מוסכם: ' : 'מדד ידוע במועד ההסכם: ')
-      + Statso.core.formatMonthHe(baseIndexMonth) + ' = '
-      + Statso.core.formatNumber(baseIndexPublished, 1);
+      + OStat.core.formatMonthHe(baseIndexMonth) + ' = '
+      + OStat.core.formatNumber(baseIndexPublished, 1);
     render();
     // setText leaves an unchanged message alone, so a pending export error is not re-announced on every recompute
     // (the rent field recomputes on each keystroke).
@@ -262,13 +262,13 @@
   }
 
   function rowText(row) {
-    const n = Statso.core.formatNumber;
+    const n = OStat.core.formatNumber;
     return {nominal: n(row.nominal, 2), index: n(row.indexValue, 2), ratio: n(row.ratio, 4),
       indexed: n(row.indexed, 2), difference: n(row.difference, 2), payable: n(settled(row.payable), 2)};
   }
 
   function totalsText(totals) {
-    const n = Statso.core.formatNumber;
+    const n = OStat.core.formatNumber;
     return {nominal: n(totals.nominal, 2), indexed: n(totals.indexed, 2), actual: n(totals.actual, 2),
       difference: n(totals.difference, 2), payable: n(settled(totals.payable), 2)};
   }
@@ -292,12 +292,12 @@
   function rowHtml(periodIndex, row) {
     const id = key(periodIndex, row.month);
     if (!row.available) {
-      return '<tr class="rent-row-pending"><th scope="row" dir="ltr" id="tr-p' + periodIndex + '-m' + row.month + '">' + Statso.core.formatMonthHe(row.month) + '</th>'
-        + '<td dir="ltr">' + Statso.core.formatNumber(row.nominal, 2) + '</td>'
-        + '<td colspan="6">המדד לחודש ' + Statso.core.formatMonthHe(row.indexMonth) + ' טרם פורסם</td></tr>';
+      return '<tr class="rent-row-pending"><th scope="row" dir="ltr" id="tr-p' + periodIndex + '-m' + row.month + '">' + OStat.core.formatMonthHe(row.month) + '</th>'
+        + '<td dir="ltr">' + OStat.core.formatNumber(row.nominal, 2) + '</td>'
+        + '<td colspan="6">המדד לחודש ' + OStat.core.formatMonthHe(row.indexMonth) + ' טרם פורסם</td></tr>';
     }
     const text = rowText(row);
-    return '<tr><th scope="row" dir="ltr" id="tr-p' + periodIndex + '-m' + row.month + '">' + Statso.core.formatMonthHe(row.month) + '</th>'
+    return '<tr><th scope="row" dir="ltr" id="tr-p' + periodIndex + '-m' + row.month + '">' + OStat.core.formatMonthHe(row.month) + '</th>'
       + '<td dir="ltr">' + text.nominal + '</td>'
       + '<td dir="ltr">' + text.index + '</td>'
       + '<td dir="ltr">' + text.ratio + '</td>'
@@ -318,8 +318,8 @@
     const totals = totalsText(sums);
     return '<section class="rent-period"><header class="rent-period-head">'
       + '<h3 id="tr-p' + period.index + '-title">' + period.label + '</h3>'
-      + '<span>' + Statso.core.formatMonthHe(period.start) + '–' + Statso.core.formatMonthHe(period.end)
-      + ' · ' + Statso.core.formatNumber(period.rent, 2) + ' ₪ לחודש</span>'
+      + '<span>' + OStat.core.formatMonthHe(period.start) + '–' + OStat.core.formatMonthHe(period.end)
+      + ' · ' + OStat.core.formatNumber(period.rent, 2) + ' ₪ לחודש</span>'
       + '<label class="rent-mark-all"><input type="checkbox" class="tr-period-paid" data-period="' + period.index
       + '" aria-labelledby="tr-p' + period.index + '-markall tr-p' + period.index + '-title"'
       + (allPaid(period) ? ' checked' : '') + '> <span id="tr-p' + period.index + '-markall">סימון כל התקופה כשולמה</span></label></header>'
@@ -388,11 +388,11 @@
     const all = periods.reduce(function (acc, period) { return acc.concat(period.rows); }, []);
     const totals = totalsOf(all);
     el('tr-summary').innerHTML = '<div class="rent-summary-grid">'
-      + '<div><span>סה״כ נומינלי</span><strong dir="ltr">' + Statso.core.formatNumber(totals.nominal, 2) + ' ₪</strong></div>'
-      + '<div><span>סה״כ ממודד</span><strong dir="ltr">' + Statso.core.formatNumber(totals.indexed, 2) + ' ₪</strong></div>'
-      + '<div><span>סה״כ שולם בפועל</span><strong dir="ltr">' + Statso.core.formatNumber(totals.actual, 2) + ' ₪</strong></div>'
+      + '<div><span>סה״כ נומינלי</span><strong dir="ltr">' + OStat.core.formatNumber(totals.nominal, 2) + ' ₪</strong></div>'
+      + '<div><span>סה״כ ממודד</span><strong dir="ltr">' + OStat.core.formatNumber(totals.indexed, 2) + ' ₪</strong></div>'
+      + '<div><span>סה״כ שולם בפועל</span><strong dir="ltr">' + OStat.core.formatNumber(totals.actual, 2) + ' ₪</strong></div>'
       + '<div class="rent-summary-highlight"><span>יתרת הפרשים לתשלום</span><strong dir="ltr"' + (negative(totals.payable) ? ' class="rent-negative"' : '') + '>'
-      + Statso.core.formatNumber(settled(totals.payable), 2) + ' ₪</strong></div></div>';
+      + OStat.core.formatNumber(settled(totals.payable), 2) + ' ₪</strong></div></div>';
     const host = el('tr-periods');
     const shape = shapeOf(periods);
     if (renderedShape === shape && host.firstElementChild) {
@@ -412,8 +412,8 @@
     }).join('');
     select.value = Array.prototype.some.call(select.options, function (o) { return o.value === current; }) ? current : 'all';
     if (all.length && !rangeTouched) {
-      el('tr-export-from').value = Statso.core.formatMonthInput(all[0].month);
-      el('tr-export-to').value = Statso.core.formatMonthInput(all[all.length - 1].month);
+      el('tr-export-from').value = OStat.core.formatMonthInput(all[0].month);
+      el('tr-export-to').value = OStat.core.formatMonthInput(all[all.length - 1].month);
     }
   }
 
@@ -448,8 +448,8 @@
       const rows = period.rows.filter(function (row) {
         if (!row.available) { return false; }
         if (excludePaid && row.paid) { return false; }
-        if (from && Statso.core.monthToOrdinal(row.month) < Statso.core.monthToOrdinal(from)) { return false; }
-        if (to && Statso.core.monthToOrdinal(row.month) > Statso.core.monthToOrdinal(to)) { return false; }
+        if (from && OStat.core.monthToOrdinal(row.month) < OStat.core.monthToOrdinal(from)) { return false; }
+        if (to && OStat.core.monthToOrdinal(row.month) > OStat.core.monthToOrdinal(to)) { return false; }
         return true;
       });
       return {label: period.label, start: period.start, end: period.end, rent: period.rent, rows: rows};
@@ -467,7 +467,7 @@
     return Number.isFinite(rate) && rate >= 0 && rate <= 100 ? rate : null;
   }
 
-  // Rounds exactly like Statso.core.formatNumber(x, 2) (same Intl digit rule, so 1.005 -> 1.01 everywhere); no grouping so Number() can read it back.
+  // Rounds exactly like OStat.core.formatNumber(x, 2) (same Intl digit rule, so 1.005 -> 1.01 everywhere); no grouping so Number() can read it back.
   const CENTS = new Intl.NumberFormat('en-US', {useGrouping: false, minimumFractionDigits: 2, maximumFractionDigits: 2});
   // A result that overflows (Infinity formats as "∞") is not a number: it becomes null, which every output shows as a dash.
   function money(x) { const r = Number(CENTS.format(settled(x))); return Number.isFinite(r) ? (r === 0 ? 0 : r) : null; }
@@ -483,7 +483,7 @@
     let latest = null, best = -Infinity;
     periods.forEach(function (period) {
       period.rows.forEach(function (row) {
-        const month = Statso.core.monthToOrdinal(row.month);
+        const month = OStat.core.monthToOrdinal(row.month);
         if (row.available && month >= best) { latest = row; best = month; }
       });
     });
@@ -502,7 +502,7 @@
 
   function figuresCells(row) {
     return [row.before, row.vat, row.total].map(function (value) {
-      return value === null ? '—' : Statso.core.formatNumber(value, 2);
+      return value === null ? '—' : OStat.core.formatNumber(value, 2);
     });
   }
 
@@ -527,7 +527,7 @@
         const numeric = typeof value === 'number';
         return '<tr><th scope="row">' + row[0] + '</th><td'
           + (isRaw ? ' dir="auto" data-i18n-skip' : numeric ? ' dir="ltr"' : '') + '>'
-          + Statso.core.escapeHtml(numeric ? Statso.core.formatNumber(value, 2) : value) + '</td></tr>';
+          + OStat.core.escapeHtml(numeric ? OStat.core.formatNumber(value, 2) : value) + '</td></tr>';
       }).join('') + '</tbody></table>';
   }
 
@@ -547,21 +547,21 @@
 
   let currentTimer = null;
   function announceCurrent() {
-    if (!Statso.exporter || !Statso.exporter.announce || typeof root.setTimeout !== 'function') { return; }
+    if (!OStat.exporter || !OStat.exporter.announce || typeof root.setTimeout !== 'function') { return; }
     root.clearTimeout(currentTimer);
     currentTimer = root.setTimeout(function () {
       if (!model || errorShown() || vatRate() === null) { return; }
-      Statso.exporter.announce(screenFigures().rows.filter(function (row) { return row.total !== null; }).map(function (row) {
-        return say(row.label) + ', ' + say('כולל מע״מ') + ': ' + Statso.core.formatNumber(row.total, 2) + ' ₪';
+      OStat.exporter.announce(screenFigures().rows.filter(function (row) { return row.total !== null; }).map(function (row) {
+        return say(row.label) + ', ' + say('כולל מע״מ') + ': ' + OStat.core.formatNumber(row.total, 2) + ' ₪';
       }).join('. '));
     }, 800);
   }
 
   function contractRows() {
     const form = model.form;
-    return [['מועד הסכם השכירות', Statso.core.formatIsoDateHe(form.contractDate)],
+    return [['מועד הסכם השכירות', OStat.core.formatIsoDateHe(form.contractDate)],
       ['שם המשכיר', {v: form.landlord || '—', raw: true}], ['שם השוכר', {v: form.tenant || '—', raw: true}],
-      ['מדד הבסיס', Statso.core.formatMonthHe(model.baseIndexMonth)
+      ['מדד הבסיס', OStat.core.formatMonthHe(model.baseIndexMonth)
         + (form.customBase ? ' (מוסכם)' : ' (מדד ידוע במועד ההסכם)')],
       ['ערך מדד הבסיס', model.baseIndexPublished],
       ['אופן ההצמדה', form.floor === 'floor' ? 'רק הפרש לתשלום — ללא הפחתה בירידת מדד' : 'הצמדה מלאה לשני הכיוונים']];
@@ -575,7 +575,7 @@
   function matrix(rows) {
     return rows.map(function (row) {
       // v is the tidy stored value; p is the unrounded one the PDF formats, so it prints what the screen shows
-      return [Statso.core.formatMonthHe(row.month), row.nominal, {v: round6(row.indexValue), f: 'money', p: row.indexValue},
+      return [OStat.core.formatMonthHe(row.month), row.nominal, {v: round6(row.indexValue), f: 'money', p: row.indexValue},
         {v: Number(row.ratio.toFixed(4)), f: 'ratio', p: row.ratio}, row.indexed, row.actual, row.difference, settled(row.payable)];
     });
   }
@@ -594,7 +594,7 @@
     const figures = currentFigures(grand.payable, rate);
     const currentTitle = 'סכומים עדכניים (מע״מ ' + rate + '%)';
     const subtitle = (model.form.landlord || say('משכיר')) + ' ← ' + (model.form.tenant || say('שוכר'))
-      + ' · מדד בסיס ' + Statso.core.formatMonthHe(model.baseIndexMonth);
+      + ' · מדד בסיס ' + OStat.core.formatMonthHe(model.baseIndexMonth);
 
     if (kind === 'xlsx') {
       const details = {name: 'פרטי ההסכם', columns: [{width: 34}, {width: 30}, {width: 14}, {width: 18}],
@@ -614,8 +614,8 @@
         columns: [{width: 12}, {width: 13}, {width: 14}, {width: 10}, {width: 13}, {width: 13}, {width: 13}, {width: 15}],
         rows: [[{v: say('הפרשי הצמדה') + ' — ' + subtitle, s: S().title}], []]};
       selection.forEach(function (period) {
-        sheet.rows.push([{v: say(period.label) + ' · ' + Statso.core.formatMonthHe(period.start) + '–'
-          + Statso.core.formatMonthHe(period.end) + ' · ' + Statso.core.formatNumber(period.rent, 2) + ' ₪ לחודש', s: S().title}]);
+        sheet.rows.push([{v: say(period.label) + ' · ' + OStat.core.formatMonthHe(period.start) + '–'
+          + OStat.core.formatMonthHe(period.end) + ' · ' + OStat.core.formatNumber(period.rent, 2) + ' ₪ לחודש', s: S().title}]);
         sheet.rows.push(HEAD.map(function (text) { return {v: text, s: S().header}; }));
         matrix(period.rows).forEach(function (row) {
           sheet.rows.push([{v: row[0], s: S().boxed}].concat(row.slice(1).map(function (value) {
@@ -632,28 +632,28 @@
       sheet.rows.push([{v: 'סה״כ לתשלום', s: S().header}, {v: '', s: S().header}, {v: '', s: S().header},
         {v: '', s: S().header}, {v: '', s: S().header}, {v: '', s: S().header}, {v: '', s: S().header},
         {v: settled(grand.payable), s: S().moneyBold}]);
-      Statso.exporter.downloadWorkbook('statso-' + Statso.i18n.t('הפרשי הצמדה') + '-' + Statso.exporter.stamp() + '.xlsx',
+      OStat.exporter.downloadWorkbook('ostat-' + OStat.i18n.t('הפרשי הצמדה') + '-' + OStat.exporter.stamp() + '.xlsx',
         [details, sheet], {title: say('הצמדת הסכם שכירות למדד')});
       return;
     }
 
-    const blocks = ['<h2>פרטי ההסכם</h2>' + Statso.exporter.tableHtml(['פריט', 'ערך'], contractRows(), 'פרטי ההסכם')];
-    blocks.push('<h2>' + Statso.xlsx.escapeXml(currentTitle) + '</h2><div class="rent-current">'
-      + Statso.exporter.tableHtml(CURRENT_HEAD, figures.rows.map(function (row) {
+    const blocks = ['<h2>פרטי ההסכם</h2>' + OStat.exporter.tableHtml(['פריט', 'ערך'], contractRows(), 'פרטי ההסכם')];
+    blocks.push('<h2>' + OStat.xlsx.escapeXml(currentTitle) + '</h2><div class="rent-current">'
+      + OStat.exporter.tableHtml(CURRENT_HEAD, figures.rows.map(function (row) {
         return [row.label].concat([row.before, row.vat, row.total].map(function (value) { return value === null ? '—' : value; }));
       }), currentTitle) + '</div>');
     selection.forEach(function (period) {
-      blocks.push('<h2>' + Statso.xlsx.escapeXml(say(period.label)) + ' · '
-        + Statso.core.formatMonthHe(period.start) + '–' + Statso.core.formatMonthHe(period.end)
-        + ' · ' + Statso.core.formatNumber(period.rent, 2) + ' ₪ לחודש</h2>'
-        + Statso.exporter.tableHtml(HEAD, matrix(period.rows), say(period.label) + ' · ' + Statso.core.formatMonthHe(period.start) + '–' + Statso.core.formatMonthHe(period.end)));
+      blocks.push('<h2>' + OStat.xlsx.escapeXml(say(period.label)) + ' · '
+        + OStat.core.formatMonthHe(period.start) + '–' + OStat.core.formatMonthHe(period.end)
+        + ' · ' + OStat.core.formatNumber(period.rent, 2) + ' ₪ לחודש</h2>'
+        + OStat.exporter.tableHtml(HEAD, matrix(period.rows), say(period.label) + ' · ' + OStat.core.formatMonthHe(period.start) + '–' + OStat.core.formatMonthHe(period.end)));
     });
     blocks.push('<p class="print-total">סך ההפרשים לתשלום: <strong dir="ltr"' + (negative(grand.payable) ? ' class="rent-negative"' : '') + '>'
-      + Statso.core.formatNumber(settled(grand.payable), 2) + ' ₪</strong></p>');
+      + OStat.core.formatNumber(settled(grand.payable), 2) + ' ₪</strong></p>');
     blocks.push('<p class="print-note">' + say('החישוב מבוסס על מדד המחירים לצרכן שמפרסמת הלשכה המרכזית לסטטיסטיקה.') + ' '
       + say('לכל חודש שכירות שימש המדד הידוע לאותו חודש, ביחס למדד הבסיס שנקבע בהסכם.') + '</p>');
-    Statso.exporter.printDocument('הפרשי הצמדה — הסכם שכירות',
-      Statso.exporter.documentHtml('הצמדת הסכם שכירות למדד', subtitle, blocks));
+    OStat.exporter.printDocument('הפרשי הצמדה — הסכם שכירות',
+      OStat.exporter.documentHtml('הצמדת הסכם שכירות למדד', subtitle, blocks));
   }
 
   // ---------- wiring --------------------------------------------------------
@@ -668,7 +668,7 @@
     row.querySelector('.tr-opt-remove').addEventListener('click', function () {
       const index = Array.prototype.indexOf.call(el('tr-option-rows').querySelectorAll('.rent-option'), row);
       row.remove(); renumberOptionRows(); compute(); el('tr-add-option').focus();
-      if (Statso.exporter && Statso.exporter.announce) { Statso.exporter.announce(say('תקופת אופציה ' + (index + 1) + ' הוסרה. מספר תקופות האופציה: ' + el('tr-option-rows').querySelectorAll('.rent-option').length + '.')); }
+      if (OStat.exporter && OStat.exporter.announce) { OStat.exporter.announce(say('תקופת אופציה ' + (index + 1) + ' הוסרה. מספר תקופות האופציה: ' + el('tr-option-rows').querySelectorAll('.rent-option').length + '.')); }
     });
     compute();
     return row;
@@ -684,11 +684,11 @@
     el('tr-base-index-year').innerHTML = years; el('tr-base-index-month').innerHTML = months;
     el('tr-base-index-year').value = String(ly); el('tr-base-index-month').value = lastMonth.slice(5);
 
-    const startOrdinal = Statso.core.monthToOrdinal(lastMonth) - 23;
-    const start = Statso.core.ordinalToMonth(startOrdinal);
+    const startOrdinal = OStat.core.monthToOrdinal(lastMonth) - 23;
+    const start = OStat.core.ordinalToMonth(startOrdinal);
     el('tr-contract-date').value = start + '-01';
-    el('tr-base-start').value = Statso.core.formatMonthInput(start);
-    el('tr-base-end').value = Statso.core.formatMonthInput(Statso.core.ordinalToMonth(startOrdinal + 11));
+    el('tr-base-start').value = OStat.core.formatMonthInput(start);
+    el('tr-base-end').value = OStat.core.formatMonthInput(OStat.core.ordinalToMonth(startOrdinal + 11));
     el('tr-contract-date').max = lastMonth + '-28';
 
     ['tr-contract-date', 'tr-landlord', 'tr-tenant', 'tr-base-start', 'tr-base-end', 'tr-base-rent',
@@ -702,8 +702,8 @@
       el('tr-options').hidden = !el('tr-has-options').checked;
       if (el('tr-has-options').checked && !el('tr-option-rows').children.length) {
         const end = monthOf(el('tr-base-end')) || '';
-        const next = end ? Statso.core.ordinalToMonth(Statso.core.monthToOrdinal(end) + 1) : '';
-        addOptionRow({start: next, end: next ? Statso.core.ordinalToMonth(Statso.core.monthToOrdinal(next) + 11) : '',
+        const next = end ? OStat.core.ordinalToMonth(OStat.core.monthToOrdinal(end) + 1) : '';
+        addOptionRow({start: next, end: next ? OStat.core.ordinalToMonth(OStat.core.monthToOrdinal(next) + 11) : '',
           rent: el('tr-base-rent').value});
       } else { compute(); }
     });
@@ -741,7 +741,7 @@
     compute();
   }
 
-  Statso.rent = {init: init, compute: compute, exportRent: exportRent, exportSelection: exportSelection,
+  OStat.rent = {init: init, compute: compute, exportRent: exportRent, exportSelection: exportSelection,
     monthsBetween: monthsBetween, totalsOf: totalsOf, HEAD: HEAD,
     currentFigures: screenFigures, optionRowHtml: optionRowHtml,
     state: function () { return model; }};

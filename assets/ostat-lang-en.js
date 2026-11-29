@@ -1,6 +1,6 @@
 (function (root) {
   'use strict';
-  const Statso = root.Statso = root.Statso || {};
+  const OStat = root.OStat = root.OStat || {};
 
   // Hebrew source string -> English. Keys are the exact trimmed text as it
   // reaches the DOM, so anything a module renders is covered without the module
@@ -177,14 +177,14 @@
     'כל האתר דורש JavaScript — לטעינת הנתונים ולמעבר בין העמודים. כדי להשתמש בו יש להפעיל JavaScript בדפדפן.': 'The whole site needs JavaScript — to load the data and to move between pages. To use it, turn on JavaScript in your browser.',
 
     // --- chrome -----------------------------------------------------------
-    'statso — נתונים בזריזות - ישראל': 'statso — Israeli economic data, fast',
+    'oStat — נתונים בזריזות - ישראל': 'oStat — Israeli economic data, fast',
     'נתונים בזריזות - ישראל': 'Israeli economic data, fast',
     'תמונת מצב עדכנית': 'Current snapshot',
     'מדד המחירים לצרכן, ריבית בנק ישראל וכלי הצמדה — על בסיס מקורות רשמיים.':
       'The consumer price index, the Bank of Israel rate and linkage tools — from official sources.',
     'ניווט ראשי': 'Main navigation',
     'דף הבית': 'Home',
-    'statso — דף הבית': 'statso — home',
+    'oStat — דף הבית': 'oStat — home',
     'מדריכים': 'Guides',
     'כלים': 'Tools',
     'מידע': 'Information',
@@ -543,8 +543,8 @@
     'פרטי הפנייה יישלחו אלינו באמצעות Web3Forms וישמשו לצורך טיפול בפנייה ומתן תשובה. מידע נוסף ב':
       'Your details will be sent to us via Web3Forms and used to handle your inquiry and reply. More information in the ',
     'מדיניות הפרטיות': 'privacy policy',
-    'statso הוא אתר אישי וחובבני, שאינו מופעל מטעם הלשכה המרכזית לסטטיסטיקה, בנק ישראל או גוף ממשלתי אחר.':
-      'statso is a personal, hobby website, not operated on behalf of the Central Bureau of Statistics, the Bank of Israel, or any other government body.',
+    'oStat הוא אתר אישי וחובבני, שאינו מופעל מטעם הלשכה המרכזית לסטטיסטיקה, בנק ישראל או גוף ממשלתי אחר.':
+      'oStat is a personal, hobby website, not operated on behalf of the Central Bureau of Statistics, the Bank of Israel, or any other government body.',
     '© 2026 מפעיל האתר. נתוני המקור שייכים לגופים המפרסמים.':
       '© 2026 Site operator. Source data belongs to the publishing bodies.',
 
@@ -670,9 +670,9 @@
       'These cuts are used to see the underlying trend without seasonal noise or energy swings.',
     // --- guides -------------------------------------------------------------
     'לומדים לעבוד עם הנתונים': 'Working with the data',
-    'הסברים מעשיים לשימוש בנתוני statso בכלים מוכרים.':
-      'Practical walkthroughs for using statso data in the tools you already have.',
-    'שאיבת נתונים מ-statso לתוך Excel': 'Pulling statso data into Excel',
+    'הסברים מעשיים לשימוש בנתוני oStat בכלים מוכרים.':
+      'Practical walkthroughs for using oStat data in the tools you already have.',
+    'שאיבת נתונים מ-oStat לתוך Excel': 'Pulling oStat data into Excel',
     'כך מייבאים ריבית או מדד לאקסל, עם הוראות מותאמות למחשב ולשיטת העבודה.':
       'How to import the rate or the index into Excel, with steps matched to your machine and method.',
     'מדד בגין מול מדד ידוע — ומה המדד בכלל מודד':
@@ -889,8 +889,8 @@
     [/^סכום החינוך לילד לחודש בשנת (\d+) \((.*?) דולר\) שוחזר לפי מדד המחירים לצרכן בארה״ב, ולא אומת ממקור רשמי\.$/, function (all, p1, p2) { return 'The education amount per child per month for ' + p1 + ' (USD ' + currencyName(p2) + ') was reconstructed from the US consumer price index and was not verified from an official source.'; }],
     [/^סכום החינוך לילד לחודש בשנת (\d+) \((.*?) דולר\) נלקח מאתרי רואי חשבון ולא ממקור רשמי\.$/, function (all, p1, p2) { return 'The education amount per child per month for ' + p1 + ' (USD ' + currencyName(p2) + ') was taken from accountants’ websites and not from an official source.'; }],
     [/^לשנת (\d+) לא נקבע סכום חינוך: נלקח סכום שנת (\d+) \((.*?) דולר לילד לחודש\)\.$/, function (all, p1, p2, p3) { return 'No education amount is set for ' + p1 + ': the ' + p2 + ' amount (USD ' + currencyName(p3) + ' per child per month) was used.'; }],
-    [/^הופק ב־(.*?) · אינו ייעוץ מס\. יש לאמת את הנתונים, התקרות והתוצאות מול רואה חשבון או יועץ מס מוסמך לפני המילוי ואחריו\. · statso$/, function (all, p1) { return 'Produced ' + currencyName(p1) + ' · Not tax advice. Verify the data, caps and results with a licensed accountant or tax adviser before and after completing this report. · statso'; }],
-    [/^הופק ב־(.*?) · Not tax advice\. Verify the data, caps and results with a licensed accountant or tax adviser before and after completing this report\. · statso$/, function (all, p1) { return 'Produced ' + currencyName(p1) + ' · Not tax advice. Verify the data, caps and results with a licensed accountant or tax adviser before and after completing this report. · statso'; }],
+    [/^הופק ב־(.*?) · אינו ייעוץ מס\. יש לאמת את הנתונים, התקרות והתוצאות מול רואה חשבון או יועץ מס מוסמך לפני המילוי ואחריו\. · oStat$/, function (all, p1) { return 'Produced ' + currencyName(p1) + ' · Not tax advice. Verify the data, caps and results with a licensed accountant or tax adviser before and after completing this report. · oStat'; }],
+    [/^הופק ב־(.*?) · Not tax advice\. Verify the data, caps and results with a licensed accountant or tax adviser before and after completing this report\. · oStat$/, function (all, p1) { return 'Produced ' + currencyName(p1) + ' · Not tax advice. Verify the data, caps and results with a licensed accountant or tax adviser before and after completing this report. · oStat'; }],
 
     [/^סכום ממומר \((.+)\)$/, 'Converted amount ($1)'],
     [/^(.+) \(מוסכם\)$/, '$1 (agreed)'],
@@ -938,8 +938,8 @@
     [/^שער ל־(.+)$/, 'Rate at $1'],
     [/^שער סוף (\d+)$/, 'Year-end $1'],
     [/^ממוצע (\d+)$/, '$1 average'],
-    [/^הופק ב־(.+?) · נתוני מקור: הלשכה המרכזית לסטטיסטיקה ובנק ישראל · statso$/,
-      'Produced $1 · Sources: Israel Central Bureau of Statistics and Bank of Israel · statso'],
+    [/^הופק ב־(.+?) · נתוני מקור: הלשכה המרכזית לסטטיסטיקה ובנק ישראל · oStat$/,
+      'Produced $1 · Sources: Israel Central Bureau of Statistics and Bank of Israel · oStat'],
     [/^סך ההפרשים לתשלום:$/, 'Total amount due:'],
     [/^שלב (\d+)$/, 'Step $1'],
     [/^אקסל בעברית — שלב (\d+)$/, 'Excel in Hebrew — step $1'],
@@ -950,5 +950,5 @@
     [/^סכומים עדכניים \(מע״מ (.+)%\)$/, 'Current figures (VAT $1%)']
   ];
 
-  Statso.lang = {en: en, enPatterns: enPatterns};
+  OStat.lang = {en: en, enPatterns: enPatterns};
 })(window);

@@ -2,6 +2,7 @@
    Disabled until GOATCOUNTER_CODE is set; never runs from file:// or localhost. */
 (function () {
   'use strict';
+  // GOATCOUNTER_CODE is the external GoatCounter site name, kept as is: renaming it would send the counts to a site that may not exist or may belong to someone else
   var GOATCOUNTER_CODE = 'statso';
   var host = location.hostname;
   if (!GOATCOUNTER_CODE || !/^https?:$/.test(location.protocol)) return;

@@ -140,7 +140,7 @@ def validate_export(exported, previous=None):
             raise ValidationError(f"construction inputs months not consecutive at {record['month']}")
         previous_month = ordinal
     if (previous and len(exported) < previous.get("count", 0)
-            and os.environ.get("STATSO_ALLOW_SHRINK") != "1"):
+            and os.environ.get("OSTAT_ALLOW_SHRINK") != "1"):
         raise ValidationError("construction inputs dataset would shrink")
 
 

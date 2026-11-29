@@ -20,7 +20,7 @@ FLAGGED = {'error': EXPORT_ERROR, 'invalid': 'true',
            'described': 'tr-export-month-hint tr-export-error', 'hidden': False}
 
 
-def node(body, modules=('statso-core.js',)):
+def node(body, modules=('ostat-core.js',)):
     script = 'global.window = {};\n' + '\n'.join(
         'require(' + json.dumps(str(ROOT / 'assets' / name)) + ');' for name in modules
     ) + '\n' + body
@@ -102,7 +102,7 @@ const LINES = ['tr-contract-error', 'tr-error', 'tr-base-index-error', 'tr-vat-e
 const allLines = () => LINES.concat(optionRows.map(row => row.querySelector('.tr-opt-error')).filter(Boolean).map(line => line.id));
 const shownError = () => allLines().map(id => el(id).textContent).filter(Boolean).join(' ');
 const shownLines = () => Object.fromEntries(allLines().filter(id => el(id).textContent).map(id => [id, el(id).textContent]));
-const S = window.Statso;
+const S = window.OStat;
 S.xlsx = {STYLE: {}};
 S.i18n = {t: text => text};
 S.exporter = {stamp: () => 'test', downloadWorkbook(...args) { downloads.push(args); }};
@@ -117,13 +117,13 @@ for (const id of ['tr-base-start', 'tr-base-end', 'tr-export-from', 'tr-export-t
 
 
 def rent(body):
-    return node(RENT_DOM + '\nrequire(' + json.dumps(str(ROOT / 'assets/statso-rent.js')) + ''');
+    return node(RENT_DOM + '\nrequire(' + json.dumps(str(ROOT / 'assets/ostat-rent.js')) + ''');
 S.rent.init({first_month: '2023-01', last_month: '2025-12'}, S.core.buildIndexMap(observations));
 ''' + body)
 
 
 def rent_with(doc_js, body):
-    return node(RENT_DOM + '\nrequire(' + json.dumps(str(ROOT / 'assets/statso-rent.js')) + ');\n'
+    return node(RENT_DOM + '\nrequire(' + json.dumps(str(ROOT / 'assets/ostat-rent.js')) + ');\n'
                 + 'const DOC = ' + doc_js + ';\n'
                 + 'S.rent.init(DOC, S.core.buildIndexMap(DOC.observations));\n' + body)
 
@@ -197,9 +197,9 @@ S.i18n = {t: text => {
   return text;
 }};
 """
-    return node(RENT_DOM + translation + '\nrequire(' + json.dumps(str(ROOT / 'assets/statso-rent.js')) + """);
+    return node(RENT_DOM + translation + '\nrequire(' + json.dumps(str(ROOT / 'assets/ostat-rent.js')) + """);
 S.rent.init({first_month: '2023-01', last_month: '2025-12'}, S.core.buildIndexMap(observations));
-""" + flow, modules=('statso-core.js', 'statso-lang-en.js'))
+""" + flow, modules=('ostat-core.js', 'ostat-lang-en.js'))
 
 
 class RentOptionInteractionTests(unittest.TestCase):
@@ -599,7 +599,7 @@ process.stdout.write(JSON.stringify({feb, mar, floor, fullAgain}));
 
     def test_exports_include_published_base_precise_ratios_and_net_credit(self):
         modules = ''.join('require(' + json.dumps(str(ROOT / 'assets' / n)) + ');'
-                          for n in ('statso-xlsx.js', 'statso-export.js'))
+                          for n in ('ostat-xlsx.js', 'ostat-export.js'))
         seen = rent_with(RENT_BALANCE_DOC, RENT_BALANCE_SETUP + modules + '''
 let workbook, pdf;
 S.exporter.downloadWorkbook = (name, sheets) => { workbook = sheets; };
@@ -654,7 +654,7 @@ process.stdout.write(JSON.stringify({full, floor}));
         # 2023-01-01 shows 111.19 for 09/2023 (111.195 reads as 111.1949999... on screen) and a contract of 1987-04-01
         # shows 1.4188 for 05/1989 (the toFixed(4) value, 1.4187, would print differently).
         modules = ''.join('require(' + json.dumps(str(ROOT / 'assets' / n)) + ');'
-                          for n in ('statso-xlsx.js', 'statso-export.js'))
+                          for n in ('ostat-xlsx.js', 'ostat-export.js'))
         seen = rent_with("JSON.parse(require('fs').readFileSync('data/cpi.json', 'utf8'))", modules + '''
 let pdf;
 const host = el('tr-periods');
@@ -680,7 +680,7 @@ process.stdout.write(JSON.stringify(out));
         # a tenant who pays the indexed amount rounded to the agora leaves a credit below 0.005: the screen shows
         # 0.00 (settled), so the PDF must not print -0.00 and Excel must not store -0.0033
         modules = ''.join('require(' + json.dumps(str(ROOT / 'assets' / n)) + ');'
-                          for n in ('statso-xlsx.js', 'statso-export.js'))
+                          for n in ('ostat-xlsx.js', 'ostat-export.js'))
         seen = rent_with(RENT_BALANCE_DOC, RENT_BALANCE_SETUP + modules + '''
 let workbook, pdf;
 S.exporter.downloadWorkbook = (name, sheets) => { workbook = sheets; };
@@ -776,14 +776,14 @@ process.stdout.write(JSON.stringify({patched, rebuilt: {same: regions()[0] === b
     def test_parse_month_input_rejects_year_zero(self):
         values = ['0000-05', '05/0000', '0000-5', '5/0000', '0001-05', '5/0001']
         seen = node('process.stdout.write(JSON.stringify(' + json.dumps(values)
-                    + '.map(window.Statso.core.parseMonthInput)));')
+                    + '.map(window.OStat.core.parseMonthInput)));')
         self.assertEqual(seen, [None] * 4 + ['0001-05'] * 2)
 
     def test_parse_month_input(self):
         values = ['2024-09', '2024-9', '09/2024', '9/2024', ' 2024-09 ', '',
                   '2024-13', '0/2024', 'sept 2024', '2024/09', '24-09', '2024-009']
         seen = node('process.stdout.write(JSON.stringify(' + json.dumps(values)
-                    + '.map(window.Statso.core.parseMonthInput)));')
+                    + '.map(window.OStat.core.parseMonthInput)));')
         self.assertEqual(seen, ['2024-09'] * 5 + [''] + [None] * 6)
 
     def test_text_month_normalizes_then_reports_and_clears_error(self):
@@ -965,11 +965,11 @@ process.stdout.write(JSON.stringify({html, same: first === el('tr-periods').firs
         values = ['חודש התחלה', 'חודש סיום', HINT, BASE_ERROR, EXPORT_ERROR, 'כל השדות חובה.',
                   'חודש לא תקין בתקופת אופציה 12 — יש להזין חודש ושנה, למשל 7/2025.']
         seen = node('''
-const L = window.Statso.lang;
+const L = window.OStat.lang;
 const t = s => { if (L.en[s]) { return L.en[s]; }
   for (const [pattern, replacement] of L.enPatterns) { if (pattern.test(s)) { return s.replace(pattern, replacement); } }
   return s; };
-process.stdout.write(JSON.stringify(''' + json.dumps(values) + '.map(t)));', ('statso-lang-en.js',))
+process.stdout.write(JSON.stringify(''' + json.dumps(values) + '.map(t)));', ('ostat-lang-en.js',))
         self.assertEqual(seen, ['Start month', 'End month',
             'Month format: month and year, for example 7/2025, 07/2025, 72025, 072025 or 2025-07',
             'Invalid month in the base rental period — enter a month and year, for example 7/2025.',
@@ -991,7 +991,7 @@ el('tr-base-start').value = '2024-01'; el('tr-base-end').value = '2024-03';
 el('tr-base-rent').value = '10000'; S.rent.compute();
 '''
 RENT_EXPORT_MODULES = ''.join('require(' + json.dumps(str(ROOT / 'assets' / name)) + ');'
-                              for name in ('statso-xlsx.js', 'statso-export.js'))
+                              for name in ('ostat-xlsx.js', 'ostat-export.js'))
 
 
 class RentCurrentFiguresTests(unittest.TestCase):
@@ -1000,7 +1000,7 @@ class RentCurrentFiguresTests(unittest.TestCase):
         invalid = ['13/2025', '7/25', '720255', '0/2025', '02025', '002025', '132025',
                    '202507', '7-2025', '2025/7', '50000']
         seen = node('''
-const c = window.Statso.core;
+const c = window.OStat.core;
 process.stdout.write(JSON.stringify({parsed: ''' + json.dumps(valid + invalid) + '''.map(c.parseMonthInput),
   roundTrips: ['2025-07', '0001-05'].map(key => [c.formatMonthInput(key), c.parseMonthInput(c.formatMonthInput(key))])}));
 ''')
@@ -1275,8 +1275,8 @@ process.stdout.write(JSON.stringify({workbook, pdf, date: S.core.formatIsoDateHe
     def test_english_xlsx_keeps_typed_names_untranslated(self):
         names = ['תיאור', 'תקופות אופציה']  # exact keys: 'Description' / 'Option periods' in English
         seen = rent_with(RENT_CURRENT_DOC, RENT_CURRENT_SETUP + RENT_EXPORT_MODULES + '''
-require(''' + json.dumps(str(ROOT / 'assets' / 'statso-lang-en.js')) + ''');
-const L = window.Statso.lang, own = Object.prototype.hasOwnProperty;
+require(''' + json.dumps(str(ROOT / 'assets' / 'ostat-lang-en.js')) + ''');
+const L = window.OStat.lang, own = Object.prototype.hasOwnProperty;
 S.i18n = {t: text => {
   const trimmed = String(text).trim();
   if (!trimmed) { return text; }
@@ -1319,7 +1319,7 @@ process.stdout.write(JSON.stringify(el('tr-details').innerHTML));
         self.assertEqual(values['שם השוכר'].text(), '—')
         self.assertEqual({k: v.attrs.get('dir') for k, v in values.items() if k not in ('שם המשכיר', 'שם השוכר')},
                          {'מועד הסכם השכירות': None, 'מדד הבסיס': None, 'ערך מדד הבסיס': 'ltr', 'אופן ההצמדה': None})
-        source = (ROOT / 'assets' / 'statso-rent.js').read_text()
+        source = (ROOT / 'assets' / 'ostat-rent.js').read_text()
         body = re.search(r'function detailsHtml\(\) \{(.*?)\n  \}\n', source, re.S).group(1)
         self.assertNotIn('i === 1', body)
         self.assertNotIn('function (row, i)', body)
@@ -1378,13 +1378,13 @@ process.stdout.write(JSON.stringify({range, typing: spoken}));
             'Base rental period · 01/2024–03/2024 · 10,000.00 ₪ לחודש':
                 'Base rental period · 01/2024–03/2024 · 10,000.00 ₪ per month'}
         seen = node('''
-const L = window.Statso.lang;
+const L = window.OStat.lang;
 const t = text => {
   if (L.en[text]) { return L.en[text]; }
   for (const [pattern, replacement] of L.enPatterns) { if (pattern.test(text)) { return text.replace(pattern, replacement); } }
   return text;
 };
-process.stdout.write(JSON.stringify(''' + json.dumps(list(translations)) + '.map(t)));', ('statso-lang-en.js',))
+process.stdout.write(JSON.stringify(''' + json.dumps(list(translations)) + '.map(t)));', ('ostat-lang-en.js',))
         self.assertEqual(seen, list(translations.values()))
 
 
@@ -1453,7 +1453,7 @@ class ControlsMarkupTests(unittest.TestCase):
         self.assertRegex(seen, r'<p class="inline-error tr-opt-error" id="tr-opt-error-\d+" role="alert"></p></div>$')
 
     def test_empty_inline_errors_reserve_no_space_inside_fieldsets(self):
-        css = (ROOT / "assets/statso.css").read_text(encoding="utf-8")
+        css = (ROOT / "assets/ostat.css").read_text(encoding="utf-8")
         rule = '.rent-block > .inline-error:empty { min-height: 0; margin: 0; }'
         self.assertIn(rule, css)
         self.assertLess(css.index(rule), css.index("@media (forced-colors: active)"))
@@ -1502,7 +1502,7 @@ class ControlsMarkupTests(unittest.TestCase):
         marks = [n for n in self.tree.nodes if n.attrs.get('class') == 'brand-mark']
         self.assertEqual(len(marks), 3)
         self.assertTrue(all(n.attrs.get('aria-hidden') == 'true' for n in marks))
-        # the glyph is drawn by the style sheet (.brand-mark::before), so it is not text that a visible-label check counts
+        # the shape is a CSS background image on an empty span, so it is not text that a visible-label check counts
         self.assertEqual([n.text() for n in marks], ['', '', ''])
 
     def test_method_links_distinguish_different_targets(self):
@@ -1555,7 +1555,7 @@ class ControlsMarkupTests(unittest.TestCase):
         blocks = [n for n in form.children if isinstance(n, Element) and n.tag == 'fieldset']
         self.assertIn(vat, blocks[-1].descendants())
         self.assertEqual([n.text() for n in blocks[-2].children if isinstance(n, Element) and n.tag == 'legend'], ['אופן ההצמדה'])
-        css = (ROOT / 'assets/statso.css').read_text()
+        css = (ROOT / 'assets/ostat.css').read_text()
         self.assertIn('.rent-current th, .rent-current td { font-weight: 700; }', css)
         self.assertIn('html[dir="rtl"] #tool-rent-page input[dir="ltr"] { text-align: end; }', css)
 

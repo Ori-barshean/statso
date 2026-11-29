@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 from scripts.build_offline import build, default_output_path, escape_json_for_html
-from scripts.common import StatsoError
+from scripts.common import OStatError
 
 ROOT = Path(__file__).parent.parent
 
@@ -44,7 +44,7 @@ class BuildOfflineTests(unittest.TestCase):
 
     def test_artifact_structure(self):
         with tempfile.TemporaryDirectory() as temp:
-            out = Path(temp) / "statso.html"; build(out=out); payload = out.read_bytes(); text = payload.decode()
+            out = Path(temp) / "ostat.html"; build(out=out); payload = out.read_bytes(); text = payload.decode()
             self.assertTrue(text.startswith("<!DOCTYPE html>")); self.assertIn('lang="he"', text); self.assertIn('dir="rtl"', text)
             self.assertIn("Chart.js v4.5.1", text)
             for absent in ("integrity=", 'src="assets/', 'href="assets/'): self.assertNotIn(absent, text)
@@ -57,7 +57,7 @@ class BuildOfflineTests(unittest.TestCase):
             self.assertIn('id="mcode-view"', text)
             self.assertEqual(len(set(re.findall(r'data:image/png;base64,[A-Za-z0-9+/=]+', text))), 16)
             self.assertIn('class="site-nav"', text)
-            self.assertIn("Statso.guides", text)
+            self.assertIn("OStat.guides", text)
             self.assertIn("מדד בגין מול מדד ידוע — ומה המדד בכלל מודד", text)
             self.assertIn("timeline-publication", text)
             self.assertIn("data:image/png;base64,", text)
@@ -77,7 +77,7 @@ class BuildOfflineTests(unittest.TestCase):
 
     def test_artifact_contact_form_and_privacy(self):
         with tempfile.TemporaryDirectory() as temp:
-            out = Path(temp) / "statso.html"; build(out=out); text = out.read_text(encoding="utf-8")
+            out = Path(temp) / "ostat.html"; build(out=out); text = out.read_text(encoding="utf-8")
             for field in ('id="contact-name"', 'id="contact-email"', 'id="contact-message"'):
                 self.assertIn(field, text)
             self.assertRegex(text, r'<button[^>]*id="contact-submit"[^>]*>שלח</button>')
@@ -89,7 +89,7 @@ class BuildOfflineTests(unittest.TestCase):
 
     def test_artifact_json_roundtrip(self):
         with tempfile.TemporaryDirectory() as temp:
-            out = Path(temp) / "statso.html"; build(out=out); text = out.read_text(encoding="utf-8")
+            out = Path(temp) / "ostat.html"; build(out=out); text = out.read_text(encoding="utf-8")
             for element, relative in (("data-cpi", "data/cpi.json"),
                                       ("data-construction-inputs", "data/construction_inputs.json"),
                                       ("data-boi", "data/boi_interest_rate.json"),
@@ -101,14 +101,14 @@ class BuildOfflineTests(unittest.TestCase):
 
     def test_artifact_deterministic(self):
         with tempfile.TemporaryDirectory() as temp:
-            out = Path(temp) / "statso.html"; self.assertTrue(build(out=out)); first = out.read_bytes()
+            out = Path(temp) / "ostat.html"; self.assertTrue(build(out=out)); first = out.read_bytes()
             self.assertFalse(build(out=out)); self.assertEqual(out.read_bytes(), first)
 
     def test_missing_marker_fails_closed(self):
         with tempfile.TemporaryDirectory() as temp:
             source = Path(temp) / "index.html"; out = Path(temp) / "out.html"
             source.write_text(re.sub(r'<script[^>]*chart\.umd\.min\.js[^>]*>\s*</script>', '', self.html), encoding="utf-8")
-            with self.assertRaises(StatsoError): build(out=out, source=source)
+            with self.assertRaises(OStatError): build(out=out, source=source)
             self.assertFalse(out.exists())
 
     def _assert_image_reference_fails_closed(self, reference):
@@ -116,7 +116,7 @@ class BuildOfflineTests(unittest.TestCase):
             source = Path(temp) / "index.html"; out = Path(temp) / "out.html"
             source.write_text(self.html.replace("</body>", f'<img src="{reference}" alt="">\n</body>', 1),
                               encoding="utf-8")
-            with self.assertRaises(StatsoError): build(out=out, source=source)
+            with self.assertRaises(OStatError): build(out=out, source=source)
             self.assertFalse(out.exists())
 
     def test_missing_image_fails_closed(self):
@@ -133,7 +133,7 @@ class BuildOfflineTests(unittest.TestCase):
         self.assertRegex(self.html, r'id="version-source"[^>]*data-src="VERSION"[^>]*>\s*</script>')
         self.assertRegex(self.html, r'id="app-version"[^>]*>\s*</span>')
         with tempfile.TemporaryDirectory() as temp:
-            out = Path(temp) / "statso.html"; build(out=out); text = out.read_text(encoding="utf-8")
+            out = Path(temp) / "ostat.html"; build(out=out); text = out.read_text(encoding="utf-8")
             embedded = re.search(r'<script[^>]*id="version-source"[^>]*>(.*?)</script>', text, re.DOTALL)
             self.assertEqual(embedded.group(1).strip(), version)
 
@@ -142,11 +142,11 @@ class BuildOfflineTests(unittest.TestCase):
             source = Path(temp) / "index.html"; out = Path(temp) / "out.html"
             source.write_text(re.sub(r'<script[^>]*data-inline="text"[^>]*>\s*</script>', "", self.html),
                               encoding="utf-8")
-            with self.assertRaises(StatsoError): build(out=out, source=source)
+            with self.assertRaises(OStatError): build(out=out, source=source)
             self.assertFalse(out.exists())
 
     def test_default_output_path(self):
-        self.assertEqual(default_output_path(), Path.home() / "Desktop" / "statso-test.html")
+        self.assertEqual(default_output_path(), Path.home() / "Desktop" / "ostat-test.html")
 
 
 if __name__ == "__main__": unittest.main()

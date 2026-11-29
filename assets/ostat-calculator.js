@@ -1,6 +1,6 @@
 (function (root) {
   'use strict';
-  const Statso = root.Statso = root.Statso || {};
+  const OStat = root.OStat = root.OStat || {};
   let indexMap, firstMonth, lastMonth;
   let fxDaily = null;
   let fxPending = false;
@@ -22,7 +22,7 @@
     if (!rows.length) { throw new Error('רשימת המטבעות ריקה'); }
     const codes = ['ILS'].concat(rows.map(function (row) { return row.code; }));
     const html = codes.map(function (code) {
-      return '<option value="' + Statso.core.escapeHtml(code) + '">' + Statso.core.escapeHtml(Statso.core.CURRENCY_NAMES[code] || code) + ' (' + Statso.core.escapeHtml(code) + ')</option>';
+      return '<option value="' + OStat.core.escapeHtml(code) + '">' + OStat.core.escapeHtml(OStat.core.CURRENCY_NAMES[code] || code) + ' (' + OStat.core.escapeHtml(code) + ')</option>';
     }).join('');
     const from = document.getElementById('calc-fx-from'); const to = document.getElementById('calc-fx-to');
     from.innerHTML = html; to.innerHTML = html; from.value = 'ILS'; to.value = 'USD';
@@ -43,7 +43,7 @@
   const TARGET_FIELDS = ['calc-target-year', 'calc-target-month'];
   function showError(message, fields) {
     document.getElementById('calc-error').textContent = message;
-    Statso.core.flagFields('calc-error', fields || []);
+    OStat.core.flagFields('calc-error', fields || []);
   }
   function fail(resultId, message, fields) {
     showError(message, fields);
@@ -51,35 +51,35 @@
   }
   function reject(month, reason, fields) {
     const detail = reason === 'missing' ? 'אינו קיים בסדרה' : 'מחוץ לטווח הנתונים';
-    fail('calc-result', 'המדד לחודש ' + Statso.core.formatMonthHe(month) + ' ' + detail + '. הטווח הזמין הוא ' + Statso.core.formatMonthHe(firstMonth) + '–' + Statso.core.formatMonthHe(lastMonth) + '.', fields);
+    fail('calc-result', 'המדד לחודש ' + OStat.core.formatMonthHe(month) + ' ' + detail + '. הטווח הזמין הוא ' + OStat.core.formatMonthHe(firstMonth) + '–' + OStat.core.formatMonthHe(lastMonth) + '.', fields);
   }
   function recomputeIndex() {
     const input = readInputs();
     if (!Number.isFinite(input.amount) || input.amount < 0) { fail('calc-result', 'יש להזין סכום תקין שאינו שלילי.', ['calc-amount']); return; }
-    const baseResolved = Statso.core.resolveIndexMonth(input.baseMonth, input.mode);
-    const targetResolved = Statso.core.resolveIndexMonth(input.targetMonth, input.mode);
-    const base = Statso.core.lookupChained(indexMap, baseResolved, firstMonth, lastMonth);
+    const baseResolved = OStat.core.resolveIndexMonth(input.baseMonth, input.mode);
+    const targetResolved = OStat.core.resolveIndexMonth(input.targetMonth, input.mode);
+    const base = OStat.core.lookupChained(indexMap, baseResolved, firstMonth, lastMonth);
     if (!base.ok) { reject(baseResolved, base.reason, BASE_FIELDS); return; }
-    const target = Statso.core.lookupChained(indexMap, targetResolved, firstMonth, lastMonth);
+    const target = OStat.core.lookupChained(indexMap, targetResolved, firstMonth, lastMonth);
     if (!target.ok) { reject(targetResolved, target.reason, TARGET_FIELDS); return; }
-    const result = Statso.core.indexAmount(input.amount, base.value, target.value);
+    const result = OStat.core.indexAmount(input.amount, base.value, target.value);
     showError('');
     document.getElementById('calc-result').hidden = false;
-    document.getElementById('calc-result-indexed').textContent = Statso.core.formatNumber(result.indexed, 2);
-    document.getElementById('calc-result-difference').textContent = Statso.core.formatNumber(result.difference, 2);
+    document.getElementById('calc-result-indexed').textContent = OStat.core.formatNumber(result.indexed, 2);
+    document.getElementById('calc-result-difference').textContent = OStat.core.formatNumber(result.difference, 2);
   }
   function quote(code, isoDate) {
     if (code === 'ILS') { return {ok: true, rate: 1, unit: 1, date: null}; }
     const entry = fxDaily.currencies[code];
     if (!entry) { return {ok: false, code: code, first: null}; }
-    const found = Statso.core.lookupRateAt(entry.dates, entry.rates, isoDate);
+    const found = OStat.core.lookupRateAt(entry.dates, entry.rates, isoDate);
     if (!found.ok) { return {ok: false, code: code, first: entry.dates[0]}; }
     return {ok: true, rate: found.rate, unit: entry.unit, date: found.date};
   }
   function rejectQuote(quoted, currencyField) {
-    const name = Statso.core.CURRENCY_NAMES[quoted.code] || quoted.code;
+    const name = OStat.core.CURRENCY_NAMES[quoted.code] || quoted.code;
     fail('calc-fx-result', quoted.first
-      ? 'אין שער ל' + name + ' לפני ' + Statso.core.formatIsoDateHe(quoted.first) + '.'
+      ? 'אין שער ל' + name + ' לפני ' + OStat.core.formatIsoDateHe(quoted.first) + '.'
       : 'אין נתוני שער עבור ' + name + '.', [currencyField, 'calc-fx-date']);
   }
   function recomputeFx() {
@@ -91,22 +91,22 @@
     if (!from.ok) { rejectQuote(from, 'calc-fx-from'); return; }
     const to = quote(input.to, input.date);
     if (!to.ok) { rejectQuote(to, 'calc-fx-to'); return; }
-    const result = Statso.core.convertAmount(input.amount, from, to);
+    const result = OStat.core.convertAmount(input.amount, from, to);
     const used = [from.date, to.date].filter(Boolean).sort();
     showError('');
     document.getElementById('calc-fx-result').hidden = false;
-    document.getElementById('calc-fx-converted').textContent = Statso.core.formatNumber(result.amount, 2);
+    document.getElementById('calc-fx-converted').textContent = OStat.core.formatNumber(result.amount, 2);
     document.getElementById('calc-fx-unit').textContent = input.to === 'ILS' ? '₪' : input.to;
-    document.getElementById('calc-fx-rate').textContent = Statso.core.formatRate(result.rate);
+    document.getElementById('calc-fx-rate').textContent = OStat.core.formatRate(result.rate);
     document.getElementById('calc-fx-used-date').textContent = used.length
-      ? 'לפי השער שפורסם ל־' + Statso.core.formatIsoDateHe(used[used.length - 1]) : '';
+      ? 'לפי השער שפורסם ל־' + OStat.core.formatIsoDateHe(used[used.length - 1]) : '';
   }
   function recompute() { if (currentKind() === 'fx') { recomputeFx(); } else { recomputeIndex(); } }
   function ensureFxData() {
     if (fxDaily || fxPending) { return; }
     fxPending = true;
     fail('calc-fx-result', 'טוען שערי חליפין…');
-    Statso.data.loadFxDaily().then(function (doc) {
+    OStat.data.loadFxDaily().then(function (doc) {
       fxDaily = doc; fxPending = false;
       if (currentKind() === 'fx') { recompute(); }
     }).catch(function () {
@@ -139,7 +139,7 @@
     });
     showKind(currentKind());
   }
-  Statso.calculator = {populateMonthSelects: populateMonthSelects, populateCurrencySelects: populateCurrencySelects,
+  OStat.calculator = {populateMonthSelects: populateMonthSelects, populateCurrencySelects: populateCurrencySelects,
     readInputs: readInputs, readFxInputs: readFxInputs, recompute: recompute, showKind: showKind,
     init: init, initFx: initFx};
 })(window);

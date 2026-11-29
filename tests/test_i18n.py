@@ -8,7 +8,7 @@ HEBREW = re.compile(r"[֐-׿]")
 
 def dictionary_keys():
     """Every Hebrew key the English dictionary defines."""
-    text = (ROOT / "assets/statso-lang-en.js").read_text(encoding="utf-8")
+    text = (ROOT / "assets/ostat-lang-en.js").read_text(encoding="utf-8")
     body = text.split("const enPatterns")[0]
     keys = set()
     for match in re.finditer(r"'((?:[^'\\]|\\.)*)':", body):
@@ -53,9 +53,9 @@ class DictionaryCoverageTests(unittest.TestCase):
 
     def test_new_mac_steps_alts_labels_and_errors_have_translations(self):
         keys = dictionary_keys()
-        for name in ("statso-guides.js", "statso-mcode.js"):
+        for name in ("ostat-guides.js", "ostat-mcode.js"):
             source = (ROOT / "assets" / name).read_text()
-            if name == "statso-guides.js":
+            if name == "ostat-guides.js":
                 source = source.split("if (method === 'power')")[1].split("if (method === 'manual')")[0]
                 texts = re.findall(r"(?:text|textAfterLink|alt): '([^']+)'", source)
             else:
@@ -67,7 +67,7 @@ class DictionaryCoverageTests(unittest.TestCase):
         self.assertFalse(any('בוחרים Data ← Get Data ← From Web' in key or '״From Web״ קיים' in key for key in keys))
 
     def test_mac_code_cta_literals_have_translations(self):
-        source = (ROOT / 'assets/statso-guides.js').read_text()
+        source = (ROOT / 'assets/ostat-guides.js').read_text()
         keys = dictionary_keys()
         subtitle = re.search(r'<h1 id="excel-guide-title">.*?</h1><p>(.*?)</p>', source).group(1)
         self.assertIn(subtitle, keys)
@@ -95,10 +95,10 @@ global.document = {documentElement: {setAttribute() {}}, body: {nodeType: 9},
   querySelectorAll: () => []};
 '''
         script += '\n'.join('require(' + json.dumps(str(ROOT / 'assets' / name)) + ');' for name in
-                            ('statso-lang-en.js', 'statso-i18n.js', 'statso-core.js',
-                             'statso-guide-art.js', 'statso-mcode.js', 'statso-guides.js'))
+                            ('ostat-lang-en.js', 'ostat-i18n.js', 'ostat-core.js',
+                             'ostat-guide-art.js', 'ostat-mcode.js', 'ostat-guides.js'))
         script += r'''
-const S = window.Statso;
+const S = window.OStat;
 S.i18n.set('en');
 callbacks[callbacks.length - 1]();
 const pages = {cards: els['guide-cards'].innerHTML};
@@ -136,7 +136,7 @@ process.stdout.write(JSON.stringify({chunks, title: S.i18n.t(decode(title))}));
 class EngineTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.engine = (ROOT / "assets/statso-i18n.js").read_text(encoding="utf-8")
+        cls.engine = (ROOT / "assets/ostat-i18n.js").read_text(encoding="utf-8")
         cls.html = (ROOT / "index.html").read_text(encoding="utf-8")
 
     def test_language_is_remembered_and_shareable(self):
@@ -157,7 +157,7 @@ class EngineTests(unittest.TestCase):
         self.assertIn("data-i18n-skip", group)
         self.assertIn('class="brand"', group)
         self.assertLess(group.index('class="brand"'), group.index("lang-picker"),
-                        "brand first, so in RTL statso sits on the right and the picker to its left")
+                        "brand first, so in RTL oStat sits on the right and the picker to its left")
         for choice in ('data-lang-choice="he"', 'data-lang-choice="en"'):
             self.assertIn(choice, group)
         self.assertIn(">Switch Language<", group)
@@ -177,8 +177,8 @@ function element() { return {nodeType: 9, hidden: false, innerHTML: '', setAttri
 global.document = {documentElement: {setAttribute() {}}, body: {nodeType: 9},
   addEventListener() {}, getElementById: () => element(), querySelector: () => null, querySelectorAll: () => []};
 ''' + '\n'.join('require(' + json.dumps(str(ROOT / 'assets' / name)) + ');'
-               for name in ('statso-lang-en.js', 'statso-i18n.js')) + r'''
-const S = window.Statso;
+               for name in ('ostat-lang-en.js', 'ostat-i18n.js')) + r'''
+const S = window.OStat;
 S.i18n.set('en');
 const samples = ["$' ← $` · מדד בסיס 10/2024", 'A$& ← $$B · מדד בסיס 10/2024', '$& (מוסכם)',
   'תיאור', '  תיאור ', 'שם $& חופשי'];
@@ -192,15 +192,15 @@ process.stdout.write(JSON.stringify(samples.map(text => S.i18n.t(text))));
                                '$& (agreed)', 'Description', '  Description ', 'שם $& חופשי'])
 
     def test_exports_follow_the_language(self):
-        xlsx = (ROOT / "assets/statso-xlsx.js").read_text(encoding="utf-8")
-        self.assertIn("Statso.i18n ? Statso.i18n.t(text) : text", xlsx)
+        xlsx = (ROOT / "assets/ostat-xlsx.js").read_text(encoding="utf-8")
+        self.assertIn("OStat.i18n ? OStat.i18n.t(text) : text", xlsx)
         # user-entered text (a cell flagged raw) is the one thing an export never translates
         self.assertIn("escapeXml(typeof cell === 'object' && cell.raw ? value : say(value))", xlsx)
-        export = (ROOT / "assets/statso-export.js").read_text(encoding="utf-8")
-        self.assertLess(export.index("Statso.i18n.apply(container)"), export.index("root.print();"))
+        export = (ROOT / "assets/ostat-export.js").read_text(encoding="utf-8")
+        self.assertLess(export.index("OStat.i18n.apply(container)"), export.index("root.print();"))
 
     def test_guides_show_only_the_site_language_excel(self):
-        guides = (ROOT / "assets/statso-guides.js").read_text(encoding="utf-8")
+        guides = (ROOT / "assets/ostat-guides.js").read_text(encoding="utf-8")
         self.assertIn("function artSlots(step, number)", guides)
         block = guides.split("function artSlots(step, number)")[1].split("function renderSteps()")[0]
         self.assertIn("if (site === 'en') { return artSlot(step, 'en', number); }", block)
@@ -215,13 +215,13 @@ process.stdout.write(JSON.stringify(samples.map(text => S.i18n.t(text))));
         self.assertNotIn("artSlot(step, 'en'", steps)
 
     def test_an_open_guide_is_rebuilt_when_the_language_changes(self):
-        guides = (ROOT / "assets/statso-guides.js").read_text(encoding="utf-8")
+        guides = (ROOT / "assets/ostat-guides.js").read_text(encoding="utf-8")
         self.assertIn("currentGuide = guideId", guides)
-        self.assertIn("Statso.i18n.onChange", guides)
+        self.assertIn("OStat.i18n.onChange", guides)
         self.assertIn("renderGuide(currentGuide)", guides)
 
     def test_the_header_stays_reachable_on_every_page(self):
-        css = (ROOT / "assets/statso.css").read_text(encoding="utf-8")
+        css = (ROOT / "assets/ostat.css").read_text(encoding="utf-8")
         header = re.search(r"\.site-header \{[^}]*\}", css).group(0)
         self.assertIn("position: sticky", header)
         self.assertIn("inset-block-start: 0", header)
@@ -270,7 +270,7 @@ global.document = {documentElement: {setAttribute() {}},
     ? [{addEventListener(event, handler) { handlers.push(handler); }}] : []};
 '''
 REWRITTEN_TEXT_INIT = '''
-const S = window.Statso;
+const S = window.OStat;
 S.data = {loadFxDaily: () => new Promise(() => {})};
 S.i18n.init();
 S.tools.initFx({rates: [{code: 'USD', first_date: '2026-10-01', latest: {date: '2026-10-09'}}]});
@@ -285,7 +285,7 @@ def rewritten_text(search, body):
     import subprocess
     script = 'const SEARCH = ' + json.dumps(search) + ';\n' + REWRITTEN_TEXT_DOM
     script += '\n'.join('require(' + json.dumps(str(ROOT / 'assets' / name)) + ');' for name in
-                        ('statso-lang-en.js', 'statso-i18n.js', 'statso-core.js', 'statso-tools.js'))
+                        ('ostat-lang-en.js', 'ostat-i18n.js', 'ostat-core.js', 'ostat-tools.js'))
     script += REWRITTEN_TEXT_INIT + body
     result = subprocess.run(['node', '-e', script], cwd=ROOT, capture_output=True, text=True)
     if result.returncode:

@@ -1,6 +1,6 @@
 (function (root) {
   'use strict';
-  const Statso = root.Statso = root.Statso || {};
+  const OStat = root.OStat = root.OStat || {};
   const infoRoutes = {
     '#/about': 'about-page',
     '#/method': 'method-page',
@@ -44,8 +44,8 @@
     const dashboard = document.getElementById('dashboard-view');
     const heading = dashboard && dashboard.hidden ? currentHeading() : null;
     const label = heading && heading.textContent ? heading.textContent.trim() : '';
-    const i18n = Statso.i18n;
-    document.title = label ? label + ' \u2014 statso' : (i18n && i18n.t ? i18n.t(siteTitle) : siteTitle);
+    const i18n = OStat.i18n;
+    document.title = label ? label + ' \u2014 oStat' : (i18n && i18n.t ? i18n.t(siteTitle) : siteTitle);
   }
 
   // Moving focus to the new view's own heading is the announcement: screen
@@ -121,8 +121,8 @@
   }
 
   function knownGuide(id) {
-    if (!Statso.guides) { return true; }   // module missing: guides view as before; the script notice explains
-    return (Statso.guides.guides || []).some(function (guide) { return guide.id === id && !guide.soon; });
+    if (!OStat.guides) { return true; }   // module missing: guides view as before; the script notice explains
+    return (OStat.guides.guides || []).some(function (guide) { return guide.id === id && !guide.soon; });
   }
 
   function route() {
@@ -163,10 +163,10 @@
     infoView.querySelectorAll('.info-page').forEach(function (page) {
       page.hidden = page.id !== infoPageId;
     });
-    if (guides && Statso.guides) {
-      if (!(guideMatch && Statso.guides.showGuide(guideMatch[1], true))) { Statso.guides.showIndex(true); }
+    if (guides && OStat.guides) {
+      if (!(guideMatch && OStat.guides.showGuide(guideMatch[1], true))) { OStat.guides.showIndex(true); }
     }
-    if (mcode && Statso.mcode) { Statso.mcode.render(); }
+    if (mcode && OStat.mcode) { OStat.mcode.render(); }
     if (info || tools || mcode || accounting || (home && !firstRoute)) { root.scrollTo(0, 0); }
     document.querySelectorAll('.site-nav a').forEach(function (link) {
       const href = link.getAttribute('href');
@@ -179,7 +179,7 @@
     });
     if (!guides && !info && !tools && !mcode && !accounting) {
       root.requestAnimationFrame(function () {
-        if (root.Statso.chart && root.Statso.chart.resize) { root.Statso.chart.resize(); }
+        if (root.OStat.chart && root.OStat.chart.resize) { root.OStat.chart.resize(); }
       });
     }
     if (menuJustOpened) { menuJustOpened = false; } else { closeMenus(); }
@@ -249,7 +249,7 @@
     // Re-placed whenever the menu or the room for it can change: a resized window, the other language (new labels,
     // the other direction), a new text size (ResizeObserver), and right before it opens (focus, click, hover).
     if (typeof root.addEventListener === 'function') { root.addEventListener('resize', fit); }
-    if (Statso.i18n && typeof Statso.i18n.onChange === 'function') { Statso.i18n.onChange(fit); }
+    if (OStat.i18n && typeof OStat.i18n.onChange === 'function') { OStat.i18n.onChange(fit); }
     const menu = document.getElementById(spec.menu);
     if (typeof root.ResizeObserver === 'function') {
       const observer = new root.ResizeObserver(fit);
@@ -304,7 +304,7 @@
 
   function spokenText(block) {
     if (isHistoryNote(block)) {
-      const lead = root.Statso && root.Statso.i18n && root.Statso.i18n.t ? root.Statso.i18n.t('הטבלה עודכנה') : 'הטבלה עודכנה';
+      const lead = root.OStat && root.OStat.i18n && root.OStat.i18n.t ? root.OStat.i18n.t('הטבלה עודכנה') : 'הטבלה עודכנה';
       const note = block.textContent.trim();
       const stop = note.indexOf('. ');
       return lead + ': ' + (stop < 0 ? note : note.slice(0, stop + 1));
@@ -384,7 +384,7 @@
     root.addEventListener('hashchange', route);
     // The guides re-render their open view on this same event, so read the
     // heading once that has happened rather than whenever this listener runs.
-    if (Statso.i18n && Statso.i18n.onChange) { Statso.i18n.onChange(function () { root.setTimeout(updateTitle, 0); }); }
+    if (OStat.i18n && OStat.i18n.onChange) { OStat.i18n.onChange(function () { root.setTimeout(updateTitle, 0); }); }
     MENUS.forEach(initMenu);
     initSkipLink();
     initResultAnnouncements();
@@ -392,8 +392,8 @@
     route();
   }
   document.addEventListener('DOMContentLoaded', init);
-  Statso.nav = {route: route, init: init, toolRoutes: toolRoutes, focusView: focusView};
-  Statso.nav.accountingRoutes = accountingRoutes;
-  Statso.nav.submenuShift = submenuShift;
-  Statso.nav.coverSpan = coverSpan;
+  OStat.nav = {route: route, init: init, toolRoutes: toolRoutes, focusView: focusView};
+  OStat.nav.accountingRoutes = accountingRoutes;
+  OStat.nav.submenuShift = submenuShift;
+  OStat.nav.coverSpan = coverSpan;
 })(window);

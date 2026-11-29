@@ -1,6 +1,6 @@
 (function (root) {
   'use strict';
-  const Statso = root.Statso = root.Statso || {};
+  const OStat = root.OStat = root.OStat || {};
   const CAPS = {
     2018: {"lodging7": 278, "floor": 122, "max": 208.5, "perDiemLodging": 78, "perDiemNoLodging": 130, "car": 61, "gift": 15, "note": "בשנת 2018 המקסימום ללילות 8–90 (208.5 דולר) נגזר כ־75% מתקרת 7 הלילות הראשונים, במקום 200 דולר שמופיע בטופס. רשימת המדינות עם תוספת 25% לקוחה מטופס 2019, כי בטופס 2018 אין רשימה."},
     2019: {"lodging7": 284, "floor": 125, "max": 213, "perDiemLodging": 80, "perDiemNoLodging": 133, "car": 62, "gift": 15, "note": null},
@@ -46,9 +46,9 @@
   const KEYS = Object.keys(LABELS);
   const CODES = ['USD', 'EUR', 'GBP', 'CHF', 'JPY', 'CAD', 'AUD', 'DKK', 'NOK', 'SEK', 'ILS'];
   const HEAD = ['הוצאה', 'סכום במט״ח', 'מטבע', 'סכום בש״ח', 'תקרה בש״ח', 'הוצאה מוכרת', 'סכום לתיאום', 'הסבר'];
-  function say(text) { return Statso.i18n ? Statso.i18n.t(text) : text; }
+  function say(text) { return OStat.i18n ? OStat.i18n.t(text) : text; }
   function el(id) { return document.getElementById(id); }
-  function esc(text) { return Statso.xlsx.escapeXml(text); }
+  function esc(text) { return OStat.xlsx.escapeXml(text); }
   function dateValue(value) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) { return NaN; }
     const time = Date.parse(value + 'T00:00:00Z');
@@ -79,7 +79,7 @@
   function rateText(q) {
     if (q.code === 'ILS') { return 'שקל חדש (ILS): 1 ₪ ליחידה.'; }
     const unit = q.unit || 1;
-    return (Statso.core.CURRENCY_NAMES[q.code] || q.code) + ' (' + q.code + '): ' + exact(q.rate * unit)
+    return (OStat.core.CURRENCY_NAMES[q.code] || q.code) + ' (' + q.code + '): ' + exact(q.rate * unit)
       + (unit === 1 ? ' ₪ ליחידה' : ' ₪ ל־' + unit + ' יחידות') + ' — שער יציג שפורסם ל־' + dateText(q.date);
   }
 
@@ -381,14 +381,14 @@
       row.remove(); renumber(); state.touched = true; compute();
       const remaining = travelerRows();
       remaining[Math.min(index, remaining.length - 1)].querySelector('.tt-name').focus();
-      Statso.exporter.announce(say('נוסע ' + (index + 1) + ' הוסר. מספר הנוסעים: ' + remaining.length + '.'));
+      OStat.exporter.announce(say('נוסע ' + (index + 1) + ' הוסר. מספר הנוסעים: ' + remaining.length + '.'));
     });
     renumber();
-    if (Statso.i18n) { Statso.i18n.apply(row); }
+    if (OStat.i18n) { OStat.i18n.apply(row); }
     if (interactive) {
       state.touched = true; compute(); row.querySelector('.tt-name').focus();
       const n = travelerRows().length;
-      Statso.exporter.announce(say('נוסע ' + n + ' נוסף. מספר הנוסעים: ' + n + '.'));
+      OStat.exporter.announce(say('נוסע ' + n + ' נוסף. מספר הנוסעים: ' + n + '.'));
     }
   }
   function readForm() {
@@ -411,7 +411,7 @@
     if (code === 'ILS') { return {ok: true, rate: 1, unit: 1, date: null}; }
     const entry = state.fx && state.fx.currencies[code];
     if (!entry) { return {ok: false}; }
-    const found = Statso.core.lookupRateAt(entry.dates, entry.rates, date);
+    const found = OStat.core.lookupRateAt(entry.dates, entry.rates, date);
     return {ok: found.ok, rate: found.rate / entry.unit, unit: entry.unit, date: found.date};
   }
   // A live region or alert announces whatever is written into it, even the same words again, so every write
@@ -433,7 +433,7 @@
     LINES.forEach(function (line) {
       const mine = (errors || []).filter(function (item) { return lineOf(item.fields[0]) === line; });
       setText(line, mine.map(function (item) { return say(item.text); }).join(' '));
-      Statso.core.flagFields(line, mine.flatMap(function (item) { return item.fields; }));
+      OStat.core.flagFields(line, mine.flatMap(function (item) { return item.fields; }));
     });
   }
   function empty(id) { const node = el(id); return !!node && node.value === ''; }
@@ -539,7 +539,7 @@
   function ensureFx() {
     if (root.location.hash !== '#/accounting/travel' || state.fx || state.pending) { return; }
     state.pending = true; state.failed = false; compute();
-    Statso.data.loadFxDaily().then(function (doc) {
+    OStat.data.loadFxDaily().then(function (doc) {
       state.fx = doc; state.pending = false; compute();
     }).catch(function () { state.pending = false; state.failed = true; compute(); });
   }
@@ -563,7 +563,7 @@
   }
   function exportTravel(kind) {
     if (!state.model) { return; }
-    const model = state.model, exporter = Statso.exporter;
+    const model = state.model, exporter = OStat.exporter;
     const filename = exportName(model.form);
     const travelers = model.form.travelers.map(function (person, i) { return [say('נוסע ' + (i + 1)), raw(person.name), raw(person.role)]; });
     const tables = [
@@ -576,7 +576,7 @@
       }).concat([totalRow(model)])}
     ];
     if (kind === 'xlsx') {
-      const S = Statso.xlsx.STYLE;
+      const S = OStat.xlsx.STYLE;
       function cells(row, style) { return row.map(function (value) {
         return typeof value === 'object' && value !== null ? {v: value.v, raw: value.raw, s: style || S.boxed}
           : {v: value, s: style || (typeof value === 'number' ? S.money : S.boxed)};
@@ -605,8 +605,8 @@
       });
       blocks.push({type: 'heading', level: 2, text: say('הערות')});
       model.notes.concat([DISCLAIMER]).forEach(function (note) { blocks.push({type: 'paragraph', text: say(note)}); });
-      exporter.downloadBytes(filename + '.docx', Statso.docx.build({title: say('דו״ח נסיעה לחו״ל'),
-        language: Statso.i18n ? Statso.i18n.locale() : 'he-IL', rtl: !Statso.i18n || Statso.i18n.current() === 'he', footer: say(SHORT), blocks: blocks}), exporter.DOCX_MIME);
+      exporter.downloadBytes(filename + '.docx', OStat.docx.build({title: say('דו״ח נסיעה לחו״ל'),
+        language: OStat.i18n ? OStat.i18n.locale() : 'he-IL', rtl: !OStat.i18n || OStat.i18n.current() === 'he', footer: say(SHORT), blocks: blocks}), exporter.DOCX_MIME);
       return;
     }
     const blocks = tables.map(function (table) { return '<h2>' + esc(say(table.caption)) + '</h2>' + exporter.tableHtml(table.head.map(say), table.rows, say(table.caption)); });
@@ -618,7 +618,7 @@
   function countryOptions() {
     const select = el('tt-country'), chosen = select.value;
     const order = COUNTRIES.map(function (name, i) { return i; });
-    if (Statso.i18n && Statso.i18n.current && Statso.i18n.current() === 'en') {
+    if (OStat.i18n && OStat.i18n.current && OStat.i18n.current() === 'en') {
       const collator = new Intl.Collator('en');
       order.sort(function (a, b) { return collator.compare(say(COUNTRIES[a]), say(COUNTRIES[b])); });
     }
@@ -637,7 +637,7 @@
       select.value = 'USD';
     });
     addTraveler(false);
-    if (Statso.core.initInfoTips) { Statso.core.initInfoTips(form); }
+    if (OStat.core.initInfoTips) { OStat.core.initInfoTips(form); }
     ['input', 'change'].forEach(function (event) { form.addEventListener(event, function (e) {
       const target = e.target || {};
       state.touched = true;
@@ -654,10 +654,10 @@
     el('tt-pdf').addEventListener('click', function () { exportTravel('pdf'); });
     el('tt-docx').addEventListener('click', function () { exportTravel('docx'); });
     root.addEventListener('hashchange', ensureFx);
-    if (Statso.i18n && Statso.i18n.onChange) { Statso.i18n.onChange(function () { countryOptions(); renumber(); compute(); }); }
+    if (OStat.i18n && OStat.i18n.onChange) { OStat.i18n.onChange(function () { countryOptions(); renumber(); compute(); }); }
     compute(); ensureFx();
   }
-  Statso.travel = {init: init, exportName: exportName, calculate: calculate, liveCaps: liveCaps, tripFacts: tripFacts, educationRate: educationRate, EDUCATION_USD: EDUCATION_USD,
+  OStat.travel = {init: init, exportName: exportName, calculate: calculate, liveCaps: liveCaps, tripFacts: tripFacts, educationRate: educationRate, EDUCATION_USD: EDUCATION_USD,
     CAPS: CAPS, COUNTRIES: COUNTRIES, YEARS: YEARS, daysBetween: daysBetween, state: state};
   document.addEventListener('DOMContentLoaded', init);
 })(window);
