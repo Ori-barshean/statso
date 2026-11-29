@@ -165,6 +165,30 @@ process.stdout.write(JSON.stringify(out));
                     self.assertIn('.highlight{fill:#dbeafe;fill-opacity:.5;stroke:#f97316;stroke-width:3}', svg)
         self.assertGreater(count, 0)
 
+    def test_column_labels_stay_in_their_cells_and_clear_of_the_step_marker(self):
+        # An RTL svg ends a start-anchored label at its x, so a Latin column name hung out of its cell under the orange
+        # frame, and the cell-formula marker sat on the "rate" label (both measured below 4.5:1 in 2.0.8).
+        labels = 0
+        for key, html in self.rendered.items():
+            if key == "descriptions":
+                continue
+            for svg in re.findall(r'<svg\b.*?</svg>', html, re.S):
+                markers = [tuple(map(int, m)) for m in re.findall(r'<circle cx="(\d+)" cy="(\d+)" r="(\d+)" class="marker"/>', svg)]
+                ends_at_x = 'direction="rtl"' in svg and '.tiny{direction:ltr;unicode-bidi:embed}' not in svg
+                for x, y, label in re.findall(r'<text x="(\d+)" y="(\d+)" class="tiny">([^<]*)</text>', svg):
+                    x, y = int(x), int(y)
+                    width = len(label) * 0.65 * 11  # a generous Arial 11px width
+                    left, right = (x - width, x) if ends_at_x else (x, x + width)
+                    column = (x - 34) / 92
+                    labels += 1
+                    with self.subTest(guide=key, label=label, x=x):
+                        self.assertEqual(column, int(column))
+                        self.assertGreaterEqual(left, 24 + 92 * column)
+                        self.assertLessEqual(right, 116 + 92 * column)
+                        for cx, cy, r in markers:
+                            self.assertFalse(left < cx + r and right > cx - r and y - 9 < cy + r and y + 3 > cy - r, (cx, cy))
+        self.assertGreater(labels, 0)
+
     def test_pictures_are_described_in_words_never_by_their_internal_id(self):
         id_like = re.compile(r"^[a-z]+(-[a-z]+)+$")
         labels = []

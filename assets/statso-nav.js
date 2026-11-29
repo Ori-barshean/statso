@@ -87,6 +87,15 @@
   // frame in Chrome) moves it. The rect is valid while the menu is closed too (visibility: hidden still lays it out); it
   // already includes the shift last applied, which is taken off before measuring again.
   const submenuOffsets = {};
+  // Once the header wraps (phones, Hebrew up to ~770px) the language button sits under an open menu, and a sliver of it left
+  // showing is a target too small to press (WCAG 2.5.8): the menu covers it whole, a corner radius to spare. Pure: the
+  // [left, right, bottom] a menu placed at `menu` must span to cover `button` whole, or null when they do not overlap.
+  const COVER_PAD = 14;   // the menu's corner radius (--r-group)
+  function coverSpan(menu, button, start, end, margin, pad) {
+    if (!menu || !button || !(menu.bottom > button.top && menu.top < button.bottom && menu.right > button.left && menu.left < button.right)) { return null; }
+    return [Math.max(start + margin, Math.min(menu.left, button.left - pad)), Math.min(end - margin, Math.max(menu.right, button.right + pad)),
+      Math.max(menu.bottom, Math.ceil(button.bottom) + 1)];
+  }
   function fitMenu(menuId) {
     const submenuOffset = submenuOffsets[menuId] || 0;
     const menu = document.getElementById(menuId);
@@ -94,8 +103,18 @@
     if (!menu || typeof menu.getBoundingClientRect !== 'function' || !menu.style || typeof menu.style.setProperty !== 'function') { return; }
     if (!html || typeof html.getBoundingClientRect !== 'function' || !(html.clientWidth > 0)) { return; }
     const start = html.getBoundingClientRect().left + (Number(root.scrollX) || 0);
-    const rect = menu.getBoundingClientRect();
-    const shift = submenuShift(rect.left - submenuOffset, rect.right - submenuOffset, start, start + html.clientWidth, SUBMENU_MARGIN);
+    if (typeof menu.style.removeProperty === 'function') { menu.style.removeProperty('--submenu-min'); menu.style.removeProperty('--submenu-min-block'); }
+    let rect = menu.getBoundingClientRect();
+    let shift = submenuShift(rect.left - submenuOffset, rect.right - submenuOffset, start, start + html.clientWidth, SUBMENU_MARGIN);
+    const button = document.getElementById('lang-toggle');
+    const span = coverSpan({left: rect.left - submenuOffset + shift, right: rect.right - submenuOffset + shift, top: rect.top, bottom: rect.bottom},
+      button && typeof button.getBoundingClientRect === 'function' ? button.getBoundingClientRect() : null, start, start + html.clientWidth, SUBMENU_MARGIN, COVER_PAD);
+    if (span) {
+      menu.style.setProperty('--submenu-min', (span[1] - span[0]) + 'px');
+      if (span[2] > rect.bottom) { menu.style.setProperty('--submenu-min-block', (span[2] - rect.top) + 'px'); }
+      rect = menu.getBoundingClientRect();
+      shift = submenuShift(rect.left - submenuOffset, rect.right - submenuOffset, span[0], span[1], 0);
+    }
     if (shift === submenuOffset) { return; }
     submenuOffsets[menuId] = shift;
     menu.style.setProperty('--submenu-shift', shift + 'px');
@@ -376,4 +395,5 @@
   Statso.nav = {route: route, init: init, toolRoutes: toolRoutes, focusView: focusView};
   Statso.nav.accountingRoutes = accountingRoutes;
   Statso.nav.submenuShift = submenuShift;
+  Statso.nav.coverSpan = coverSpan;
 })(window);

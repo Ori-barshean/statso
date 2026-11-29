@@ -160,6 +160,27 @@ const last = () => shifts[shifts.length - 1];
 """
 
 
+# A menu that, like the real one, is as wide as its text or as the width asked for (--submenu-min) and as tall as its list or as
+# the height asked for (--submenu-min-block); an RTL menu hangs from its left edge, an LTR one from its right edge. `natural` is
+# the rect it would have with no shift and no extra size, the language button is `button`.
+COVER_FAKE = r"""
+const props = {}; let button = {left: 116.4, right: 255, top: 112.6, bottom: 148.3}, menuBottom = 305, rtlMenu = false;
+els['lang-toggle'] = {getBoundingClientRect: () => button};
+submenu.style.setProperty = (k, v) => { props[k] = v; if (k === '--submenu-shift') { shifts.push(v); applied = parseFloat(v); } };
+submenu.style.removeProperty = k => { delete props[k]; };
+submenu.getBoundingClientRect = () => {
+  const width = Math.max(natural.right - natural.left, parseFloat(props['--submenu-min']) || 0);
+  const left = (rtlMenu ? natural.left : natural.right - width) + applied;
+  return {left, right: left + width, top: 51.5, bottom: Math.max(menuBottom, 51.5 + (parseFloat(props['--submenu-min-block']) || 0))};
+};
+const seen = () => ({min: props['--submenu-min'] ?? null, block: props['--submenu-min-block'] ?? null, shift: last()});
+"""
+
+
+def cover_run(setup, body):
+    return node(NAV_SETUP + MENU_SETUP + FIT_SETUP + COVER_FAKE + setup + module('statso-nav.js') + '\nwindow.Statso.nav.init();\n' + body)
+
+
 class SubmenuPlacementTests(unittest.TestCase):
     def test_the_shift_keeps_the_menu_inside_the_page_box(self):
         cases = [
@@ -209,11 +230,72 @@ process.stdout.write(JSON.stringify(out));
         self.assertEqual(seen['noRect'], '51px')
         self.assertEqual(seen['state'], dict(open='true', closed=None, expanded='true', focusCalls=0))
 
+    def test_an_open_menu_spans_the_language_button_it_overlaps_whole_or_not_at_all(self):
+        # [left, right, bottom] the menu must span, from rects measured in Chrome (pad 14 = the menu's corner radius, margin 8)
+        seen = node("""
+global.window = {}; global.document = {addEventListener() {}, title: ''};
+""" + module('statso-nav.js') + r"""
+const f = window.Statso.nav.coverSpan, r = (left, right, top, bottom) => ({left, right, top, bottom});
+const cases = [
+  [r(8.9, 253.2, 51.4, 305), r(116.4, 255, 112.6, 148.3), 0, 320],     // English Tools at 320: a 2px sliver of the button showed
+  [r(101.5, 311.5, 51.4, 305), r(65, 203.6, 112.6, 148.3), 0, 320],    // Hebrew Tools at 320: most of the button under the menu
+  [r(268.5, 478.5, 51.5, 107.1), r(343, 481.5, 55.5, 91.2), 0, 610],   // Hebrew Accounting at 610: a 4px sliver
+  [r(64, 472, 100, 213), r(78, 315, 163, 218), 0, 480],                // 200% text: the menu ends inside the button
+  [r(50, 300, 51, 107), r(11, 150, 55, 91), 0, 320],                   // button at the page edge: clipped to the margin
+  [r(8, 300, 51.4, 108.4), r(100, 250, 112.6, 148.3), 0, 320],         // Accounting at 320: ends above the button
+  [r(1030, 1240, 51.4, 305), r(600, 800, 16, 52), 0, 1265],            // desktop: beside it
+  [r(NaN, 253, 51, 305), r(116, 255, 112, 148), 0, 320], [undefined, r(1, 2, 3, 4), 0, 320],
+  [{left: 8, right: 250}, r(116, 255, 112, 148), 0, 320], [r(8, 250, 51, 305), null, 0, 320],
+];
+process.stdout.write(JSON.stringify(cases.map(c => f(c[0], c[1], c[2], c[3], 8, 14))));
+""")
+        self.assertEqual(seen, [[8.9, 269, 305], [51, 311.5, 305], [268.5, 495.5, 107.1], [64, 472, 219], [8, 300, 107],
+                                None, None, None, None, None, None])
+
+    def test_the_menu_is_widened_over_the_language_button_when_it_overlaps_it(self):
+        seen = cover_run("natural = {left: -65, right: 179}; clientWidth = 320;", r"""
+const out = {narrow: seen()};
+button = {left: 50, right: 188, top: 16, bottom: 52}; clientWidth = 1265; natural = {left: 1030, right: 1240};
+resizeListeners.forEach(fn => fn()); out.wide = seen();
+button = {left: 78, right: 315, top: 163, bottom: 218}; clientWidth = 480; natural = {left: 64, right: 472}; menuBottom = 213;
+resizeListeners.forEach(fn => fn()); out.tall = seen();
+process.stdout.write(JSON.stringify(out));
+""")
+        # English at 320: the menu (shifted onto [8, 252]) reaches the button's [116.4, 255] edge, so it spans [8, 269]
+        self.assertEqual(seen['narrow'], {'min': '261px', 'block': None, 'shift': '90px'})
+        # desktop: no overlap, the properties are taken off again and the menu is placed as before
+        self.assertEqual(seen['wide'], {'min': None, 'block': None, 'shift': '0px'})
+        # the menu ends inside the button: it is made taller, to the pixel below the button
+        self.assertEqual((seen['tall']['min'], seen['tall']['block']), ('408px', '167.5px'))
+
+    def test_the_menu_is_spanned_onto_the_button_from_where_the_page_shift_puts_it(self):
+        # Page room [0, w], margin 8, pad 14; the menu is 210 wide before it is widened, 51.5 to 305 high.
+        cases = {
+            # Hebrew at 320, the menu hangs from its left edge. Natural [153.5, 363.5] -> shift floor(312 - 363.5) = -52 -> [101.5, 311.5],
+            # over the button [65, 203.6]. Span [max(8, min(101.5, 51)), min(312, max(311.5, 217.6))] = [51, 311.5]: 260.5 wide, so the
+            # menu is [153.5, 414]; onto the span, not the page: floor(311.5 - 414) = -103 would leave 50.5, so ceil(51 - 153.5) = -102.
+            # (the unshifted [153.5, 363.5] gives the span [51, 312], 261 wide, which is a different width)
+            'he 320': ("rtlMenu = true; natural = {left: 153.5, right: 363.5}; clientWidth = 320; button = {left: 65, right: 203.6, top: 112.6, bottom: 148.3};",
+                       {'min': '260.5px', 'block': None, 'shift': '-102px'}),
+            # English at 320, button [200, 300]: natural [-65, 179] does not touch it, the shift +73 puts the menu on [8, 252], which does.
+            # Span [max(8, min(8, 186)), min(312, max(252, 314))] = [8, 312]: 304 wide, [-125, 179] -> ceil(8 + 125) = 133.
+            'en 320, the shift makes the overlap': ("natural = {left: -65, right: 179}; clientWidth = 320; button = {left: 200, right: 300, top: 112.6, bottom: 148.3};",
+                                                    {'min': '304px', 'block': None, 'shift': '133px'}),
+            # Hebrew at 600, button [100, 300] left of the menu [250, 460], nothing to shift. Span [max(8, min(250, 86)), min(592, max(460, 314))]
+            # = [86, 460]: 374 wide, [250, 624] -> onto the span floor(460 - 624) = -164 (onto the page it would only be floor(592 - 624) = -32).
+            'he 600, the span is narrower than the page': ("rtlMenu = true; natural = {left: 250, right: 460}; clientWidth = 600; button = {left: 100, right: 300, top: 112.6, bottom: 148.3};",
+                                                           {'min': '374px', 'block': None, 'shift': '-164px'}),
+        }
+        for name, (setup, expected) in cases.items():
+            with self.subTest(name):
+                self.assertEqual(cover_run(setup, "process.stdout.write(JSON.stringify(seen()));"), expected)
+
     def test_submenu_and_skip_link_css(self):
         from tests.test_design_foundations_source import rule, FORCED, CSS
         from tests.test_design_apple_source import values, rules
         submenu = rule('.nav-submenu')
-        for prop, value in (('width', 'max-content'), ('min-width', '210px'), ('max-width', 'calc(100vw - 40px)'),
+        for prop, value in (('width', 'max-content'), ('min-width', 'var(--submenu-min, 210px)'), ('min-height', 'var(--submenu-min-block, 0px)'),
+                            ('max-width', 'calc(100vw - 40px)'),
                             ('translate', 'var(--submenu-shift, 0px)'), ('inset-inline-end', '0'),
                             ('transition', 'opacity .12s, transform .12s, visibility .12s')):
             self.assertEqual(values(submenu, prop), [value], prop)

@@ -138,9 +138,13 @@
   // in waits until it is left (focusout computes again), unless the line already names it; while its value is half
   // typed (an empty date segment, a year still 0002, an emptied number) nothing on the lines or flags changes at all.
   const TYPED = ['tr-contract-date', 'tr-base-rent', 'tr-vat'];
+  // A focusout on the field is the commit point even when focus did not move inside the page (the window or tab lost
+  // focus): the field is then still document.activeElement, which alone would keep the error held for good.
+  let leaving = false;
+  function commit(update) { leaving = true; try { update(); } finally { leaving = false; } }
   function withheld(message, fields) {
     const active = document.activeElement;
-    if (!message || !active || TYPED.indexOf(active.id) === -1 || !fields.some(function (item) { return field(item) === active; })) { return false; }
+    if (leaving || !message || !active || TYPED.indexOf(active.id) === -1 || !fields.some(function (item) { return field(item) === active; })) { return false; }
     return active.value === '' || (active.type === 'date' && /^0/.test(active.value)) || active.getAttribute('aria-invalid') !== 'true';
   }
   function showError(message, fields, line) {
@@ -691,8 +695,8 @@
       'tr-base-index-year', 'tr-base-index-month'].forEach(function (id) { on(id, 'change', compute); });
     on('tr-base-rent', 'input', compute);
     // leaving a field that is read while it is typed is the point where its error is shown
-    ['tr-contract-date', 'tr-base-rent'].forEach(function (id) { on(id, 'focusout', function () { compute(); }); });
-    on('tr-vat', 'focusout', function () { refreshOutput(); });
+    ['tr-contract-date', 'tr-base-rent'].forEach(function (id) { on(id, 'focusout', function () { commit(compute); }); });
+    on('tr-vat', 'focusout', function () { commit(refreshOutput); });
     document.querySelectorAll('input[name="tr-floor"]').forEach(function (radio) { radio.addEventListener('change', compute); });
     on('tr-has-options', 'change', function () {
       el('tr-options').hidden = !el('tr-has-options').checked;

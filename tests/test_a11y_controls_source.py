@@ -375,6 +375,22 @@ focus(baseEnd); baseEnd.value = '1/2020'; baseEnd.change(); o.monthChanged = loo
 baseEnd.value = endBefore; baseEnd.change();
 // an error about another field is not held for the one being typed in: the date is emptied elsewhere, the rent is typed
 date.value = ''; focus(rentField); key(rentField, '5001'); o.otherField = look(rentField);
+// the window or the tab loses focus: the field gets its focusout but stays document.activeElement
+const blurWindow = node => (node.listeners.focusout || []).forEach(fn => fn({target: node}));
+focus(date); key(date, '2025-07-01'); leave(date); o.windowStart = look(date);
+focus(date); key(date, ''); o.dateTyping = look(date); blurWindow(date); o.dateWindow = look(date);
+key(date, '2025-07-01'); leave(date);
+focus(rentField); key(rentField, ''); blurWindow(rentField); o.rentWindow = look(rentField);
+key(rentField, ''); o.rentWindowBack = look(rentField);
+key(rentField, '5000'); leave(rentField);
+focus(vat); key(vat, ''); blurWindow(vat); o.vatWindow = look(vat);
+key(vat, '18'); leave(vat); o.windowEnd = look(vat);
+// a commit that throws (here while the form is read) must not leave the field committed for good: it is held again after it
+const landlord = el('tr-landlord'); let armed = false, name = '';
+Object.defineProperty(landlord, 'value', {configurable: true, get() { if (armed) { armed = false; throw new Error('boom'); } return name; }, set(v) { name = v; }});
+focus(rentField); key(rentField, ''); o.throwTyping = look(rentField);
+armed = true; o.threw = false; try { blurWindow(rentField); } catch (e) { o.threw = e.message === 'boom'; }
+key(rentField, ''); o.afterThrow = look(rentField);
 process.stdout.write(JSON.stringify(o));
 """
 
@@ -438,6 +454,30 @@ class RentTypingTests(unittest.TestCase):
                 self.assertEqual((month["error"], month["lines"], month["invalid"], month["hidden"]), (words["months"], ["tr-error"], "true", True))
                 other = flow["otherField"]  # the date is the one at fault, not the rent being typed
                 self.assertEqual((other["error"], other["lines"], other["invalid"], other["hidden"]), (words["date"], ["tr-contract-error"], None, True))
+
+    def test_a_window_or_tab_that_loses_focus_commits_the_held_error(self):
+        for lang, flow in self.seen.items():
+            words = RENT_TYPING_WORDS[lang]
+            with self.subTest(lang=lang):
+                self.assertEqual((flow["windowStart"]["error"], flow["dateTyping"]["error"]), ("", ""))  # still silent while typing
+                date = flow["dateWindow"]  # the field keeps document.activeElement, yet leaving the window is leaving the field
+                self.assertEqual((date["error"], date["lines"], date["invalid"], date["hidden"]), (words["date"], ["tr-contract-error"], "true", True))
+                self.assertEqual(date["writes"], flow["dateTyping"]["writes"] + 1)  # shown once
+                rent = flow["rentWindow"]
+                self.assertEqual((rent["error"], rent["lines"], rent["invalid"], rent["hidden"]), (words["rent"], ["tr-error"], "true", True))
+                back = flow["rentWindowBack"]  # coming back and typing again does not announce it a second time
+                self.assertEqual((back["error"], back["writes"]), (words["rent"], rent["writes"]))
+                vat = flow["vatWindow"]
+                self.assertEqual((vat["error"], vat["lines"], vat["invalid"]), (words["vat"], ["tr-vat-error"], "true"))
+                self.assertEqual(flow["windowEnd"]["error"], "")
+
+    def test_a_commit_that_throws_does_not_leave_the_field_committed(self):
+        for lang, flow in self.seen.items():
+            with self.subTest(lang=lang):
+                self.assertEqual((flow["throwTyping"]["error"], flow["threw"]), ("", True))
+                after = flow["afterThrow"]  # typing in the field is silent again: the commit mode was left with the error
+                self.assertEqual((after["error"], after["invalid"], after["hidden"], after["writes"]),
+                                 ("", None, True, flow["throwTyping"]["writes"]))
 
 
 # Every error is on the line of the group its field is in, one error at a time: a new one empties the line before it.
@@ -1462,6 +1502,8 @@ class ControlsMarkupTests(unittest.TestCase):
         marks = [n for n in self.tree.nodes if n.attrs.get('class') == 'brand-mark']
         self.assertEqual(len(marks), 3)
         self.assertTrue(all(n.attrs.get('aria-hidden') == 'true' for n in marks))
+        # the glyph is drawn by the style sheet (.brand-mark::before), so it is not text that a visible-label check counts
+        self.assertEqual([n.text() for n in marks], ['', '', ''])
 
     def test_method_links_distinguish_different_targets(self):
         blocks = [n for n in self.tree.by_id('method-page').descendants() if 'data-lang' in n.attrs]

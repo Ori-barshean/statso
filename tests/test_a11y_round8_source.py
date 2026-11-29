@@ -25,8 +25,8 @@ GUARD_TEXTS = [
     'חלק מהאתר לא נטען, ולכן ייתכן שחלק מהעמודים והכלים לא יפעלו. אפשר לרענן את הדף ולנסות שוב.',
     'Part of the site did not load, so some pages and tools may not work. You can refresh the page and try again.',
 ]
-STATEMENT_DATE = '2026-11-28'
-STATEMENT_FINGERPRINT = '63a6a924e7ad5e2467f2ccc6b69b19cd2f79815a14d950647bc059485af5af8c'
+STATEMENT_DATE = '2026-11-29'
+STATEMENT_FINGERPRINT = 'fc681cec324e814fb9e66c291831abeba2952e142d2ee51c0506d236675ed44e'
 
 
 def statement_blocks():
@@ -527,13 +527,49 @@ class SiteMapTests(unittest.TestCase):
             self.assertIn(item, blocks['en'])
         self.assertNotIn('באותו מסך', blocks['he'])
         self.assertNotIn('on the same screen', blocks['en'])
-        # the limits that stay true: no certified consultant, axe covers part of WCAG, the two violations are not addressed
+        # the limits that stay true: no certified consultant, axe covers part of WCAG
         self.assertIn('אינן ביקורת של יועץ נגישות מוסמך', blocks['he'])
         self.assertIn('is not an audit by a certified accessibility consultant', blocks['en'])
-        self.assertIn('שלא טופלו בגרסה זו', blocks['he'])
-        self.assertIn('which this version does not address', blocks['en'])
+        self.assertIn('בודק רק חלק מקריטריוני <span lang="en" dir="ltr">WCAG</span>', blocks['he'])
+        self.assertIn('checks only part of the <span dir="ltr">WCAG</span> success criteria', blocks['en'])
+        # 2.0.9: the two axe violations were fixed and re-checked, and the 14 borderline readings were re-measured; the old
+        # sentences that said "not addressed" / "not changed" must not come back
+        for text in ('שלא טופלו בגרסה זו', 'לא שונו'):
+            self.assertNotIn(text, blocks['he'])
+        for text in ('which this version does not address', 'were not changed'):
+            self.assertNotIn(text, blocks['en'])
+        for text in ('שתיהן תוקנו בגרסה 2.0.9 ונבדקו מחדש', 'נמדדו מחדש בגרסה 2.0.9, לפי הצבעים המחושבים והצורות המצוירות בפועל',
+                     'ב־29 בנובמבר 2026, על גרסה 2.0.9', 'ברוחב 375 על 812 פיקסלים (148 תצוגות). בשתי ההרצות <span lang="en" dir="ltr">axe</span> לא דיווח על הפרות',
+                     '428 בדיקות; בגרסה 2.0.8 נכשלו 60 ובגרסה 2.0.9 לא נכשלה אף אחת', '173 רכיבי הטקסט ב־35 האיורים',
+                     'אף רכיב אינו מתחת ל־4.5:1, והנמוך ביותר הוא מספרי השלבים, 5.18:1',
+                     'היו טעויות מדידה (10.6:1 ומעלה)', 'הם נמדדו 4.00 עד 4.09:1, כלומר נשארו מתחת ל־4.5:1',
+                     'ברוחב 600 פיקסלים ופחות הוא בגודל 17.28 פיקסלים (אינו טקסט גדול) ונמדד 4.06 עד 4.09:1, מתחת ל־4.5:1; הוא לא שונה',
+                     'אין בכך טענה שהוא עומד בסף של 4.5:1', 'לא נמדדו מחדש אחד אחד',
+                     'התיקונים בגרסה 2.0.9 נבדקו אחרי התיקון בטסטים של הפרויקט', 'ב־<span lang="en" dir="ltr">Chromium</span> בלבד, ולא נבדקו מחדש בקורא מסך',
+                     'כל 12 המקרים שנבדקו שוחזרו בגרסה 2.0.8 ותוקנו בגרסה 2.0.9', 'בבדיקות של גרסה 2.0.9 לא נבדקו'):
+            self.assertIn(text, blocks['he'])
+        for text in ('Both were fixed in version 2.0.9 and re-checked', 'were re-measured in version 2.0.9 from the computed colours and the shapes actually drawn',
+                     'On 29 November 2026, on version 2.0.9', 'at 375 by 812 pixels (148 views). In both runs <span dir="ltr">axe</span> reported no violations',
+                     '428 checks; on version 2.0.8, 60 failed, and on version 2.0.9 none did', 'the 173 text elements in the 35 guide illustrations',
+                     'none is below 4.5:1, and the lowest is the step numbers, at 5.18:1', 'were measurement errors (10.6:1 or more)',
+                     'they measured 4.00 to 4.09:1, that is, they remain below 4.5:1',
+                     'At a width of 600 pixels and below it is 17.28 pixels (not large text) and measured 4.06 to 4.09:1, below 4.5:1; it was not changed',
+                     'this is not a claim that it reaches 4.5:1', 'were not re-measured one by one',
+                     "The fixes in version 2.0.9 were checked after the fix with the project's tests",
+                     'in <span dir="ltr">Chromium</span> only, and were not re-checked with a screen reader',
+                     'all 12 cases tested reproduced in version 2.0.8 and were fixed in version 2.0.9', 'The checks of version 2.0.9 did not cover'):
+            self.assertIn(text, blocks['en'])
         # README
-        self.assertIn('(גרסה 2.0.8)', readme)
+        self.assertIn('(גרסה 2.0.9)', readme)
+        self.assertNotIn('(גרסה 2.0.8)', readme)
+        for text in ('לא טופלו ב־2.0.8', 'שלא טופלו ב־2.0.8', 'בקירוב 3.9 עד 4.4:1) שלא שונו'):
+            self.assertNotIn(text, readme)
+        for text in ('**נבדק מחדש ב־29 בנובמבר 2026 על גרסה 2.0.9 (ב־Chromium בלבד):**', 'אפס הפרות בשתי ההרצות', '428 בדיקות; ב־2.0.8 נכשלו 60, ב־2.0.9 אפס',
+                     'אף רכיב אינו מתחת ל־4.5:1, הנמוך ביותר 5.18:1', 'הם נשארו מתחת ל־4.5:1 וההתאמה לסף נובעת מהגודל',
+                     'אין בכך טענה שהוא עומד ב־4.5:1', '- **תיקוני 2.0.9**', '12 מתוך 12 המקרים שנבדקו שוחזרו ב־2.0.8 ותוקנו ב־2.0.9',
+                     'לא נבדקו מחדש בקורא מסך', 'תיקוני 2.0.8 ו־2.0.9 לא נבדקו מחדש בקורא מסך',
+                     'סימן הלוגו ב־600 פיקסלים ופחות נמדד מתחת ל־4.5:1 ולא שונה'):
+            self.assertIn(text, readme)
         self.assertNotIn('סריקת axe-core לא הורצה מאז', readme)
         self.assertNotIn('**לא נבדק:** קורא מסך אמיתי', readme)
         self.assertNotIn('קורא מסך אמיתי', readme)

@@ -162,6 +162,19 @@ class DesignFoundationsSourceTests(unittest.TestCase):
         self.assertEqual(values(rule("#brand-kpi", phone), "display"), ["none"])
         self.assertEqual([context for selector, body, context, _ in rules(CSS) if "#brand-kpi" in selector], [phone])
 
+    def test_the_brand_glyph_is_generated_content_with_an_empty_spoken_alternative(self):
+        # not DOM text: axe counts an aria-hidden "s" in the visible text of the logo link and finds it missing from its name
+        self.assertEqual(values(rule(".brand-mark::before"), "content"), ['"s"', '"s" / ""'])
+
+    def test_tool_card_marks_are_large_text_with_three_to_one_on_both_gradient_stops(self):
+        body = rule(".tool-card-mark")
+        self.assertEqual(values(body, "background"), ["linear-gradient(145deg, var(--blue), var(--cyan))"])
+        self.assertGreaterEqual(float(re.fullmatch(r"([\d.]+)rem", values(body, "font-size")[-1])[1]) * 16, 18.66)  # 14pt bold
+        self.assertGreaterEqual(int(values(body, "font-weight")[-1]), 700)
+        for token in ("--blue", "--cyan"):
+            with self.subTest(token=token):
+                self.assertGreaterEqual(contrast("#ffffff", tokens()[token]), 3)
+
     def test_numbers_use_tabular_figures(self):
         for selector in (".kpi-value, .kpi-date", ".calc-result strong", ".rent-summary-grid strong"):
             self.assertEqual(values(rule(selector), "font-variant-numeric"), ["tabular-nums"], selector)
