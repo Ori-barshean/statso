@@ -175,7 +175,7 @@
 - תרשים: חלופה טקסטואלית מלאה (תיאור, סיכום נתונים, אירועים וקישור לטבלה), ניווט במקלדת, מחוון חודשים ותיבות לסדרות. אם מוסיפים מידע לתרשים, מוסיפים אותו גם לחלופה.
 - כשקובץ סקריפט של האתר אינו נטען או נעצר לפני שרשם את עצמו ב־`window.OStat`, הסקריפט המוטבע האחרון ב־`index.html` (`#script-guard`, ES5 בלבד) מציג מעל כל עמוד הודעת `role="alert"` (`#script-problem`) בעברית ובאנגלית יחד, בלי תלות במנוע התרגום (`data-i18n-skip`). מודול חדש שנרשם ב־`OStat.<שם>` נוסף לרשימת `REQUIRED` שבסקריפט; מודול שאינו נרשם (היום `ostat-visits.js` בלבד, כדי שחוסמי מונים לא יציגו למבקרים הודעת תקלה) נוסף לרשימת הפטורים בטסט, שנכשל על מודול שנשכח.
 - טקסט של חריגת JavaScript (`error.message`) לא נכתב לממשק: הודעה שנכתבה בכוונה היא בעברית ועוברת כמו שהיא, וכל שגיאה אחרת מוחלפת בהודעה כללית מתורגמת (`userMessage` ב־`assets/ostat-app.js`, מקומית כדי שתפעל גם כשמודול אחר לא נטען). טסט סורק את כל `assets/ostat-*.js`.
-- `404.html` בשורש המאגר הוא דף שגיאה עצמאי (CSS מוטבע, בלי סקריפטים, עברית ואנגלית) ש־GitHub Pages מגיש לכל כתובת שאינה קיימת. הקישור שלו לדף הבית הוא הנתיב המוחלט `/ostat/`, כי הדף מוגש בכל עומק נתיב; אם האתר יעבור לדומיין משלו או לנתיב אחר צריך לעדכן אותו. הבילד האופליין אינו כולל אותו.
+- `404.html` בשורש המאגר הוא דף שגיאה עצמאי (CSS מוטבע, בלי סקריפטים, עברית ואנגלית) ש־GitHub Pages מגיש לכל כתובת שאינה קיימת. הקישור שלו לדף הבית הוא הנתיב המוחלט `/statso/`, כי הדף מוגש בכל עומק נתיב; אם האתר יעבור לדומיין משלו או לנתיב אחר צריך לעדכן אותו. הבילד האופליין אינו כולל אותו.
 
 ### ייצוא
 
@@ -394,15 +394,15 @@ python3 -m scripts.fx_rates --backfill
 
 ## שימוש בפרויקטים אחרים
 
-- https://raw.githubusercontent.com/Ori-barshean/ostat/main/data/cpi.json
-- https://raw.githubusercontent.com/Ori-barshean/ostat/main/data/cpi.csv
-- https://raw.githubusercontent.com/Ori-barshean/ostat/main/data/construction_inputs.json
-- https://raw.githubusercontent.com/Ori-barshean/ostat/main/data/construction_inputs.csv
-- https://raw.githubusercontent.com/Ori-barshean/ostat/main/data/boi_interest_rate.json
-- https://raw.githubusercontent.com/Ori-barshean/ostat/main/data/boi_interest_rate.csv
-- https://raw.githubusercontent.com/Ori-barshean/ostat/main/data/fx_latest.json
-- `https://raw.githubusercontent.com/Ori-barshean/ostat/main/data/fx/<code>_ils.json`
-- `https://raw.githubusercontent.com/Ori-barshean/ostat/main/data/fx/<code>_ils.csv`
+- https://raw.githubusercontent.com/Ori-barshean/statso/main/data/cpi.json
+- https://raw.githubusercontent.com/Ori-barshean/statso/main/data/cpi.csv
+- https://raw.githubusercontent.com/Ori-barshean/statso/main/data/construction_inputs.json
+- https://raw.githubusercontent.com/Ori-barshean/statso/main/data/construction_inputs.csv
+- https://raw.githubusercontent.com/Ori-barshean/statso/main/data/boi_interest_rate.json
+- https://raw.githubusercontent.com/Ori-barshean/statso/main/data/boi_interest_rate.csv
+- https://raw.githubusercontent.com/Ori-barshean/statso/main/data/fx_latest.json
+- `https://raw.githubusercontent.com/Ori-barshean/statso/main/data/fx/<code>_ils.json`
+- `https://raw.githubusercontent.com/Ori-barshean/statso/main/data/fx/<code>_ils.csv`
 
 בכתובות שערי החליפין יש להחליף את `<code>` באחד הקודים באותיות קטנות: `usd`, `eur`, `gbp`, `chf`, `jpy`, `cad`, `aud`, `dkk`, `nok`, `sek`.
 

@@ -2,9 +2,9 @@
   'use strict';
   const OStat = root.OStat = root.OStat || {};
   const URLS = {
-    boi: {csv: 'https://raw.githubusercontent.com/Ori-barshean/ostat/main/data/boi_interest_rate.csv', json: 'https://raw.githubusercontent.com/Ori-barshean/ostat/main/data/boi_interest_rate.json'},
-    cpi: {csv: 'https://raw.githubusercontent.com/Ori-barshean/ostat/main/data/cpi.csv', json: 'https://raw.githubusercontent.com/Ori-barshean/ostat/main/data/cpi.json'},
-    next: 'https://raw.githubusercontent.com/Ori-barshean/ostat/main/data/boi_next_decision.json'
+    boi: {csv: 'https://raw.githubusercontent.com/Ori-barshean/statso/main/data/boi_interest_rate.csv', json: 'https://raw.githubusercontent.com/Ori-barshean/statso/main/data/boi_interest_rate.json'},
+    cpi: {csv: 'https://raw.githubusercontent.com/Ori-barshean/statso/main/data/cpi.csv', json: 'https://raw.githubusercontent.com/Ori-barshean/statso/main/data/cpi.json'},
+    next: 'https://raw.githubusercontent.com/Ori-barshean/statso/main/data/boi_next_decision.json'
   };
   const guides = [
     {id: 'excel', title: 'שאיבת נתונים מ-oStat לתוך Excel', description: 'כך מייבאים ריבית או מדד לאקסל, עם הוראות מותאמות למחשב ולשיטת העבודה.'},

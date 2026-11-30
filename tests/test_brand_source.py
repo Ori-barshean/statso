@@ -21,6 +21,8 @@ ALLOWED = (
     ('CLAUDE.md', 'OneDrive-אישי/projects/backup/' + OLD + '/'),
     ('assets/ostat-visits.js', "GOATCOUNTER_CODE = '" + OLD + "'"),
 )
+# the GitHub repository keeps its name, so the public addresses (repository slug and Pages path) stay as they were
+ADDRESSES = ('Ori-barshean/' + OLD, '/' + OLD + '/')
 HAS_GIT = shutil.which('git') is not None and (ROOT / '.git').exists()
 
 
@@ -50,10 +52,24 @@ class OldNameGuardTests(unittest.TestCase):
             if b'\0' in raw:
                 continue
             text = raw.decode('utf-8', errors='replace')
-            for keep in allowed.get(path, []):
+            for keep in allowed.get(path, []) + list(ADDRESSES):
                 text = text.replace(keep, '')
             with self.subTest(path=path):
                 self.assertNotIn(OLD, text.lower())
+
+    def test_no_tracked_text_file_points_at_a_repository_or_pages_path_that_does_not_exist(self):
+        wrong = ('Ori-barshean/' + 'ostat', 'github.io/' + 'ostat', '/' + 'ostat/main/')
+        for path in tracked():
+            file = ROOT / path
+            if not file.is_file():
+                continue
+            raw = file.read_bytes()
+            if b'\0' in raw:
+                continue
+            text = raw.decode('utf-8', errors='replace')
+            for bad in wrong:
+                with self.subTest(path=path, bad=bad):
+                    self.assertNotIn(bad, text)
 
     def test_each_allow_list_entry_is_still_present(self):
         for name, text in ALLOWED:

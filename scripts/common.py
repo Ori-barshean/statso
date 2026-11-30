@@ -11,7 +11,7 @@ import time
 import urllib.error
 import urllib.request
 
-USER_AGENT = "ostat-data-pipeline/1.0 (+https://github.com/Ori-barshean/ostat)"
+USER_AGENT = "ostat-data-pipeline/1.0 (+https://github.com/Ori-barshean/statso)"
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATA_DIR = REPO_ROOT / "data"
 

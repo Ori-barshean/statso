@@ -5,7 +5,7 @@
 
 ## מה הפרויקט
 
-**oStat** ([Ori-barshean/ostat](https://github.com/Ori-barshean/ostat), ציבורי) הוא מרכז
+**oStat** ([Ori-barshean/statso](https://github.com/Ori-barshean/statso), ציבורי) הוא מרכז
 משיכת נתונים שמזין פרויקטים אחרים (CePee, Excel) בנתונים כלכליים ישראליים מנורמלים, דרך
 כתובות `raw.githubusercontent.com` יציבות. מקור אמת אחד, במקום שכל פרויקט יממש מחדש קריאות
 ל-API של הלמ"ס ובנק ישראל.

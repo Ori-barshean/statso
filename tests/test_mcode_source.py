@@ -308,18 +308,18 @@ process.stdout.write(JSON.stringify(out));
 
     def test_single_series_byte_identity(self):
         hashes = {
-            'boi/0/false': 'c9cd9e53cb516a4f740c1532878635134d1cdfbd5d884beb6d8b17c275a322d6',
-            'boi/0/true': 'b1d9813da5fbd2431cbabe7b0e241756a140c4c4a215c20c5dcf3bb62ed5ea40',
-            'cpi/0/false': 'daa0ae2df70e553ccae1b9104a27fbf650680a47d8ee7587715a1fee8ef25d08',
-            'cpi/0/true': '80dad782c4bdde70e1a1b7956aea31a6aaa680946c1601746f8863df45009ddc',
-            'construction/0/false': '55fc72e83e19c4cfb8cfac994e706e205e74be60bb9696dd13769961e7cf6351',
-            'construction/0/true': '288cf2f33a109b0c72ace3dc5eb26d220df2d09bc3b3cf6303f8be288de512ae',
-            'fx/1/false': '208428fc34ec35775330d3e40173aaecd3e7e5ee07e43d39eecb60d4b41a670b',
-            'fx/1/true': 'b2b4b93ed2cf7458fcc0658b93d9e9f34708da86cb8513b2a2b388f50966afba',
-            'fx/2/false': '113b7946de05c1dbf7f30968a58458ce84dc36feb88b45044214731ef011a81e',
-            'fx/2/true': 'd5e096fb1d1e9005fe0227e265e551998aea12506e32daaab020c661b7e0cb3d',
-            'fx/10/false': '6ff589dcf5045f9e914160ffbb4eb6a324c37f1e4d42034913bc207b01632d2c',
-            'fx/10/true': 'a1206e5fc37de2cf29af52bff4d0dc1605b4032781a37b515e7d9e113caba9b3',
+            'boi/0/false': '3a9a083270b5bf45147cc446ccdd00e98d01f3e35d08e82a0fae1b4c4a1efd4a',
+            'boi/0/true': '9973e6efb22d0250f79428e6916703bb14b8f1261d9281acd40d304c57680039',
+            'cpi/0/false': '2bf7bd86ea60120adcc083025375a48846fd2b3fae9e7c47b6d72cdc18bfb424',
+            'cpi/0/true': 'ef85c343f5120953c3b06b0b5f331bd5adc795c7d57470dc35fc6519a494bbb4',
+            'construction/0/false': 'cf30a598ec8309829ad2663c987a430724575bcdd2ac68233ac93e88f0a1cd01',
+            'construction/0/true': '83c39a300d088437979c00faff90e964526db598fdd71cf7a408623d04c64593',
+            'fx/1/false': '3f15fa5511b3462e22e91e5d5eeb3833a0f3c780d4ed3af26a7985eb0b30e934',
+            'fx/1/true': '9314c22a8a21e691172a5698dfae8f43c8585cb09a492e703bb63193450c3600',
+            'fx/2/false': '90e6a9f32b20a58bcfae15d6d8dd853e4bc59dfe626d3847886a6ee5685dd011',
+            'fx/2/true': '1a68bb529c421f637f15df4e03fae69c8310112eca8584725796968313c2bc26',
+            'fx/10/false': '58a2167c4de7c81db5a54e584d59a29314547ec2954bee5584bd90424cc214a1',
+            'fx/10/true': '04ac40b0cfdf3f4a4f2580049827194ef562a5c480c459d3ba01ed15cb944170',
         }
         for name, expected in hashes.items():
             for array in ('false', 'true'):
@@ -329,7 +329,7 @@ process.stdout.write(JSON.stringify(out));
 
     def test_monthly_key_carry_forward_and_step_order(self):
         code = self.code('boi+cpi+fx', 2, True)
-        self.assertEqual(self.digest(code), 'adac56f19ef1c39ac0ebce0c0f392cc6d5ac1c6c1ae53510e4080972bbf88d37')
+        self.assertEqual(self.digest(code), '2f4df7f5a24d4650b657dd310e84f70f9f466ca2719f0efc0b74fe31373e587f')
         self.assertNotIn('#date(', code)
         self.assertIn('FromMonth = "2022-12"', code)
         self.assertIn('ToMonth = "2025-12"', code)
@@ -372,7 +372,7 @@ process.stdout.write(JSON.stringify(out));
 
     def test_construction_and_fx_before_index_history(self):
         code = self.out['early']
-        self.assertEqual(self.digest(code), 'd582ced7d7c8a67122754226e1bd5b78c0e73aece6fa6015d3e2e716ac48a8cd')
+        self.assertEqual(self.digest(code), '4fe62125dc57c97284e031bbb45c28b6735c0f6182e1f5f47f197f1a5b796669')
         self.assertIn('FromMonth = "1995-01"', code)
         self.assertIn('ToMonth = "2001-12"', code)
         self.assertIn('List.Distinct(Construction[month] & Usd[month])', code)
@@ -394,7 +394,7 @@ process.stdout.write(JSON.stringify(out));
 
     def test_two_indexes_need_neither_boi_nor_fx(self):
         code = self.code('cpi+construction')
-        self.assertEqual(self.digest(code), '4ee88c4a5c13cade27a999c94b099113ae18a17f6f1df243a7c411033988a9bb')
+        self.assertEqual(self.digest(code), '1895789ad6f2b0fca4273219edd7e8b4e34396fdec1d92bd34c6ae1cd3ee4448')
         self.assertIn('List.Distinct(Cpi[month] & Construction[month])', code)
         for token in ('Boi', 'Table.Group', 'fx/'):
             self.assertNotIn(token, code)
@@ -403,7 +403,7 @@ process.stdout.write(JSON.stringify(out));
 
     def test_daily_reuses_existing_fx_blocks_and_spine(self):
         code = self.code('boi+fx', 2)
-        self.assertEqual(self.digest(code), 'fdd472cb3d7a93bed4229f5e3e7eaaa807995f59d13409c3a19d2373157e611b')
+        self.assertEqual(self.digest(code), '9bbecb328540e1762bb9eaccabe80af778cc5c056b2dcc172a0d4a1035520fd3')
         legacy = self.out['single']['fx/2/false/false']
         for step in ('Usd', 'Eur', 'Spine'):
             self.assertEqual(self.block(code, step), self.block(legacy, step))
@@ -419,7 +419,7 @@ process.stdout.write(JSON.stringify(out));
 
     def test_combined_average_row(self):
         self.assertEqual(self.digest(self.code('boi+fx', 1, True)),
-                         'f7dfa178e83e6ebeef1732dea32172e1cdf3dc1127e34656ca198c65e505fc1a')
+                         '099211ebee10735c6e463a202f3ba7f7e324a3217e9d232cf7da2e0b2927e724')
         for name, code in self.samples.items():
             if name.endswith('/false'):
                 self.assertNotIn('Table.InsertRows', code)

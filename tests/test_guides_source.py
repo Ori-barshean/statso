@@ -130,13 +130,13 @@ class GuidesSourceTests(unittest.TestCase):
         self.assertIn('type="radio"', self.guides)
 
     def test_exact_dataset_urls(self):
-        found = set(re.findall(r"https://raw\.githubusercontent\.com/Ori-barshean/ostat/main/data/[a-z0-9_]+\.(?:csv|json)", self.guides))
+        found = set(re.findall(r"https://raw\.githubusercontent\.com/Ori-barshean/statso/main/data/[a-z0-9_]+\.(?:csv|json)", self.guides))
         self.assertEqual(found, {
-            "https://raw.githubusercontent.com/Ori-barshean/ostat/main/data/boi_interest_rate.csv",
-            "https://raw.githubusercontent.com/Ori-barshean/ostat/main/data/boi_interest_rate.json",
-            "https://raw.githubusercontent.com/Ori-barshean/ostat/main/data/cpi.csv",
-            "https://raw.githubusercontent.com/Ori-barshean/ostat/main/data/cpi.json",
-            "https://raw.githubusercontent.com/Ori-barshean/ostat/main/data/boi_next_decision.json",
+            "https://raw.githubusercontent.com/Ori-barshean/statso/main/data/boi_interest_rate.csv",
+            "https://raw.githubusercontent.com/Ori-barshean/statso/main/data/boi_interest_rate.json",
+            "https://raw.githubusercontent.com/Ori-barshean/statso/main/data/cpi.csv",
+            "https://raw.githubusercontent.com/Ori-barshean/statso/main/data/cpi.json",
+            "https://raw.githubusercontent.com/Ori-barshean/statso/main/data/boi_next_decision.json",
         })
 
     def test_mac_webservice_has_no_steps(self):
@@ -334,7 +334,7 @@ process.stdout.write(JSON.stringify(out));
                                  {'platform', 'method'})
                 self.assertNotIn('guide-dataset', rendered['header'])
                 self.assertIn('בחרו את סביבת העבודה ושיטת הייבוא, והשלבים יתעדכנו מיד.', rendered['header'])
-                urls = set(re.findall(r'https://raw\.githubusercontent\.com/Ori-barshean/ostat/main/data/[^\s<"&]+',
+                urls = set(re.findall(r'https://raw\.githubusercontent\.com/Ori-barshean/statso/main/data/[^\s<"&]+',
                                       rendered['steps']))
                 self.assertFalse(any('cpi.csv' in url or 'cpi.json' in url for url in urls))
                 self.assertTrue(all(url.rsplit('/', 1)[1] in

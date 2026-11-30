@@ -681,7 +681,7 @@ class NotFoundPageFileTests(unittest.TestCase):
         self.assertIn('<main>', self.html)
         for lang, direction in (('he', 'rtl'), ('en', 'ltr')):
             block = re.search(r'<section lang="' + lang + '" dir="' + direction + r'">(.*?)</section>', self.html, re.S).group(1)
-            self.assertIn('href="/ostat/"', block)
+            self.assertIn('href="/statso/"', block)
             if lang == 'he':
                 self.assertIn('<h1>', block)
             else:
@@ -689,7 +689,7 @@ class NotFoundPageFileTests(unittest.TestCase):
                 self.assertNotRegex(block, r'[֐-׿]')
         for forbidden in ('<script', 'src=', '<link', 'assets/', 'url('):
             self.assertNotIn(forbidden, self.html)
-        self.assertEqual(re.findall(r'href="([^"]+)"', self.html), ['/ostat/', '/ostat/'])
+        self.assertEqual(re.findall(r'href="([^"]+)"', self.html), ['/statso/', '/statso/'])
 
     def test_focus_forced_colors_and_narrow_layout_are_supported(self):
         self.assertRegex(self.css, r'a:focus-visible\s*\{[^}]*outline:\s*3px solid')
