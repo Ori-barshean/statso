@@ -5,9 +5,9 @@
   "currency": "NOK",
   "counter_currency": "ILS",
   "unit": 1,
-  "count": 12952,
+  "count": 12954,
   "first_date": "1962-02-10",
-  "last_date": "2026-11-27",
+  "last_date": "2026-12-01",
   "observations": [
     {
       "date": "1962-02-10",
@@ -51816,6 +51816,14 @@
     {
       "date": "2026-11-27",
       "rate": 0.3389
+    },
+    {
+      "date": "2026-11-30",
+      "rate": 0.3368
+    },
+    {
+      "date": "2026-12-01",
+      "rate": 0.3327
     }
   ]
 }
