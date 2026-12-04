@@ -5,9 +5,9 @@
   "currency": "DKK",
   "counter_currency": "ILS",
   "unit": 1,
-  "count": 12954,
+  "count": 12955,
   "first_date": "1962-02-10",
-  "last_date": "2026-12-02",
+  "last_date": "2026-12-03",
   "observations": [
     {
       "date": "1962-02-10",
@@ -51823,6 +51823,10 @@
     },
     {
       "date": "2026-12-02",
+      "rate": 0.4738
+    },
+    {
+      "date": "2026-12-03",
       "rate": 0.4738
     }
   ]
