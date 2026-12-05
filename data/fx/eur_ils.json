@@ -5,9 +5,9 @@
   "currency": "EUR",
   "counter_currency": "ILS",
   "unit": 1,
-  "count": 6836,
+  "count": 6837,
   "first_date": "1999-01-04",
-  "last_date": "2026-12-03",
+  "last_date": "2026-12-04",
   "observations": [
     {
       "date": "1999-01-04",
@@ -27352,6 +27352,10 @@
     {
       "date": "2026-12-03",
       "rate": 3.5405
+    },
+    {
+      "date": "2026-12-04",
+      "rate": 3.5587
     }
   ]
 }

@@ -5,9 +5,9 @@
   "currency": "CHF",
   "counter_currency": "ILS",
   "unit": 1,
-  "count": 12953,
+  "count": 12954,
   "first_date": "1962-02-10",
-  "last_date": "2026-12-03",
+  "last_date": "2026-12-04",
   "observations": [
     {
       "date": "1962-02-10",
@@ -51820,6 +51820,10 @@
     {
       "date": "2026-12-03",
       "rate": 3.8564
+    },
+    {
+      "date": "2026-12-04",
+      "rate": 3.8595
     }
   ]
 }
