@@ -5,9 +5,9 @@
   "currency": "SEK",
   "counter_currency": "ILS",
   "unit": 1,
-  "count": 12955,
+  "count": 12956,
   "first_date": "1962-02-10",
-  "last_date": "2026-12-07",
+  "last_date": "2026-12-08",
   "observations": [
     {
       "date": "1962-02-10",
@@ -51828,6 +51828,10 @@
     {
       "date": "2026-12-07",
       "rate": 0.3187
+    },
+    {
+      "date": "2026-12-08",
+      "rate": 0.3157
     }
   ]
 }
