@@ -8,82 +8,82 @@
     {
       "code": "USD",
       "unit": 1,
-      "latest_date": "2026-12-08",
-      "latest_rate": 3.269,
+      "latest_date": "2026-12-09",
+      "latest_rate": 3.287,
       "first_date": "1948-05-15",
-      "count": 13337
+      "count": 13338
     },
     {
       "code": "EUR",
       "unit": 1,
-      "latest_date": "2026-12-08",
-      "latest_rate": 3.5473,
+      "latest_date": "2026-12-09",
+      "latest_rate": 3.5733,
       "first_date": "1999-01-04",
-      "count": 6839
+      "count": 6840
     },
     {
       "code": "GBP",
       "unit": 1,
-      "latest_date": "2026-12-08",
-      "latest_rate": 4.2509,
+      "latest_date": "2026-12-09",
+      "latest_rate": 4.2846,
       "first_date": "1962-02-10",
-      "count": 12961
+      "count": 12962
     },
     {
       "code": "CHF",
       "unit": 1,
-      "latest_date": "2026-12-08",
-      "latest_rate": 3.8243,
-      "first_date": "1962-02-10",
-      "count": 12956
-    },
-    {
-      "code": "JPY",
-      "unit": 100,
-      "latest_date": "2026-12-08",
-      "latest_rate": 2.0359,
-      "first_date": "1974-11-10",
-      "count": 12950
-    },
-    {
-      "code": "CAD",
-      "unit": 1,
-      "latest_date": "2026-12-08",
-      "latest_rate": 2.2935,
+      "latest_date": "2026-12-09",
+      "latest_rate": 3.8449,
       "first_date": "1962-02-10",
       "count": 12957
     },
     {
-      "code": "AUD",
-      "unit": 1,
-      "latest_date": "2026-12-08",
-      "latest_rate": 2.1503,
-      "first_date": "1962-02-10",
-      "count": 12965
+      "code": "JPY",
+      "unit": 100,
+      "latest_date": "2026-12-09",
+      "latest_rate": 2.0381,
+      "first_date": "1974-11-10",
+      "count": 12951
     },
     {
-      "code": "DKK",
+      "code": "CAD",
       "unit": 1,
-      "latest_date": "2026-12-08",
-      "latest_rate": 0.4747,
+      "latest_date": "2026-12-09",
+      "latest_rate": 2.3065,
       "first_date": "1962-02-10",
       "count": 12958
     },
     {
-      "code": "NOK",
+      "code": "AUD",
       "unit": 1,
-      "latest_date": "2026-12-08",
-      "latest_rate": 0.3312,
+      "latest_date": "2026-12-09",
+      "latest_rate": 2.1642,
+      "first_date": "1962-02-10",
+      "count": 12966
+    },
+    {
+      "code": "DKK",
+      "unit": 1,
+      "latest_date": "2026-12-09",
+      "latest_rate": 0.4781,
       "first_date": "1962-02-10",
       "count": 12959
     },
     {
+      "code": "NOK",
+      "unit": 1,
+      "latest_date": "2026-12-09",
+      "latest_rate": 0.3335,
+      "first_date": "1962-02-10",
+      "count": 12960
+    },
+    {
       "code": "SEK",
       "unit": 1,
-      "latest_date": "2026-12-08",
-      "latest_rate": 0.3157,
+      "latest_date": "2026-12-09",
+      "latest_rate": 0.3177,
       "first_date": "1962-02-10",
-      "count": 12956
+      "count": 12957
     }
   ]
 }
