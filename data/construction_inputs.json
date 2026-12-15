@@ -5,9 +5,9 @@
   "series_id": "200010",
   "chained_base": "1950 יולי",
   "chained_base_value": 100.0,
-  "count": 322,
+  "count": 323,
   "first_month": "2000-01",
-  "last_month": "2026-10",
+  "last_month": "2026-11",
   "observations": [
     {
       "month": "2000-01",
@@ -2584,6 +2584,14 @@
       "value": 104.4,
       "base_desc": "2025 יולי",
       "chained_1950_07": 98185047.4579042
+    },
+    {
+      "month": "2026-11",
+      "year": 2026,
+      "month_num": 11,
+      "value": 104.8,
+      "base_desc": "2025 יולי",
+      "chained_1950_07": 98561235.3791989
     }
   ]
 }
