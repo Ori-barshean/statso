@@ -5,9 +5,9 @@
   "currency": "CAD",
   "counter_currency": "ILS",
   "unit": 1,
-  "count": 12962,
+  "count": 12963,
   "first_date": "1962-02-10",
-  "last_date": "2026-12-15",
+  "last_date": "2026-12-16",
   "observations": [
     {
       "date": "1962-02-10",
@@ -51856,6 +51856,10 @@
     {
       "date": "2026-12-15",
       "rate": 2.3253
+    },
+    {
+      "date": "2026-12-16",
+      "rate": 2.3386
     }
   ]
 }
