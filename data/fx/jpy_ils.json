@@ -5,9 +5,9 @@
   "currency": "JPY",
   "counter_currency": "ILS",
   "unit": 100,
-  "count": 12956,
+  "count": 12957,
   "first_date": "1974-11-10",
-  "last_date": "2026-12-16",
+  "last_date": "2026-12-17",
   "observations": [
     {
       "date": "1974-11-10",
@@ -51832,6 +51832,10 @@
     {
       "date": "2026-12-16",
       "rate": 2.0856
+    },
+    {
+      "date": "2026-12-17",
+      "rate": 2.0861
     }
   ]
 }

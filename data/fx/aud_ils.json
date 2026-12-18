@@ -5,9 +5,9 @@
   "currency": "AUD",
   "counter_currency": "ILS",
   "unit": 1,
-  "count": 12971,
+  "count": 12972,
   "first_date": "1962-02-10",
-  "last_date": "2026-12-16",
+  "last_date": "2026-12-17",
   "observations": [
     {
       "date": "1962-02-10",
@@ -51892,6 +51892,10 @@
     {
       "date": "2026-12-16",
       "rate": 2.1638
+    },
+    {
+      "date": "2026-12-17",
+      "rate": 2.1648
     }
   ]
 }
