@@ -4,6 +4,7 @@ on:
   schedule:
     - cron: '0 0 * * *'    # 02:00 Israel while UTC+2 (winter)
     - cron: '0 23 * * *'   # 02:00 Israel while UTC+3 (summer, next calendar day)
+    - cron: '17 17 * * *'  # evening second attempt: 19:17 / 20:17 Israel, after the BOI rates and the CPI release
   workflow_dispatch:
 
 permissions:

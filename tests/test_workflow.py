@@ -5,6 +5,7 @@ from pathlib import Path
 
 from scripts import run_tests
 from scripts.common import http_get
+from scripts.schedule_guard import EVENING_CRON, SUMMER_CRON, WINTER_CRON
 
 ROOT = Path(__file__).parent.parent
 WORKFLOW = ROOT / ".github/workflows/update-data.yml"
@@ -26,6 +27,11 @@ class WorkflowTests(unittest.TestCase):
                           self.text, re.S)
         self.assertIsNotNone(match, f"the {name} step is missing")
         return match.group(1)
+
+    def test_crons_match_the_schedule_guard(self):
+        # A cron the guard does not know is skipped, and the run still looks green.
+        self.assertEqual(re.findall(r"- cron: '([^']+)'", self.text),
+                         [WINTER_CRON, SUMMER_CRON, EVENING_CRON])
 
     def test_step_order(self):
         self.assertEqual(re.findall(r"^      - name: (.+)$", self.text, re.M),
