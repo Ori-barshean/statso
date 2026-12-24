@@ -5,6 +5,8 @@ from zoneinfo import ZoneInfo
 
 WINTER_CRON = "0 0 * * *"
 SUMMER_CRON = "0 23 * * *"
+# Second daily attempt. It is not a DST twin of the night crons, so it always runs.
+EVENING_CRON = "17 17 * * *"
 
 
 def should_run(event_name, schedule_expr, now_israel):
@@ -12,6 +14,8 @@ def should_run(event_name, schedule_expr, now_israel):
         return True
     if not schedule_expr:
         return now_israel.hour in (1, 2, 3)
+    if schedule_expr == EVENING_CRON:
+        return True
     offset_now = now_israel.utcoffset()
     offset_previous = (now_israel.astimezone(timezone.utc) - timedelta(hours=24)).astimezone(
         now_israel.tzinfo).utcoffset()

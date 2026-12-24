@@ -3,7 +3,7 @@ from collections import Counter
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from scripts.schedule_guard import SUMMER_CRON, WINTER_CRON, should_run
+from scripts.schedule_guard import EVENING_CRON, SUMMER_CRON, WINTER_CRON, should_run
 
 ISRAEL = ZoneInfo("Asia/Jerusalem")
 
@@ -19,6 +19,13 @@ class ScheduleTests(unittest.TestCase):
         self.assertFalse(should_run("schedule", SUMMER_CRON, winter))
         self.assertTrue(should_run("schedule", SUMMER_CRON, summer))
         self.assertFalse(should_run("schedule", WINTER_CRON, summer))
+
+    def test_evening_run_is_never_skipped(self):
+        # GitHub starts crons hours late, so the hour of arrival must not matter.
+        for month in (1, 7):
+            for hour in (20, 23):
+                self.assertTrue(should_run("schedule", EVENING_CRON,
+                                           datetime(2026, month, 15, hour, tzinfo=ISRAEL)))
 
     def test_every_date_covered(self):
         start, end = datetime(2026, 1, 1, tzinfo=timezone.utc), datetime(2028, 1, 2, tzinfo=timezone.utc)
