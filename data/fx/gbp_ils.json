@@ -5,9 +5,9 @@
   "currency": "GBP",
   "counter_currency": "ILS",
   "unit": 1,
-  "count": 12971,
+  "count": 12972,
   "first_date": "1962-02-10",
-  "last_date": "2026-12-22",
+  "last_date": "2026-12-23",
   "observations": [
     {
       "date": "1962-02-10",
@@ -51892,6 +51892,10 @@
     {
       "date": "2026-12-22",
       "rate": 4.2611
+    },
+    {
+      "date": "2026-12-23",
+      "rate": 4.2216
     }
   ]
 }
