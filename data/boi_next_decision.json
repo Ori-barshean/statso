@@ -3,8 +3,8 @@
   "source": "בנק ישראל",
   "source_url": "https://boi.org.il/PublicApi/GetInterest",
   "content": "next_decision_only",
-  "current_interest": 3.25,
+  "current_interest": 1.5,
   "next_interest_date": "2027-01-04T00:00:00Z",
   "next_decision_date": "2027-01-04",
-  "last_published_date": "2026-11-23T15:59:58.253Z"
+  "last_published_date": "2026-12-29T23:43:10.007Z"
 }

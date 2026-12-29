@@ -13,10 +13,10 @@
       "code": "USD",
       "unit": 1,
       "first_date": "1948-05-15",
-      "count": 13350,
+      "count": 13351,
       "latest": {
-        "date": "2026-12-28",
-        "rate": 3.327
+        "date": "2026-12-29",
+        "rate": 3.321
       },
       "years": [
         {
@@ -43,10 +43,10 @@
       "code": "EUR",
       "unit": 1,
       "first_date": "1999-01-04",
-      "count": 6852,
+      "count": 6853,
       "latest": {
-        "date": "2026-12-28",
-        "rate": 3.5497
+        "date": "2026-12-29",
+        "rate": 3.5431
       },
       "years": [
         {
@@ -73,10 +73,10 @@
       "code": "GBP",
       "unit": 1,
       "first_date": "1962-02-10",
-      "count": 12974,
+      "count": 12975,
       "latest": {
-        "date": "2026-12-28",
-        "rate": 4.2453
+        "date": "2026-12-29",
+        "rate": 4.2467
       },
       "years": [
         {
@@ -103,10 +103,10 @@
       "code": "CHF",
       "unit": 1,
       "first_date": "1962-02-10",
-      "count": 12969,
+      "count": 12970,
       "latest": {
-        "date": "2026-12-28",
-        "rate": 3.8425
+        "date": "2026-12-29",
+        "rate": 3.834
       },
       "years": [
         {
@@ -133,10 +133,10 @@
       "code": "JPY",
       "unit": 100,
       "first_date": "1974-11-10",
-      "count": 12963,
+      "count": 12964,
       "latest": {
-        "date": "2026-12-28",
-        "rate": 2.0436
+        "date": "2026-12-29",
+        "rate": 2.0399
       },
       "years": [
         {
@@ -163,10 +163,10 @@
       "code": "CAD",
       "unit": 1,
       "first_date": "1962-02-10",
-      "count": 12970,
+      "count": 12971,
       "latest": {
-        "date": "2026-12-28",
-        "rate": 2.3141
+        "date": "2026-12-29",
+        "rate": 2.3097
       },
       "years": [
         {
@@ -193,10 +193,10 @@
       "code": "AUD",
       "unit": 1,
       "first_date": "1962-02-10",
-      "count": 12978,
+      "count": 12979,
       "latest": {
-        "date": "2026-12-28",
-        "rate": 2.1591
+        "date": "2026-12-29",
+        "rate": 2.1624
       },
       "years": [
         {
@@ -223,10 +223,10 @@
       "code": "DKK",
       "unit": 1,
       "first_date": "1962-02-10",
-      "count": 12971,
+      "count": 12972,
       "latest": {
-        "date": "2026-12-28",
-        "rate": 0.4749
+        "date": "2026-12-29",
+        "rate": 0.474
       },
       "years": [
         {
@@ -253,10 +253,10 @@
       "code": "NOK",
       "unit": 1,
       "first_date": "1962-02-10",
-      "count": 12972,
+      "count": 12973,
       "latest": {
-        "date": "2026-12-28",
-        "rate": 0.3338
+        "date": "2026-12-29",
+        "rate": 0.3333
       },
       "years": [
         {
@@ -283,10 +283,10 @@
       "code": "SEK",
       "unit": 1,
       "first_date": "1962-02-10",
-      "count": 12969,
+      "count": 12970,
       "latest": {
-        "date": "2026-12-28",
-        "rate": 0.3159
+        "date": "2026-12-29",
+        "rate": 0.3153
       },
       "years": [
         {

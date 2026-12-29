@@ -5,9 +5,9 @@
   "currency": "USD",
   "counter_currency": "ILS",
   "unit": 1,
-  "count": 13350,
+  "count": 13351,
   "first_date": "1948-05-15",
-  "last_date": "2026-12-28",
+  "last_date": "2026-12-29",
   "observations": [
     {
       "date": "1948-05-15",
@@ -53408,6 +53408,10 @@
     {
       "date": "2026-12-28",
       "rate": 3.327
+    },
+    {
+      "date": "2026-12-29",
+      "rate": 3.321
     }
   ]
 }
